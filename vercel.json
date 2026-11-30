@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/student", "destination": "/student.html" },
+    { "source": "/StudentProfile", "destination": "/student.html" },
+    { "source": "/api/rpc", "destination": "/api/rpc.js" }
+  ],
+  "headers": [
+    {
+      "source": "/gas-shim.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+      ]
+    }
+  ]
+}
