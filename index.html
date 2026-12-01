@@ -1838,36 +1838,22 @@
 
     /* ==========================================================
        CHẾ ĐỘ CHỈ XEM (VIEW-ONLY MODE: khanhbang, vinhhien)
+       Vẫn xem đầy đủ mọi báo cáo/thống kê/hồ sơ như các user khác,
+       chỉ ẩn và chặn hoàn toàn mọi thao tác SỬA, CẬP NHẬT, GHI CHÚ, NHẬP, XÓA.
     ========================================================== */
     body.view-only-mode #btnNavAccounting,
     body.view-only-mode #btnNavImport,
-    body.view-only-mode #btnNavStats,
-    body.view-only-mode #btnNavFinancial,
-    body.view-only-mode #btnNavGrad,
     body.view-only-mode #btnNavBatch,
-    body.view-only-mode #btnNavExamination,
-    body.view-only-mode #btnNavPrint,
-    body.view-only-mode #btnNavPrintDon,
-    body.view-only-mode .nav-actions .vr,
-    body.view-only-mode #coursePager > button:not(.btn-outline-secondary),
-    body.view-only-mode #coursePager > .vr,
-    body.view-only-mode #searchResultInfo button[onclick*="exportCurrent"],
-    body.view-only-mode #advFilterPanel button[onclick*="showPendingStudentsModal"],
-    body.view-only-mode #tableBody .fa-qrcode,
+    body.view-only-mode #coursePager button[onclick*="showUploadCoursePhotosModal"],
+    body.view-only-mode #coursePager button[onclick*="openGradUpdateModal"],
+    body.view-only-mode #coursePager #btnDeleteCourse,
     body.view-only-mode #updateInfoModal #btnSaveStudentInfo,
-    body.view-only-mode #updateInfoModal #btnDownloadProfileCard,
-    body.view-only-mode #updateInfoModal #btnDownloadStudentPhoto,
-    body.view-only-mode #updateInfoModal #btnDownloadProfileCardFooter,
-    body.view-only-mode #updateInfoModal #btnDownloadStudentPhotoFooter,
-    body.view-only-mode #updateInfoModal button[onclick*="showQrModalFromEdit"],
-    body.view-only-mode #updateInfoModal button[onclick*="printDonFromEdit"],
-    body.view-only-mode #updateInfoModal button[onclick*="downloadWordDonFromEdit"],
-    body.view-only-mode #updateInfoModal button[onclick*="downloadPdfDonFromEdit"],
     body.view-only-mode #updateInfoModal button[onclick*="toggleFullEditNote"],
     body.view-only-mode #updateInfoModal #uInfoNewGhiChu,
     body.view-only-mode #updateInfoModal #uInfoFullNoteWrapper,
     body.view-only-mode #updateInfoModal #uInfoPhotoOverlay,
-    body.view-only-mode #updateInfoModal .modal-footer > div:first-child {
+    body.view-only-mode #updateInfoModal #graduationToggleWrapper,
+    body.view-only-mode #examinationModal #btnShowShResultsImport {
       display: none !important;
     }
 
@@ -1875,9 +1861,12 @@
       display: none !important;
     }
 
-    body.view-only-mode #coursePager {
-      width: fit-content;
-      max-width: 100%;
+    body.view-only-mode #updateInfoModal .input-group:has(#uInfoNewGhiChu) + div {
+      display: none !important;
+    }
+
+    body.view-only-mode #shTableBody [ondblclick*="editShNote"] {
+      cursor: default !important;
     }
   </style>
 </head>
@@ -6114,8 +6103,8 @@
           "</div>";
       }
 
-      // ✅ Nút Tải ảnh khóa học & Xuất file (Ẩn hoàn toàn ở chế độ Chỉ xem)
-      if (!isAllCourses && !isViewerMode) {
+      // ✅ Nút Tải ảnh khóa học & Xuất file (Chỉ đọc -> hiển thị bình thường)
+      if (!isAllCourses) {
         html +=
           '<div class="meta-card" style="cursor:pointer; border: 1px dashed var(--primary); background: rgba(37, 99, 235, 0.05)" onclick="window.downloadCourseImages()">' +
           '<div class="meta-icon text-primary"><i class="fas fa-cloud-download-alt"></i></div>' +
@@ -6147,17 +6136,19 @@
           '<div style="position:absolute; bottom:-5px; right:-5px; opacity:0.1; font-size:2rem; color:#d32f2f"><i class="fas fa-file-pdf"></i></div>' +
           "</div>";
 
-        // ✅ KHỐI CẬP NHẬT NGÀY TN TẠI DASHBOARD (SAU XUẤT PDF)
-        html +=
-          '<div class="meta-card border-primary" style="min-width: 265px; background: rgba(37, 99, 235, 0.03)">' +
-          '<div class="meta-info p-0">' +
-          '<div class="meta-label text-primary fw-bold mb-1" style="font-size: 0.65rem"><i class="fas fa-calendar-alt me-1"></i>CẬP NHẬT NGÀY TỐT NGHIỆP</div>' +
-          '<div class="d-flex gap-1">' +
-          '<input type="date" id="courseGradDate" class="form-control form-control-sm border-primary" style="font-size: 0.75rem; height: 30px">' +
-          '<button class="btn btn-primary btn-sm fw-bold" onclick="window.saveCourseGrad()" style="font-size: 0.65rem; padding: 2px 10px; height: 30px; white-space: nowrap;" title="Cập nhật ngày tốt nghiệp theo khóa hoặc quét file Excel">CẬP NHẬT</button>' +
-          '</div>' +
-          '</div>' +
-          '</div>';
+        // ✅ KHỐI CẬP NHẬT NGÀY TN TẠI DASHBOARD (Ẩn đối với tài khoản chỉ xem)
+        if (!isViewerMode) {
+          html +=
+            '<div class="meta-card border-primary" style="min-width: 265px; background: rgba(37, 99, 235, 0.03)">' +
+            '<div class="meta-info p-0">' +
+            '<div class="meta-label text-primary fw-bold mb-1" style="font-size: 0.65rem"><i class="fas fa-calendar-alt me-1"></i>CẬP NHẬT NGÀY TỐT NGHIỆP</div>' +
+            '<div class="d-flex gap-1">' +
+            '<input type="date" id="courseGradDate" class="form-control form-control-sm border-primary" style="font-size: 0.75rem; height: 30px">' +
+            '<button class="btn btn-primary btn-sm fw-bold" onclick="window.saveCourseGrad()" style="font-size: 0.65rem; padding: 2px 10px; height: 30px; white-space: nowrap;" title="Cập nhật ngày tốt nghiệp theo khóa hoặc quét file Excel">CẬP NHẬT</button>' +
+            '</div>' +
+            '</div>' +
+            '</div>';
+        }
       }
 
       grid.innerHTML = html;
@@ -14081,36 +14072,24 @@
       }
     };
 
-    // Chặn cứng toàn bộ hàm chức năng ngoài xem dữ liệu cho tài khoản Chỉ xem (khanhbang, vinhhien)
+    // Chặn cứng toàn bộ thao tác SỬA / GHI CHÚ / CẬP NHẬT / NHẬP / XÓA cho tài khoản Chỉ xem (khanhbang, vinhhien)
+    // (Vẫn giữ nguyên toàn bộ quyền XEM: Thống kê đào tạo, Báo cáo tài chính, Kết quả TN, QL Sát hạch chế độ xem, Bảng lọc chuyên sâu, In/Xuất...)
     (function installViewOnlyActionGuards() {
       var restrictedFns = [
         "toggleAccountingMode",
         "showImportModal",
-        "showStatistics",
-        "showFinancialStats",
-        "showGradStatistics",
         "openBatchUpdateModal",
-        "showExaminationManagement",
-        "openPrintModal",
-        "openPrintDonModal",
         "openGradUpdateModal",
         "saveStudentInfo",
         "saveCourseGrad",
-        "exportCurrentToExcel",
-        "exportCurrentToPdf",
-        "exportCourseStudents",
-        "exportCourseStudentsPdf",
-        "downloadCourseImages",
-        "downloadCourseQrs",
-        "downloadCourseProfileCards",
         "showUploadCoursePhotosModal",
         "deleteCurrentCourse",
-        "downloadSingleProfileCard",
-        "downloadCurrentStudentPhoto",
-        "printDonFromEdit",
-        "downloadWordDonFromEdit",
-        "downloadPdfDonFromEdit",
-        "showPendingStudentsModal"
+        "toggleFullEditNote",
+        "previewStudentPhoto",
+        "saveAccountingInfo",
+        "showExaminationResultsImportModal",
+        "toggleShResult",
+        "editShNote"
       ];
       restrictedFns.forEach(function (fnName) {
         var orig = window[fnName];
@@ -14121,7 +14100,7 @@
                 Swal.fire({
                   icon: "info",
                   title: "Tài khoản chỉ xem",
-                  text: "Tài khoản của bạn chỉ được phép xem danh sách học viên, không có quyền sử dụng chức năng này.",
+                  text: "Tài khoản của bạn chỉ có quyền xem dữ liệu, không có quyền sửa, ghi chú hoặc cập nhật.",
                   confirmButtonColor: "#0f172a"
                 });
               }
@@ -14162,6 +14141,10 @@
     }
 
     window.showExaminationManagement = function() {
+      if (window.isViewOnlyUser && window.isViewOnlyUser()) {
+        _doShowExaminationManagement();
+        return;
+      }
       window.promptLogin("GENERAL", function () {
         _doShowExaminationManagement();
       });
@@ -15945,6 +15928,7 @@
     };
 
     window.toggleShResult = function(cccd, currentStatus, examDate) {
+      if (window.isViewOnlyUser && window.isViewOnlyUser()) return;
       var newStatus = !currentStatus;
       var targetCccd = String(cccd || "").trim();
       var targetNorm = (/^\d+$/.test(targetCccd) && targetCccd.length < 12) ? ("000000000000" + targetCccd).slice(-12) : targetCccd;
@@ -16009,6 +15993,7 @@
     };
     
     window.editShNote = function(cccd, date, oldNote) {
+      if (window.isViewOnlyUser && window.isViewOnlyUser()) return;
       window.promptLogin("GENERAL", function() {
         Swal.fire({
           title: 'Cập nhật Ghi chú',
@@ -16478,6 +16463,7 @@
     }
 
     window.showExaminationResultsImportModal = function() {
+      if (window.isViewOnlyUser && window.isViewOnlyUser()) return;
       window.promptLogin("GENERAL", function() {
         _resultsExcelStudents = [];
         _parsedDat = []; _parsedTruot = []; _parsedVang = []; _unmatchedList = [];

@@ -181,9 +181,14 @@ var VIEW_ONLY_ALLOWED_RPC_METHODS_ = {
   logoutOnlineSession: true,
   getTableData: true,
   getExtraInfo: true,
+  getStatisticsData: true,
   getExaminationData: true,
   getStudentProfile: true,
-  getWebAppUrl: true
+  getWebAppUrl: true,
+  getCourseImagesBase64Map: true,
+  getCourseImagesZip: true,
+  getDriveImagesBase64Map: true,
+  getStudentPhotoBase64: true
 };
 
 function isViewOnlyUser_(authUser) {
