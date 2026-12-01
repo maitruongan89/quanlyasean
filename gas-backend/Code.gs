@@ -2798,51 +2798,59 @@ function saveStudentAllInfo(maHV, mainInfo, extraInfo, photoBase64, authUser) {
       newPhotoDriveId = saveBase64ImageToDriveOptimized_(folder, maHV, photoBase64);
     }
     
+    // Lưu bản ghi thông tin học viên để dùng cho đồng bộ Sát hạch nếu cần
+    var studentMainRecord = null;
+
     // 2. Cập nhật bảng DATA_BC1 (nếu là maitruongan và có dữ liệu mainInfo)
-    if (mainInfo) {
-      if (!isMaiTruongAn_(authUser)) {
-        return { success: false, message: "Chỉ tài khoản 'maitruongan' mới được quyền chỉnh sửa thông tin hồ sơ chính của học viên." };
+    var shMain = ss.getSheetByName(CONFIG.SHEET_NAME);
+    if (shMain && shMain.getLastRow() >= 2) {
+      var mainData = shMain.getRange(2, 1, shMain.getLastRow() - 1, HEADERS.length).getDisplayValues();
+      var mainRowIdx = -1;
+      for (var i = 0; i < mainData.length; i++) {
+        if (String(mainData[i][COL.MA_HV]).trim() == String(maHV).trim()) {
+          mainRowIdx = i + 2;
+          studentMainRecord = mainData[i];
+          break;
+        }
       }
-      var shMain = ss.getSheetByName(CONFIG.SHEET_NAME);
-      if (shMain) {
-        var lastRow = shMain.getLastRow();
-        if (lastRow >= 2) {
-          var mainData = shMain.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
-          var mainRowIdx = -1;
-          for (var i = 0; i < mainData.length; i++) {
-            if (String(mainData[i][COL.MA_HV]) == String(maHV)) {
-              mainRowIdx = i + 2;
-              break;
+      if (mainInfo) {
+        if (!isMaiTruongAn_(authUser)) {
+          return { success: false, message: "Chỉ tài khoản 'maitruongan' mới được quyền chỉnh sửa thông tin hồ sơ chính của học viên." };
+        }
+        if (mainRowIdx > -1) {
+          var oldPhotoDriveId = String(studentMainRecord[COL.DRIVE_IMAGE_ID] || "");
+          shMain.getRange(mainRowIdx, COL.HO_TEN + 1).setValue(mainInfo.hoTen).setNumberFormat("@");
+          shMain.getRange(mainRowIdx, COL.GIOI_TINH + 1).setValue(mainInfo.gioiTinh).setNumberFormat("@");
+          shMain.getRange(mainRowIdx, COL.NGAY_SINH + 1).setValue(mainInfo.ngaySinh).setNumberFormat("@");
+          shMain.getRange(mainRowIdx, COL.SO_CMT + 1).setValue(mainInfo.cccd).setNumberFormat("@");
+          shMain.getRange(mainRowIdx, COL.NGAY_CAP_CMT + 1).setValue(mainInfo.ngayCapCccd).setNumberFormat("@");
+          shMain.getRange(mainRowIdx, COL.NOI_CT_MA_DVHC + 1).setValue(mainInfo.noiCuTru).setNumberFormat("@");
+          shMain.getRange(mainRowIdx, COL.SO_GPLX + 1).setValue(mainInfo.soGplx).setNumberFormat("@");
+          shMain.getRange(mainRowIdx, COL.HANG_GPLX + 1).setValue(mainInfo.hangGplx).setNumberFormat("@");
+          shMain.getRange(mainRowIdx, COL.NOI_CAP + 1).setValue(mainInfo.noiCap).setNumberFormat("@");
+          shMain.getRange(mainRowIdx, COL.NGAY_CAP + 1).setValue(mainInfo.ngayCapGplx).setNumberFormat("@");
+          if (mainInfo.soHoSo !== undefined) {
+            shMain.getRange(mainRowIdx, COL.SO_HO_SO + 1).setValue(mainInfo.soHoSo).setNumberFormat("@");
+          }
+          if (newPhotoDriveId) {
+            shMain.getRange(mainRowIdx, COL.DRIVE_IMAGE_ID + 1).setValue(newPhotoDriveId).setNumberFormat("@");
+            if (oldPhotoDriveId && oldPhotoDriveId !== newPhotoDriveId && oldPhotoDriveId.length > 5) {
+              try { DriveApp.getFileById(oldPhotoDriveId).setTrashed(true); } catch (errTrash) {}
             }
           }
-          if (mainRowIdx > -1) {
-            var oldPhotoDriveId = String(mainData[i][COL.DRIVE_IMAGE_ID] || "");
-            shMain.getRange(mainRowIdx, COL.HO_TEN + 1).setValue(mainInfo.hoTen).setNumberFormat("@");
-            shMain.getRange(mainRowIdx, COL.GIOI_TINH + 1).setValue(mainInfo.gioiTinh).setNumberFormat("@");
-            shMain.getRange(mainRowIdx, COL.NGAY_SINH + 1).setValue(mainInfo.ngaySinh).setNumberFormat("@");
-            shMain.getRange(mainRowIdx, COL.SO_CMT + 1).setValue(mainInfo.cccd).setNumberFormat("@");
-            shMain.getRange(mainRowIdx, COL.NGAY_CAP_CMT + 1).setValue(mainInfo.ngayCapCccd).setNumberFormat("@");
-            shMain.getRange(mainRowIdx, COL.NOI_CT_MA_DVHC + 1).setValue(mainInfo.noiCuTru).setNumberFormat("@");
-            shMain.getRange(mainRowIdx, COL.SO_GPLX + 1).setValue(mainInfo.soGplx).setNumberFormat("@");
-            shMain.getRange(mainRowIdx, COL.HANG_GPLX + 1).setValue(mainInfo.hangGplx).setNumberFormat("@");
-            shMain.getRange(mainRowIdx, COL.NOI_CAP + 1).setValue(mainInfo.noiCap).setNumberFormat("@");
-            shMain.getRange(mainRowIdx, COL.NGAY_CAP + 1).setValue(mainInfo.ngayCapGplx).setNumberFormat("@");
-            if (mainInfo.soHoSo !== undefined) {
-              shMain.getRange(mainRowIdx, COL.SO_HO_SO + 1).setValue(mainInfo.soHoSo).setNumberFormat("@");
-            }
-            if (newPhotoDriveId) {
-              shMain.getRange(mainRowIdx, COL.DRIVE_IMAGE_ID + 1).setValue(newPhotoDriveId).setNumberFormat("@");
-              if (oldPhotoDriveId && oldPhotoDriveId !== newPhotoDriveId && oldPhotoDriveId.length > 5) {
-                try { DriveApp.getFileById(oldPhotoDriveId).setTrashed(true); } catch (errTrash) {}
-              }
-            }
-          }
+          // Cập nhật bản copy cục bộ sau khi sửa mainInfo
+          studentMainRecord[COL.HO_TEN] = mainInfo.hoTen;
+          studentMainRecord[COL.NGAY_SINH] = mainInfo.ngaySinh;
+          studentMainRecord[COL.SO_CMT] = mainInfo.cccd;
+          studentMainRecord[COL.NOI_CT_MA_DVHC] = mainInfo.noiCuTru;
+          studentMainRecord[COL.SO_GPLX] = mainInfo.soGplx;
         }
       }
     }
     
-    // 3. Cập nhật bảng SDT_DM (Extra Info & Ghi chú) - Cho phép tất cả user đã xác thực
+    // 3. Cập nhật bảng SDT_DM (Extra Info, Tình trạng TN, Ngày TN & Ghi chú)
     var formattedNote = "";
+    var savedNgayTN = "";
     if (extraInfo) {
       var shExtra = ss.getSheetByName(CONFIG.EXTRA_INFO_SHEET_NAME);
       if (!shExtra) {
@@ -2862,28 +2870,169 @@ function saveStudentAllInfo(maHV, mainInfo, extraInfo, photoBase64, authUser) {
         }
       }
       
-      var statusVal = extraInfo.isGraduated ? "1" : "0";
+      var unameEdit = String(authUser.username || "").toLowerCase().trim();
+      var canEditGradStatus = (unameEdit === "maitruongan" || unameEdit === "thaonguyen");
+      var oldStatusVal = oldExtraRow ? String(oldExtraRow[3] || "0") : "0";
+      var oldNgayTNVal = (oldExtraRow && oldExtraRow[5]) ? formatDateDMY_(oldExtraRow[5]) : "";
+      var statusVal = canEditGradStatus ? (extraInfo.isGraduated ? "1" : "0") : oldStatusVal;
+
+      if (statusVal !== "1") {
+        savedNgayTN = "";
+      } else if (isMaiTruongAn_(authUser) && extraInfo.ngayTN !== undefined) {
+        var rawNgayTN = safeTrim_(extraInfo.ngayTN);
+        savedNgayTN = rawNgayTN ? (formatDateDMY_(rawNgayTN) || rawNgayTN) : "";
+      } else {
+        savedNgayTN = oldNgayTNVal;
+      }
+
       var oldNote = oldExtraRow ? String(oldExtraRow[4] || "") : "";
       formattedNote = formatNoteWithUserHeader_(extraInfo.ghiChu, authUser, oldNote);
-      var changes = buildExtraInfoChanges_(oldExtraRow, extraInfo.sdt, extraInfo.dauMoi, statusVal, extraInfo.ngayTN);
+      var changes = buildExtraInfoChanges_(oldExtraRow, extraInfo.sdt, extraInfo.dauMoi, statusVal, savedNgayTN);
       formattedNote = appendEditAuditNote_(formattedNote, changes, authUser);
 
       if (extraRowIdx > -1) {
         shExtra.getRange(extraRowIdx, 2, 1, 4).setNumberFormat("@").setValues([[extraInfo.sdt, extraInfo.dauMoi, statusVal, formattedNote]]);
-        if (!extraInfo.isGraduated) {
+        if (statusVal !== "1") {
           shExtra.getRange(extraRowIdx, 6).setNumberFormat("@").setValue("");
-        } else if (extraInfo.ngayTN !== undefined) {
-          shExtra.getRange(extraRowIdx, 6).setNumberFormat("@").setValue(formatDateDMY_(extraInfo.ngayTN));
+        } else if (isMaiTruongAn_(authUser) && extraInfo.ngayTN !== undefined) {
+          shExtra.getRange(extraRowIdx, 6).setNumberFormat("@").setValue(savedNgayTN);
         }
       } else {
-        var initNgayTN = (extraInfo.isGraduated && extraInfo.ngayTN) ? formatDateDMY_(extraInfo.ngayTN) : "";
-        shExtra.appendRow([maHV, extraInfo.sdt, extraInfo.dauMoi, statusVal, formattedNote, initNgayTN]);
+        shExtra.appendRow([maHV, extraInfo.sdt, extraInfo.dauMoi, statusVal, formattedNote, savedNgayTN]);
         shExtra.getRange(shExtra.getLastRow(), 1, 1, 6).setNumberFormat("@");
       }
     }
+
+    // 4. Cập nhật Tình trạng & Ngày Sát Hạch trong DATA_BC2 (CHỈ TÀI KHOẢN maitruongan)
+    var satHachUpdated = null;
+    if (extraInfo && extraInfo.satHachUpdate && extraInfo.satHachUpdate.changed) {
+      if (!isMaiTruongAn_(authUser)) {
+        return { success: false, message: "Chỉ tài khoản 'maitruongan' mới được quyền chỉnh sửa tình trạng & ngày sát hạch." };
+      }
+
+      var shUp = extraInfo.satHachUpdate;
+      var targetPassed = Boolean(shUp.isPassed);
+      var rawNgaySH = safeTrim_(shUp.ngaySH);
+      var formattedNgaySH = rawNgaySH ? (formatDateDMY_(rawNgaySH) || rawNgaySH) : "";
+
+      var stCccd = safeTrim_((mainInfo && mainInfo.cccd) || (studentMainRecord && studentMainRecord[COL.SO_CMT]) || shUp.cccd || "");
+      var stCccdNorm = (/^\d+$/.test(stCccd) && stCccd.length < 12) ? ("000000000000" + stCccd).slice(-12) : stCccd;
+      var stName = safeTrim_((mainInfo && mainInfo.hoTen) || (studentMainRecord && studentMainRecord[COL.HO_TEN]) || "");
+      var stNameNorm = normalizeTextForSearch_(stName);
+      var stDob = safeTrim_((mainInfo && mainInfo.ngaySinh) || (studentMainRecord && studentMainRecord[COL.NGAY_SINH]) || "");
+      var stMaKhoa = safeTrim_((studentMainRecord && studentMainRecord[COL.MA_KHOA]) || shUp.maKhoa || "");
+      var stMaHang = safeTrim_((studentMainRecord && studentMainRecord[COL.MA_HANG]) || "");
+      var stNoiCuTru = safeTrim_((mainInfo && mainInfo.noiCuTru) || (studentMainRecord && studentMainRecord[COL.NOI_CT_MA_DVHC]) || "");
+      var stSoGplx = safeTrim_((mainInfo && mainInfo.soGplx) || (studentMainRecord && studentMainRecord[COL.SO_GPLX]) || "");
+
+      var shBC2 = ensureExaminationSheet_(ss);
+      var bc2LastRow = shBC2.getLastRow();
+      var matchedIndices = [];
+      var bc2Values = [];
+      if (bc2LastRow >= 2) {
+        bc2Values = shBC2.getRange(2, 1, bc2LastRow - 1, SH_HEADERS.length).getDisplayValues();
+        for (var k = 0; k < bc2Values.length; k++) {
+          var rowCccd = safeTrim_(bc2Values[k][SH_COL.CCCD]);
+          var rowCccdNorm = (/^\d+$/.test(rowCccd) && rowCccd.length < 12) ? ("000000000000" + rowCccd).slice(-12) : rowCccd;
+          var isCccdMatch = (stCccd && (rowCccd === stCccd || (stCccdNorm && rowCccdNorm === stCccdNorm)));
+          var isNameDobMatch = (!stCccd && stNameNorm && stDob &&
+            normalizeTextForSearch_(bc2Values[k][SH_COL.HO_TEN]) === stNameNorm &&
+            safeTrim_(bc2Values[k][SH_COL.NGAY_SINH]) === stDob);
+          if (isCccdMatch || isNameDobMatch) {
+            matchedIndices.push(k);
+          }
+        }
+      }
+
+      var targetKetQua = targetPassed ? "Đạt" : "Chưa đạt";
+      var latestIdx = -1;
+      if (matchedIndices.length > 0) {
+        // Chọn dòng sát hạch có NGÀY SÁT HẠCH mới nhất (nếu cùng ngày chọn dòng sau cùng)
+        var bestTs = -1;
+        for (var m = 0; m < matchedIndices.length; m++) {
+          var idxK = matchedIndices[m];
+          var ts = parseDateTimeToMs_(bc2Values[idxK][SH_COL.NGAY_SAT_HACH]) || 0;
+          if (ts >= bestTs) {
+            bestTs = ts;
+            latestIdx = idxK;
+          }
+        }
+      }
+
+      var updatedRowArr = null;
+      if (latestIdx > -1) {
+        var sheetRowNum = latestIdx + 2;
+        if (targetPassed) {
+          shBC2.getRange(sheetRowNum, SH_COL.KET_QUA + 1).setNumberFormat("@").setValue("Đạt");
+          bc2Values[latestIdx][SH_COL.KET_QUA] = "Đạt";
+          if (shUp.ngaySH !== undefined) {
+            shBC2.getRange(sheetRowNum, SH_COL.NGAY_SAT_HACH + 1).setNumberFormat("@").setValue(formattedNgaySH);
+            bc2Values[latestIdx][SH_COL.NGAY_SAT_HACH] = formattedNgaySH;
+          }
+        } else {
+          // Nếu chuyển về Chưa đạt -> gỡ "Đạt" trên mọi dòng của học viên để đồng bộ trạng thái
+          for (var uIdx = 0; uIdx < matchedIndices.length; uIdx++) {
+            var rK = matchedIndices[uIdx];
+            var curKqLow = safeTrim_(bc2Values[rK][SH_COL.KET_QUA]).toLowerCase();
+            if (curKqLow === "đạt" || curKqLow === "dat" || curKqLow.indexOf("đạt") === 0) {
+              shBC2.getRange(rK + 2, SH_COL.KET_QUA + 1).setNumberFormat("@").setValue("Chưa đạt");
+              bc2Values[rK][SH_COL.KET_QUA] = "Chưa đạt";
+            }
+          }
+          if (shUp.ngaySH !== undefined) {
+            shBC2.getRange(sheetRowNum, SH_COL.NGAY_SAT_HACH + 1).setNumberFormat("@").setValue(formattedNgaySH);
+            bc2Values[latestIdx][SH_COL.NGAY_SAT_HACH] = formattedNgaySH;
+          }
+        }
+        updatedRowArr = bc2Values[latestIdx];
+      } else if (targetPassed || formattedNgaySH) {
+        // Học viên chưa có dòng nào trong DATA_BC2 -> Tạo mới 1 dòng chuẩn SH_HEADERS
+        var nextStt = bc2LastRow >= 2 ? bc2LastRow : 1;
+        var nowImportStr = Utilities.formatDate(new Date(), TZ, "dd/MM/yyyy HH:mm");
+        var newShRow = [
+          String(nextStt),
+          stName,
+          stDob,
+          stCccd,
+          stNoiCuTru,
+          "",
+          stSoGplx,
+          "",
+          "",
+          stMaKhoa,
+          stMaHang,
+          formattedNgaySH,
+          nowImportStr,
+          targetKetQua,
+          ""
+        ];
+        shBC2.appendRow(newShRow);
+        shBC2.getRange(shBC2.getLastRow(), 1, 1, SH_HEADERS.length).setNumberFormat("@");
+        updatedRowArr = newShRow;
+      }
+
+      satHachUpdated = {
+        isPassed: targetPassed,
+        ketQua: targetKetQua,
+        ngaySH: formattedNgaySH,
+        cccd: stCccd,
+        row: updatedRowArr
+      };
+      addActivityLog(
+        userLog,
+        "UPDATE_STUDENT_SAT_HACH",
+        "Cập nhật sát hạch HV " + maHV + " (" + stCccd + "): " + targetKetQua + (formattedNgaySH ? (" - Ngày SH: " + formattedNgaySH) : "")
+      );
+    }
     
     addActivityLog(userLog, "UPDATE_STUDENT_ALL_INFO", "Cập nhật hồ sơ & thông tin bổ sung học viên " + maHV);
-    return { success: true, newPhotoDriveId: newPhotoDriveId, formattedNote: formattedNote };
+    return {
+      success: true,
+      newPhotoDriveId: newPhotoDriveId,
+      formattedNote: formattedNote,
+      savedNgayTN: savedNgayTN,
+      satHachUpdated: satHachUpdated
+    };
   } catch (e) {
     addActivityLog(userLog, "UPDATE_STUDENT_ALL_INFO_ERROR", "Lỗi cập nhật học viên " + maHV + ": " + e.toString());
     return { success: false, message: e.toString() };

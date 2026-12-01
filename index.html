@@ -1864,6 +1864,9 @@
     body.view-only-mode #updateInfoModal #uInfoFullNoteWrapper,
     body.view-only-mode #updateInfoModal #uInfoPhotoOverlay,
     body.view-only-mode #updateInfoModal #graduationToggleWrapper,
+    body.view-only-mode #updateInfoModal #uInfoNgayTNWrap,
+    body.view-only-mode #updateInfoModal #satHachToggleWrapper,
+    body.view-only-mode #updateInfoModal #uInfoNgaySHWrap,
     body.view-only-mode #examinationModal #btnShowShResultsImport {
       display: none !important;
     }
@@ -3004,21 +3007,44 @@
                     <div class="mb-1.5">
                       <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="form-label-custom mb-0" style="font-size: 0.66rem;"><i class="fas fa-shield-alt text-primary me-1"></i>TRẠNG THÁI</span>
-                        <div class="form-check form-switch m-0" id="graduationToggleWrapper" title="Chỉ maitruongan hoặc thaonguyen mới được sửa">
-                          <input class="form-check-input" type="checkbox" id="uInfoIsGraduated" role="switch" onchange="window.updateGradStatusLabel()" style="width: 2rem; height: 1.05rem; cursor: pointer;">
+                      </div>
+
+                      <!-- 1. TỐT NGHIỆP -->
+                      <div class="py-1">
+                        <div class="d-flex align-items-center justify-content-between gap-1">
+                          <span class="text-muted fw-semibold" style="font-size: 0.71rem;"><i class="fas fa-graduation-cap text-success me-1"></i>Tốt nghiệp:</span>
+                          <div class="form-check form-switch m-0" id="graduationToggleWrapper" title="Chỉ maitruongan hoặc thaonguyen mới được sửa">
+                            <input class="form-check-input" type="checkbox" id="uInfoIsGraduated" role="switch" onchange="window.updateGradStatusLabel()" style="width: 2rem; height: 1.05rem; cursor: pointer;">
+                          </div>
+                        </div>
+                        <div class="mt-1">
+                          <span id="uInfoGradBadge" class="fw-bold small">
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-1.5 py-0.5" style="font-size: 0.68rem;"><i class="fas fa-clock me-1"></i>Chưa</span>
+                          </span>
+                        </div>
+                        <div id="uInfoNgayTNWrap" class="mt-1.5 d-none">
+                          <label for="uInfoNgayTN" class="text-muted fw-semibold mb-0.5 d-block" style="font-size: 0.63rem;"><i class="far fa-calendar-alt text-success me-1"></i>Ngày tốt nghiệp:</label>
+                          <input type="date" id="uInfoNgayTN" class="form-control form-control-sm py-0 px-1.5 border-success-subtle" style="font-size: 0.72rem; height: 26px;" onchange="window.updateGradStatusLabel()" />
                         </div>
                       </div>
-                      <div class="d-flex align-items-center justify-content-between py-0.5">
-                        <span class="text-muted fw-semibold" style="font-size: 0.71rem;"><i class="fas fa-graduation-cap text-success me-1"></i>Tốt nghiệp:</span>
-                        <span id="uInfoGradBadge" class="fw-bold small text-end">
-                          <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-1.5 py-0.5" style="font-size: 0.68rem;"><i class="fas fa-clock me-1"></i>Chưa</span>
-                        </span>
-                      </div>
-                      <div class="d-flex align-items-center justify-content-between py-0.5 border-top" style="border-color: #f8fafc !important;">
-                        <span class="text-muted fw-semibold" style="font-size: 0.71rem;"><i class="fas fa-award text-warning me-1"></i>Sát hạch:</span>
-                        <span id="uInfoSatHachBadge" class="fw-bold small text-end">
-                          <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 0.68rem;">Chưa thi</span>
-                        </span>
+
+                      <!-- 2. SÁT HẠCH -->
+                      <div class="py-1 border-top mt-1" style="border-color: #f1f5f9 !important;">
+                        <div class="d-flex align-items-center justify-content-between gap-1">
+                          <span class="text-muted fw-semibold" style="font-size: 0.71rem;"><i class="fas fa-award text-warning me-1"></i>Sát hạch:</span>
+                          <div class="form-check form-switch m-0 d-none" id="satHachToggleWrapper" title="Chỉ tài khoản maitruongan mới được sửa trạng thái sát hạch">
+                            <input class="form-check-input" type="checkbox" id="uInfoIsSatHachPassed" role="switch" onchange="window.updateSatHachStatusPreview()" style="width: 2rem; height: 1.05rem; cursor: pointer;">
+                          </div>
+                        </div>
+                        <div class="mt-1">
+                          <span id="uInfoSatHachBadge" class="fw-bold small">
+                            <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 0.68rem;">Chưa thi</span>
+                          </span>
+                        </div>
+                        <div id="uInfoNgaySHWrap" class="mt-1.5 d-none">
+                          <label for="uInfoNgaySH" class="text-muted fw-semibold mb-0.5 d-block" style="font-size: 0.63rem;"><i class="far fa-calendar-check text-warning me-1"></i>Ngày sát hạch:</label>
+                          <input type="date" id="uInfoNgaySH" class="form-control form-control-sm py-0 px-1.5 border-warning-subtle" style="font-size: 0.72rem; height: 26px;" onchange="window.updateSatHachStatusPreview()" />
+                        </div>
                       </div>
                     </div>
 
@@ -6262,6 +6288,34 @@
       return "";
     };
 
+    window.dmyToIsoDate_ = function (dmyStr) {
+      var s = String(dmyStr || "").trim();
+      if (!s) return "";
+      var mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (mIso) {
+        return mIso[1] + "-" + String(mIso[2]).padStart(2, "0") + "-" + String(mIso[3]).padStart(2, "0");
+      }
+      var mDmy = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+      if (mDmy) {
+        return mDmy[3] + "-" + String(mDmy[2]).padStart(2, "0") + "-" + String(mDmy[1]).padStart(2, "0");
+      }
+      return "";
+    };
+
+    window.isoToDmyDate_ = function (isoStr) {
+      var s = String(isoStr || "").trim();
+      if (!s) return "";
+      var mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (mIso) {
+        return String(mIso[3]).padStart(2, "0") + "/" + String(mIso[2]).padStart(2, "0") + "/" + mIso[1];
+      }
+      var mDmy = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+      if (mDmy) {
+        return String(mDmy[1]).padStart(2, "0") + "/" + String(mDmy[2]).padStart(2, "0") + "/" + mDmy[3];
+      }
+      return s;
+    };
+
     window.updateGradStatusLabel = function() {
       var chk = document.getElementById("uInfoIsGraduated");
       var badge = document.getElementById("uInfoGradBadge");
@@ -6271,8 +6325,18 @@
       var maHV = maHVEl ? maHVEl.value.trim() : "";
       var maKhoaEl = document.getElementById("uInfoMaKhoa");
       var maKhoa = maKhoaEl ? maKhoaEl.value.trim() : "";
+      var ngayTnInp = document.getElementById("uInfoNgayTN");
+      var isMTA = Boolean(_loggedUser && String(_loggedUser.username || "").toLowerCase().trim() === "maitruongan");
+
+      if (ngayTnInp) {
+        ngayTnInp.disabled = !(isMTA && chk.checked);
+      }
+
+      var inputGradDate = (ngayTnInp && ngayTnInp.value) ? window.isoToDmyDate_(ngayTnInp.value) : "";
       var exInfo = (_extraData && _extraData.sdtDm && maHV) ? _extraData.sdtDm[maHV] : null;
-      var gradDate = (exInfo && exInfo.ngayTN) || (_extraData && _extraData.courseGrad && _extraData.courseGrad[maKhoa]) || "";
+      var gradDate = isMTA
+        ? inputGradDate
+        : ((exInfo && exInfo.ngayTN) || (_extraData && _extraData.courseGrad && _extraData.courseGrad[maKhoa]) || "");
       
       if (chk.checked) {
         badge.className = "badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5";
@@ -6283,6 +6347,33 @@
         badge.className = "badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-0.5";
         badge.innerHTML = '<i class="fas fa-clock me-1"></i>Chưa';
         badge.title = "Chưa tốt nghiệp";
+      }
+    };
+
+    window.updateSatHachStatusPreview = function() {
+      var el = document.getElementById("uInfoSatHachBadge");
+      var chk = document.getElementById("uInfoIsSatHachPassed");
+      var dateInp = document.getElementById("uInfoNgaySH");
+      if (!el || !chk) return;
+
+      var dmyDate = (dateInp && dateInp.value) ? window.isoToDmyDate_(dateInp.value) : "";
+      var dateSuffix = dmyDate ? (" (" + dmyDate + ")") : "";
+
+      if (chk.checked) {
+        el.className = "badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5";
+        el.innerHTML = '<i class="fas fa-check-circle me-1"></i>Đạt SH' + dateSuffix;
+        el.title = "Đã đạt sát hạch" + (dmyDate ? (" ngày " + dmyDate) : "");
+      } else {
+        if (dmyDate) {
+          el.className = "badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5 text-wrap";
+          el.style.maxWidth = "200px";
+          el.innerHTML = '<i class="fas fa-times-circle me-1"></i>Chưa đạt' + dateSuffix;
+          el.title = "Chưa đạt sát hạch ngày " + dmyDate;
+        } else {
+          el.className = "badge bg-light text-muted border px-2 py-0.5";
+          el.innerHTML = '<span class="text-muted opacity-75">Chưa đạt / Chưa thi</span>';
+          el.title = "Chưa đạt sát hạch";
+        }
       }
     };
 
@@ -6346,11 +6437,13 @@
 
     window.renderStudentSatHachStatusUI = function(cccd, maKhoa) {
       var el = document.getElementById("uInfoSatHachBadge");
+      var chkSh = document.getElementById("uInfoIsSatHachPassed");
+      var dateShInp = document.getElementById("uInfoNgaySH");
       if (!el) return;
       
       var rawCccd = String(cccd || "").trim();
       var normCccd = (/^\d+$/.test(rawCccd) && rawCccd.length < 12) ? ("000000000000" + rawCccd).slice(-12) : rawCccd;
-      var nameInputEl = document.getElementById("uInfoHoTen");
+      var nameInputEl = document.getElementById("uInfoNameInput") || document.getElementById("uInfoHoTen");
       var dobInputEl = document.getElementById("uInfoNgaySinh");
       var nameNorm = (nameInputEl && window.normalizeTextForSearch) ? window.normalizeTextForSearch(nameInputEl.value || "") : "";
       var dobStr = dobInputEl ? String(dobInputEl.value || "").trim() : "";
@@ -6366,12 +6459,18 @@
       if (!shInfo && ((normCccd && lk.passedSet[normCccd]) || (rawCccd && lk.passedSet[rawCccd]) || (nameDob && lk.passedSet[nameDob]))) {
         shInfo = { ketQua: "Đạt", monThi: "", ngaySH: "", ghiChu: "" };
       }
+
+      var initialShIso = (shInfo && shInfo.ngaySH) ? window.dmyToIsoDate_(shInfo.ngaySH) : "";
+      var initialShPassed = false;
       
       // 4. Nếu chưa có kết quả
-      if (!shInfo || (!shInfo.ketQua && !shInfo.monThi && !shInfo.ghiChu)) {
+      if (!shInfo || (!shInfo.ketQua && !shInfo.monThi && !shInfo.ghiChu && !shInfo.ngaySH)) {
         el.className = "badge bg-light text-muted border px-2 py-0.5";
         el.innerHTML = '<span class="text-muted opacity-75">Chưa thi</span>';
         el.removeAttribute("title");
+        if (chkSh) chkSh.checked = false;
+        if (dateShInp) dateShInp.value = "";
+        window._origStudentShState = { isPassed: false, ngaySHIso: "" };
         return;
       }
       
@@ -6381,6 +6480,11 @@
       var dateSuffix = shInfo.ngaySH ? (" (" + shInfo.ngaySH + ")") : "";
       
       var parsed = window.parseSatHachSubjectStatus(mon, gc, kq);
+      initialShPassed = (parsed.status === "DAT");
+
+      if (chkSh) chkSh.checked = initialShPassed;
+      if (dateShInp) dateShInp.value = initialShIso;
+      window._origStudentShState = { isPassed: initialShPassed, ngaySHIso: initialShIso };
       
       if (parsed.status === "DAT") {
         el.className = "badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5";
@@ -7129,7 +7233,8 @@
         }
       }
 
-      var isMainDisabled = !(_loggedUser && _loggedUser.username === 'maitruongan');
+      var isMTA = Boolean(_loggedUser && String(_loggedUser.username || "").toLowerCase().trim() === "maitruongan");
+      var isMainDisabled = !isMTA;
       var mainIds = [
         "uInfoNameInput", "uInfoGioiTinh", "uInfoNgaySinh", "uInfoCccd",
         "uInfoNgayCapCccd", "uInfoNoiCuTru", "uInfoSoHoSo", "uInfoSoGplx",
@@ -7139,6 +7244,21 @@
         var el = document.getElementById(mainIds[i]);
         if (el) el.disabled = isMainDisabled;
       }
+
+      // Quyền sửa Ngày tốt nghiệp, Tình trạng sát hạch & Ngày sát hạch: CHỈ tài khoản maitruongan
+      var ngayTnWrap = document.getElementById("uInfoNgayTNWrap");
+      var ngayTnInp = document.getElementById("uInfoNgayTN");
+      var shWrap = document.getElementById("satHachToggleWrapper");
+      var shChk = document.getElementById("uInfoIsSatHachPassed");
+      var ngayShWrap = document.getElementById("uInfoNgaySHWrap");
+      var ngayShInp = document.getElementById("uInfoNgaySH");
+
+      if (ngayTnWrap) ngayTnWrap.classList.toggle("d-none", !isMTA);
+      if (ngayTnInp) ngayTnInp.disabled = !(isMTA && gradSwitch && gradSwitch.checked);
+      if (shWrap) shWrap.classList.toggle("d-none", !isMTA);
+      if (shChk) shChk.disabled = !isMTA;
+      if (ngayShWrap) ngayShWrap.classList.toggle("d-none", !isMTA);
+      if (ngayShInp) ngayShInp.disabled = !isMTA;
 
       var container = document.querySelector(".avatar-edit-container");
       var overlay = document.getElementById("uInfoPhotoOverlay");
@@ -7284,14 +7404,20 @@
         document.getElementById("uInfoNoiCapGplx").value = noiCap ? _lookupDvCap(noiCap) : "";
         document.getElementById("uInfoNgayCapGplx").value = ngayCapGplx;
 
-        var items = _extraData.sdtDm[maHV] || { sdt: "", dm: "", tn: "0", note: "" };
+        var items = _extraData.sdtDm[maHV] || { sdt: "", dm: "", tn: "0", note: "", ngayTN: "" };
         document.getElementById("uInfoSdt").value = items.sdt || "";
         document.getElementById("uInfoDauMoi").value = items.dm || "";
         document.getElementById("uInfoGhiChu").value = items.note || "";
         document.getElementById("uInfoNewGhiChu").value = "";
         document.getElementById("uInfoIsGraduated").checked = (items.tn === "1");
+
+        var effectiveGradDate = (items.tn === "1")
+          ? (items.ngayTN || (_extraData && _extraData.courseGrad && _extraData.courseGrad[maKhoa]) || "")
+          : "";
+        var ngayTnInpEl = document.getElementById("uInfoNgayTN");
+        if (ngayTnInpEl) ngayTnInpEl.value = window.dmyToIsoDate_(effectiveGradDate);
         
-        // Phân quyền sửa trạng thái tốt nghiệp & hồ sơ chính theo cookie phiên đăng nhập hiện tại
+        // Phân quyền sửa trạng thái tốt nghiệp, sát hạch & hồ sơ chính theo phiên đăng nhập hiện tại
         window.applyStudentModalPermissions();
 
         // Cập nhật 2 dòng trạng thái: Tốt nghiệp & Sát hạch
@@ -7482,6 +7608,29 @@
           isGraduated: isTN
         };
 
+        var isMTAEdit = Boolean(_loggedUser && String(_loggedUser.username || "").toLowerCase().trim() === "maitruongan");
+        if (isMTAEdit) {
+          var ngayTnInpSave = document.getElementById("uInfoNgayTN");
+          var ngayTnDmy = (isTN && ngayTnInpSave && ngayTnInpSave.value) ? window.isoToDmyDate_(ngayTnInpSave.value) : "";
+          extraInfo.ngayTN = isTN ? ngayTnDmy : "";
+
+          var chkShSave = document.getElementById("uInfoIsSatHachPassed");
+          var ngayShInpSave = document.getElementById("uInfoNgaySH");
+          var curShPassed = chkShSave ? !!chkShSave.checked : false;
+          var curShIso = ngayShInpSave ? String(ngayShInpSave.value || "").trim() : "";
+          var origSh = window._origStudentShState || { isPassed: false, ngaySHIso: "" };
+          if (curShPassed !== origSh.isPassed || curShIso !== origSh.ngaySHIso) {
+            var maKhoaSaveEl = document.getElementById("uInfoMaKhoa");
+            extraInfo.satHachUpdate = {
+              changed: true,
+              isPassed: curShPassed,
+              ngaySH: curShIso ? window.isoToDmyDate_(curShIso) : "",
+              cccd: cccd,
+              maKhoa: maKhoaSaveEl ? maKhoaSaveEl.value.trim() : ""
+            };
+          }
+        }
+
         var submitData = function (photoBase64) {
           toggleLoading(true);
           google.script.run
@@ -7493,12 +7642,15 @@
                 var savedNote = res.formattedNote || finalGhiChu;
                 // Cập nhật local extra state
                 var prevEx = (_extraData.sdtDm && _extraData.sdtDm[maHV]) ? _extraData.sdtDm[maHV] : {};
+                var finalSavedNgayTN = (res.savedNgayTN !== undefined)
+                  ? res.savedNgayTN
+                  : (isTN ? (extraInfo.ngayTN !== undefined ? extraInfo.ngayTN : (prevEx.ngayTN || "")) : "");
                 _extraData.sdtDm[maHV] = {
                   sdt: sdt,
                   dm: dm,
                   tn: isTN ? "1" : "0",
                   note: savedNote,
-                  ngayTN: isTN ? (prevEx.ngayTN || "") : ""
+                  ngayTN: isTN ? finalSavedNgayTN : ""
                 };
                 
                 // Cập nhật local main state
@@ -7523,6 +7675,71 @@
                     break;
                   }
                 }
+
+                // Cập nhật tức thì dữ liệu Sát Hạch cục bộ nếu maitruongan vừa chỉnh sửa
+                if (res.satHachUpdated) {
+                  var shU = res.satHachUpdated;
+                  var normU = (/^\d+$/.test(String(shU.cccd || "")) && String(shU.cccd).length < 12)
+                    ? ("000000000000" + shU.cccd).slice(-12)
+                    : String(shU.cccd || "").trim();
+                  var rawU = String(shU.cccd || "").trim();
+
+                  if (Array.isArray(window._shData)) {
+                    var matchedLocal = [];
+                    for (var sIdx = 0; sIdx < window._shData.length; sIdx++) {
+                      var sRow = window._shData[sIdx];
+                      if (!sRow) continue;
+                      var rC = String(sRow[3] || "").trim();
+                      var rCNorm = (/^\d+$/.test(rC) && rC.length < 12) ? ("000000000000" + rC).slice(-12) : rC;
+                      if (rawU && (rC === rawU || (normU && rCNorm === normU))) {
+                        matchedLocal.push(sIdx);
+                      }
+                    }
+                    if (matchedLocal.length > 0) {
+                      var bestLocalIdx = matchedLocal[matchedLocal.length - 1];
+                      var bestLocalTs = -1;
+                      matchedLocal.forEach(function (idxL) {
+                        var tL = window.parseSatHachDateMs ? window.parseSatHachDateMs(window._shData[idxL][11]) : 0;
+                        if (tL >= bestLocalTs) {
+                          bestLocalTs = tL;
+                          bestLocalIdx = idxL;
+                        }
+                      });
+                      if (shU.isPassed) {
+                        window._shData[bestLocalIdx][13] = "Đạt";
+                        window._shData[bestLocalIdx][11] = shU.ngaySH || "";
+                      } else {
+                        matchedLocal.forEach(function (idxL) {
+                          var kqL = String(window._shData[idxL][13] || "").trim().toLowerCase();
+                          if (kqL === "đạt" || kqL === "dat" || kqL.indexOf("đạt") === 0) {
+                            window._shData[idxL][13] = "Chưa đạt";
+                          }
+                        });
+                        window._shData[bestLocalIdx][11] = shU.ngaySH || "";
+                      }
+                    } else if (shU.row) {
+                      window._shData.push(shU.row);
+                    }
+                  }
+
+                  if (typeof window.syncExtraSatHachFromShData === "function") {
+                    window.syncExtraSatHachFromShData();
+                  } else {
+                    if (!_extraData.examPassed) _extraData.examPassed = {};
+                    if (!_extraData.satHachDetails) _extraData.satHachDetails = {};
+                    if (shU.isPassed) {
+                      if (rawU) _extraData.examPassed[rawU] = true;
+                      if (normU) _extraData.examPassed[normU] = true;
+                    } else {
+                      if (rawU) delete _extraData.examPassed[rawU];
+                      if (normU) delete _extraData.examPassed[normU];
+                    }
+                    var detObj = { ketQua: shU.ketQua, monThi: "", ngaySH: shU.ngaySH || "", ghiChu: "" };
+                    if (rawU) _extraData.satHachDetails[rawU] = detObj;
+                    if (normU) _extraData.satHachDetails[normU] = detObj;
+                  }
+                }
+
                 _normCache = null;
                 updateDauMoiSuggestions();
                 window.updateUiOnFilter();
@@ -7539,7 +7756,7 @@
                   _buildTrainingDataset();
                   window.renderTrainingStatsTableAndKPIs();
                 }
-                Swal.fire({ icon: 'success', title: 'Đã lưu ghi chú thành công', timer: 1200, showConfirmButton: false });
+                Swal.fire({ icon: 'success', title: 'Đã lưu thông tin thành công', timer: 1200, showConfirmButton: false });
               } else {
                 Swal.fire("Lỗi", res.message || "Không thể lưu", "error");
               }
@@ -17889,7 +18106,10 @@
         noiCapGplx: (document.getElementById("uInfoNoiCapGplx") ? document.getElementById("uInfoNoiCapGplx").value.trim() : ""),
         ngayCapGplx: (document.getElementById("uInfoNgayCapGplx") ? document.getElementById("uInfoNgayCapGplx").value.trim() : ""),
         rawGhiChu: (document.getElementById("uInfoGhiChu") ? document.getElementById("uInfoGhiChu").value.trim() : ""),
-        isTN: (document.getElementById("uInfoIsGraduated") ? document.getElementById("uInfoIsGraduated").checked : false)
+        isTN: (document.getElementById("uInfoIsGraduated") ? document.getElementById("uInfoIsGraduated").checked : false),
+        ngayTN: (document.getElementById("uInfoNgayTN") ? document.getElementById("uInfoNgayTN").value.trim() : ""),
+        isSHPassed: (document.getElementById("uInfoIsSatHachPassed") ? document.getElementById("uInfoIsSatHachPassed").checked : false),
+        ngaySH: (document.getElementById("uInfoNgaySH") ? document.getElementById("uInfoNgaySH").value.trim() : "")
       };
       var photoInp = document.getElementById("uInfoPhotoInput");
       if (photoInp) photoInp.value = "";
@@ -17922,7 +18142,10 @@
         noiCapGplx: (document.getElementById("uInfoNoiCapGplx") ? document.getElementById("uInfoNoiCapGplx").value.trim() : ""),
         ngayCapGplx: (document.getElementById("uInfoNgayCapGplx") ? document.getElementById("uInfoNgayCapGplx").value.trim() : ""),
         rawGhiChu: (document.getElementById("uInfoGhiChu") ? document.getElementById("uInfoGhiChu").value.trim() : ""),
-        isTN: (document.getElementById("uInfoIsGraduated") ? document.getElementById("uInfoIsGraduated").checked : false)
+        isTN: (document.getElementById("uInfoIsGraduated") ? document.getElementById("uInfoIsGraduated").checked : false),
+        ngayTN: (document.getElementById("uInfoNgayTN") ? document.getElementById("uInfoNgayTN").value.trim() : ""),
+        isSHPassed: (document.getElementById("uInfoIsSatHachPassed") ? document.getElementById("uInfoIsSatHachPassed").checked : false),
+        ngaySH: (document.getElementById("uInfoNgaySH") ? document.getElementById("uInfoNgaySH").value.trim() : "")
       };
 
       return (
@@ -17939,7 +18162,10 @@
         current.noiCapGplx !== _updateInfoSnap.noiCapGplx ||
         current.ngayCapGplx !== _updateInfoSnap.ngayCapGplx ||
         current.rawGhiChu !== _updateInfoSnap.rawGhiChu ||
-        current.isTN !== _updateInfoSnap.isTN
+        current.isTN !== _updateInfoSnap.isTN ||
+        current.ngayTN !== _updateInfoSnap.ngayTN ||
+        current.isSHPassed !== _updateInfoSnap.isSHPassed ||
+        current.ngaySH !== _updateInfoSnap.ngaySH
       );
     };
 
