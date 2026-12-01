@@ -198,6 +198,83 @@
       transform: translateY(-2px);
       border-radius: 16px;
     }
+    .ps-kpi-card {
+      background: #fff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .ps-kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.1);
+    }
+    .ps-kpi-card.active {
+      border-width: 2.5px !important;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.22), 0 8px 18px rgba(15, 23, 42, 0.12) !important;
+      transform: translateY(-2px);
+    }
+    .ps-course-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .ps-course-chip:hover {
+      border-color: #ea580c;
+      background: #fff7ed;
+      color: #c2410c;
+    }
+    .ps-course-chip.active {
+      background: linear-gradient(135deg, #ea580c, #dc2626);
+      border-color: #dc2626;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28);
+    }
+    .ps-course-chip.active .badge {
+      background: rgba(255, 255, 255, 0.25) !important;
+      color: #fff !important;
+    }
+    .adv-quick-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .adv-quick-pill:hover {
+      border-color: #2563eb;
+      color: #1d4ed8;
+      background: #eff6ff;
+    }
+    .adv-quick-pill.active {
+      background: linear-gradient(135deg, #ea580c, #dc2626);
+      border-color: #dc2626;
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(220, 38, 38, 0.25);
+    }
     #trainingStatsTable thead th,
     #gradeYearTable thead th {
       background-color: #f1f5f9 !important;
@@ -206,6 +283,28 @@
       vertical-align: middle;
       border-bottom: 2px solid #cbd5e1 !important;
       font-size: 0.82rem;
+    }
+    #pendingStudentsTable thead th {
+      background: #1e293b !important;
+      color: #ffffff;
+      font-weight: 800 !important;
+      vertical-align: middle;
+      border-bottom: 2px solid #0f172a !important;
+      font-size: 0.74rem;
+      padding: 10px 8px;
+    }
+    #trainingPeriodStatsContainer table thead th {
+      background: #0f172a !important;
+      color: #ffffff;
+      font-weight: 800 !important;
+    }
+    #shDateStatsTable thead th {
+      background: #064e3b !important;
+      color: #ffffff;
+    }
+    #gradDateStatsTable thead th {
+      background: #1e3a8a !important;
+      color: #ffffff;
     }
     #trainingStatsTable tfoot td,
     #gradeYearTable tr.grade-year-total td {
@@ -890,7 +989,7 @@
     }
 
     .adv-filter-panel.open {
-      max-height: 400px;
+      max-height: 780px;
       opacity: 1;
       margin-top: 12px;
       padding: 16px;
@@ -1737,14 +1836,31 @@
 
         <!-- Advanced filter panel -->
         <div class="adv-filter-panel" id="advFilterPanel">
+          <!-- LỌC NHANH CHƯA TỐT NGHIỆP / CHƯA SÁT HẠCH -->
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
+            <div class="d-flex align-items-center flex-wrap gap-1.5" id="advQuickPillsWrap">
+              <span class="small fw-bold text-secondary text-uppercase me-1" style="font-size:0.68rem;"><i class="fas fa-bolt text-warning me-1"></i>Lọc nhanh:</span>
+              <button type="button" class="adv-quick-pill" data-preset="NOT_GRAD" onclick="window.applyQuickAdvFilter('NOT_GRAD')"><i class="fas fa-user-clock text-warning"></i>Chưa tốt nghiệp</button>
+              <button type="button" class="adv-quick-pill" data-preset="NOT_PASSED_SH" onclick="window.applyQuickAdvFilter('NOT_PASSED_SH')"><i class="fas fa-exclamation-circle text-danger"></i>Chưa đạt sát hạch</button>
+              <button type="button" class="adv-quick-pill" data-preset="GRAD_NO_SH" onclick="window.applyQuickAdvFilter('GRAD_NO_SH')"><i class="fas fa-user-graduate text-primary"></i>Đã TN • Chưa đạt SH</button>
+              <button type="button" class="adv-quick-pill" data-preset="NEVER_SH" onclick="window.applyQuickAdvFilter('NEVER_SH')"><i class="fas fa-hourglass-start text-info"></i>Chưa từng thi SH</button>
+              <button type="button" class="adv-quick-pill" data-preset="FAILED_ABSENT" onclick="window.applyQuickAdvFilter('FAILED_ABSENT')"><i class="fas fa-redo-alt text-danger"></i>Trượt / Vắng SH</button>
+              <button type="button" class="adv-quick-pill" data-preset="NOT_GRAD_NO_SH" onclick="window.applyQuickAdvFilter('NOT_GRAD_NO_SH')"><i class="fas fa-tasks text-warning"></i>Chưa TN & Chưa SH</button>
+            </div>
+            <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold text-white shadow-sm" style="font-size:0.72rem;background:linear-gradient(135deg,#ea580c,#dc2626);border:none;" onclick="window.showPendingStudentsModal({ resetAll: true, mode: 'PENDING_ANY' })" title="Mở bảng lọc chuyên sâu toàn trường với thống kê KPI, nhóm khóa và xuất Excel 2 sheet">
+              <i class="fas fa-filter me-1"></i>Bảng lọc chuyên sâu (Chưa TN / SH)
+            </button>
+          </div>
+
           <div class="adv-filter-grid">
             <div class="adv-filter-item">
               <label><i class="fas fa-id-card-clip me-1"></i> Hạng đào tạo</label>
               <select id="advGrade">
                 <option value="">-- Tất cả --</option>
+                <option value="B">B</option>
+                <option value="B.01">B.01</option>
                 <option value="B1">B1</option>
                 <option value="B2">B2</option>
-                <option value="B">B</option>
                 <option value="C">C</option>
                 <option value="C1">C1</option>
                 <option value="D">D</option>
@@ -1762,7 +1878,34 @@
               </select>
             </div>
 
+            <div class="adv-filter-item">
+              <label><i class="fas fa-graduation-cap me-1"></i> Trạng thái TN</label>
+              <select id="advGradStatus">
+                <option value="">-- Tất cả --</option>
+                <option value="1">Đã tốt nghiệp</option>
+                <option value="0">Chưa tốt nghiệp</option>
+              </select>
+            </div>
 
+            <div class="adv-filter-item">
+              <label><i class="fas fa-award me-1"></i> Trạng thái Sát Hạch</label>
+              <select id="advShStatus">
+                <option value="">-- Tất cả --</option>
+                <option value="NOT_PASSED_SH">Chưa đạt sát hạch (Tất cả)</option>
+                <option value="GRAD_NO_SH">Đã TN - Chưa đạt SH</option>
+                <option value="NEVER_SH">Chưa từng dự thi SH</option>
+                <option value="FAILED_ABSENT">Đã thi - Trượt / Vắng (Thi lại)</option>
+                <option value="CHO_KQ">Đang chờ kết quả SH</option>
+                <option value="NOT_GRAD_NO_SH">Chưa TN & Chưa đạt SH</option>
+                <option value="PENDING_ANY">Chưa TN hoặc Chưa đạt SH</option>
+                <option value="PASSED_SH">Đã đạt sát hạch</option>
+              </select>
+            </div>
+
+            <div class="adv-filter-item">
+              <label><i class="fas fa-user-tie me-1"></i> Đầu mối</label>
+              <input type="text" id="advDauMoi" list="dauMoiList" placeholder="Nhập hoặc chọn đầu mối..." />
+            </div>
 
             <div class="adv-filter-item">
               <label><i class="fas fa-map-marker-alt me-1"></i> Nơi cư trú</label>
@@ -1780,15 +1923,6 @@
             </div>
 
             <div class="adv-filter-item">
-              <label><i class="fas fa-graduation-cap me-1"></i> Trạng thái TN</label>
-              <select id="advGradStatus">
-                <option value="">-- Tất cả --</option>
-                <option value="1">Đã tốt nghiệp</option>
-                <option value="0">Chưa tốt nghiệp</option>
-              </select>
-            </div>
-
-            <div class="adv-filter-item">
               <label><i class="fas fa-calendar-alt me-1"></i> Ngày TN từ</label>
               <input type="date" id="advGradDateFrom" />
             </div>
@@ -1799,8 +1933,8 @@
             </div>
           </div>
 
-          <div id="quickFilterStats" class="mt-3 p-3 rounded-4 border bg-white d-none shadow-sm"
-            style="font-size: 0.82rem; background: linear-gradient(to right, #ffffff, #f0f7ff);">
+          <div id="quickFilterStats" class="mt-3 p-2.5 rounded-4 border bg-white d-none shadow-sm"
+            style="font-size: 0.8rem; background: linear-gradient(to right, #ffffff, #f0f7ff);">
             <!-- Quick stats shown here -->
           </div>
 
@@ -1816,10 +1950,24 @@
         </div>
 
         <!-- Search result info -->
-        <div class="search-result-info" id="searchResultInfo" style="display: none">
-          <i class="fas fa-info-circle"></i>
-          <span>Tìm thấy <span class="count-highlight" id="filteredCount">0</span> / <span id="totalDataCount">0</span>
-            học viên</span>
+        <div class="search-result-info justify-content-between flex-wrap" id="searchResultInfo" style="display: none">
+          <div class="d-flex align-items-center gap-1.5 flex-wrap">
+            <i class="fas fa-info-circle"></i>
+            <span>Tìm thấy <span class="count-highlight" id="filteredCount">0</span> / <span id="totalDataCount">0</span>
+              học viên</span>
+            <span id="filteredSummaryBadges" class="d-inline-flex align-items-center gap-1 flex-wrap ms-1"></span>
+          </div>
+          <div class="d-flex align-items-center gap-1.5 flex-wrap">
+            <button type="button" class="btn btn-success btn-sm rounded-pill px-2.5 py-0.5 fw-bold" style="font-size:0.72rem;" onclick="window.exportCurrentToExcel()" title="Xuất Excel đúng danh sách học viên đang lọc">
+              <i class="fas fa-file-excel me-1"></i>Xuất Excel kết quả lọc
+            </button>
+            <button type="button" class="btn btn-danger btn-sm rounded-pill px-2.5 py-0.5 fw-bold" style="font-size:0.72rem;" onclick="window.exportCurrentToPdf()" title="Xuất PDF đúng danh sách học viên đang lọc">
+              <i class="fas fa-file-pdf me-1"></i>Xuất PDF
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 py-0.5 fw-bold" style="font-size:0.72rem;" onclick="window.clearAdvFilter(); document.getElementById('searchInput').value=''; window.updateUiOnFilter();">
+              <i class="fas fa-times me-1"></i>Xóa lọc
+            </button>
+          </div>
         </div>
       </div>
 
@@ -2198,6 +2346,9 @@
             <button id="btnStatsGradDateModal" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-sm text-white" style="background:#1d4ed8; border-color:#1d4ed8;" onclick="window.showGradDateStatsModal()" title="Xem thống kê tổng hợp toàn bộ các ngày tốt nghiệp">
               <i class="fas fa-user-graduate me-1 text-warning"></i> TK NGÀY TỐT NGHIỆP
             </button>
+            <button id="btnStatsPendingModal" class="btn btn-sm rounded-pill px-3 fw-bold shadow-sm text-white" style="background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%); border: none;" onclick="window.showPendingStudentsModal({ inheritStatsFilter: true })" title="Lọc danh sách học viên chưa tốt nghiệp, chưa sát hạch theo khóa, hạng, giai đoạn, đầu mối">
+              <i class="fas fa-user-clock me-1 text-warning"></i> LỌC HV CHƯA TN / CHƯA SH
+            </button>
           </div>
           <button class="btn btn-secondary btn-sm rounded-pill px-4 fw-bold" data-bs-dismiss="modal" onclick="window.updateNavActive(null)">ĐÓNG</button>
         </div>
@@ -2219,15 +2370,29 @@
         <div class="modal-body p-3 bg-light">
           <div class="d-flex justify-content-between align-items-center mb-2.5 flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2 flex-wrap">
-              <div class="input-group input-group-sm" style="max-width: 280px">
+              <div class="input-group input-group-sm" style="max-width: 250px">
                 <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
                 <input type="text" id="csmSearchInput" class="form-control border-start-0 ps-0" placeholder="Tìm tên, CCCD, SĐT..." oninput="window.renderCsmTable()">
               </div>
-              <select id="csmFilterGrad" class="form-select form-select-sm" style="width: 150px" onchange="window.renderCsmTable()">
+              <select id="csmFilterGrad" class="form-select form-select-sm" style="width: 155px" onchange="window.renderCsmTable()">
                 <option value="">-- Trạng thái TN --</option>
                 <option value="1">Đã tốt nghiệp</option>
-                <option value="0">Đang đào tạo</option>
+                <option value="0">Chưa tốt nghiệp</option>
               </select>
+              <select id="csmFilterSh" class="form-select form-select-sm border-danger" style="width: 195px" onchange="window.renderCsmTable()">
+                <option value="">-- Trạng thái Sát Hạch --</option>
+                <option value="NOT_PASSED_SH">Chưa đạt sát hạch</option>
+                <option value="GRAD_NO_SH">Đã TN - Chưa đạt SH</option>
+                <option value="NEVER_SH">Chưa từng thi SH</option>
+                <option value="FAILED_ABSENT">Trượt / Vắng SH</option>
+                <option value="CHO_KQ">Đang chờ KQ SH</option>
+                <option value="NOT_GRAD_NO_SH">Chưa TN & Chưa SH</option>
+                <option value="PASSED_SH">Đã đạt sát hạch</option>
+              </select>
+              <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 fw-bold" onclick="window.resetCsmFilters()" title="Xóa lọc trong khóa">
+                <i class="fas fa-undo"></i>
+              </button>
+              <span id="csmQuickSummary" class="small text-muted fw-semibold"></span>
             </div>
             <div class="d-flex gap-2 align-items-center">
               <button class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm" id="csmBtnExportExcel">
@@ -2249,6 +2414,7 @@
                   <th class="text-center">GIỚI TÍNH</th>
                   <th class="text-center">CCCD</th>
                   <th class="text-center">TÌNH TRẠNG TN</th>
+                  <th class="text-center">TÌNH TRẠNG SH</th>
                   <th>SỐ ĐIỆN THOẠI</th>
                   <th>ĐẦU MỐI</th>
                   <th>NƠI CƯ TRÚ</th>
@@ -2368,6 +2534,185 @@
     </div>
   </div>
 
+  <!-- MODAL: LỌC HỌC VIÊN CHƯA TỐT NGHIỆP & CHƯA SÁT HẠCH (VIP) -->
+  <div class="modal no-backdrop-custom fade" id="pendingStudentsModal" tabindex="-1" style="z-index: 1060" data-bs-backdrop="false">
+    <div class="modal-dialog modal-xl modal-dialog-centered" style="max-width: 98vw; margin: 10px auto;">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden; background: #f8fafc;">
+        <div class="modal-header py-2.5 px-4 border-0 d-flex justify-content-between align-items-center text-white flex-wrap gap-2" style="background: linear-gradient(135deg, #7c2d12 0%, #c2410c 48%, #b91c1c 100%);">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h5 class="modal-title fw-bold m-0 d-flex align-items-center">
+              <i class="fas fa-user-clock text-warning me-2 fs-4"></i>
+              <span>LỌC HỌC VIÊN CHƯA TỐT NGHIỆP & CHƯA SÁT HẠCH</span>
+            </h5>
+            <span class="badge bg-white text-danger fw-bold ms-1 shadow-sm rounded-pill px-3 py-1.5" id="psHeaderBadge" style="font-size: 0.76rem;">0 Học viên</span>
+            <span class="badge bg-warning text-dark fw-bold shadow-sm rounded-pill px-2.5 py-1 d-none" id="psScopeBadge" style="font-size: 0.72rem;"></span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button id="btnRefreshPendingStudents" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-bold d-inline-flex align-items-center gap-1 shadow-sm" onclick="window.refreshPendingStudentsData()" title="Đồng bộ dữ liệu học viên, tốt nghiệp và sát hạch mới nhất">
+              <i class="fas fa-sync-alt" id="iconRefreshPendingStudents"></i> <span>Làm mới</span>
+            </button>
+            <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+        </div>
+
+        <div class="modal-body p-3 bg-light" style="max-height: 82vh; overflow-y: auto; -webkit-overflow-scrolling: touch;">
+          <!-- 6 THẺ KPI TƯƠNG TÁC NHANH -->
+          <div class="row g-2 mb-3" id="psKpiRow"></div>
+
+          <!-- BỘ LỌC ĐA CHIỀU -->
+          <div class="card border-0 shadow-sm p-3 mb-2.5 bg-white" style="border-radius: 16px; border-left: 4px solid #ea580c !important;">
+            <div class="row g-2 align-items-end">
+              <div class="col-12 col-md-4 col-xl-3">
+                <label class="form-label small fw-bold text-secondary mb-1 text-uppercase" style="font-size:0.68rem;"><i class="fas fa-filter text-danger me-1"></i>Nhóm đối tượng lọc</label>
+                <select id="psFilterMode" class="form-select form-select-sm border-danger fw-bold" onchange="window.onPendingFilterChange()">
+                  <option value="NOT_GRAD">Chưa tốt nghiệp (Đang đào tạo)</option>
+                  <option value="NOT_PASSED_SH">Chưa đạt sát hạch (Tất cả chưa đạt)</option>
+                  <option value="GRAD_NO_SH">★ Đã tốt nghiệp - Chưa đạt sát hạch</option>
+                  <option value="GRAD_NEVER_SH">Đã tốt nghiệp - Chưa từng thi SH</option>
+                  <option value="NEVER_SH">Chưa từng dự thi sát hạch</option>
+                  <option value="FAILED_ABSENT">Đã thi SH - Trượt / Vắng (Cần thi lại)</option>
+                  <option value="CHO_KQ">Đang chờ kết quả sát hạch</option>
+                  <option value="NOT_GRAD_NO_SH">Chưa tốt nghiệp & Chưa đạt SH</option>
+                  <option value="PENDING_ANY">Chưa hoàn thành (Chưa TN hoặc Chưa SH)</option>
+                  <option value="PASSED_SH">Đã đạt sát hạch</option>
+                  <option value="ALL">Tất cả học viên</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-2 col-xl-1">
+                <label class="form-label small fw-bold text-secondary mb-1 text-uppercase" style="font-size:0.68rem;">Hạng ĐT</label>
+                <select id="psFilterGrade" class="form-select form-select-sm border-primary" onchange="window.onPendingGradeOrYearChange()">
+                  <option value="">Tất cả</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-2 col-xl-1">
+                <label class="form-label small fw-bold text-secondary mb-1 text-uppercase" style="font-size:0.68rem;">Năm KG</label>
+                <select id="psFilterYear" class="form-select form-select-sm border-primary" onchange="window.onPendingGradeOrYearChange()">
+                  <option value="">Tất cả</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-4 col-xl-2">
+                <label class="form-label small fw-bold text-secondary mb-1 text-uppercase" style="font-size:0.68rem;">Khóa học</label>
+                <select id="psFilterCourse" class="form-select form-select-sm border-primary" onchange="window.onPendingFilterChange()">
+                  <option value="">-- Tất cả khóa --</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label small fw-bold text-secondary mb-1 text-uppercase" style="font-size:0.68rem;">Đầu mối</label>
+                <select id="psFilterDauMoi" class="form-select form-select-sm border-primary" onchange="window.onPendingFilterChange()">
+                  <option value="">-- Tất cả đầu mối --</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-4 col-xl-3">
+                <label class="form-label small fw-bold text-secondary mb-1 text-uppercase" style="font-size:0.68rem;">Tìm kiếm học viên</label>
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text bg-white border-end-0 border-primary"><i class="fas fa-search text-primary"></i></span>
+                  <input type="text" id="psSearchInput" class="form-control border-start-0 border-primary" placeholder="Tên, Mã HV, CCCD, SĐT, ghi chú..." oninput="window.onPendingSearchInput()">
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-2 align-items-center mt-2 pt-2 border-top">
+              <div class="col-auto d-flex align-items-center gap-1.5 flex-wrap">
+                <span class="small fw-bold text-secondary text-nowrap" style="font-size:0.74rem;"><i class="fas fa-calendar-alt text-primary me-1"></i>Khai giảng từ:</span>
+                <input type="month" id="psFilterMonthFrom" class="form-control form-control-sm border-secondary" style="width:138px" onchange="window.onPendingFilterChange()">
+                <span class="small fw-bold text-secondary text-nowrap" style="font-size:0.74rem;">đến:</span>
+                <input type="month" id="psFilterMonthTo" class="form-control form-control-sm border-secondary" style="width:138px" onchange="window.onPendingFilterChange()">
+              </div>
+              <div class="col-auto d-flex align-items-center gap-1.5">
+                <span class="small fw-bold text-secondary text-nowrap" style="font-size:0.74rem;"><i class="fas fa-sort text-primary me-1"></i>Sắp xếp:</span>
+                <select id="psFilterSort" class="form-select form-select-sm border-secondary" style="width:205px" onchange="window.onPendingFilterChange()">
+                  <option value="kg_asc">Khóa cũ nhất trước (Ưu tiên tồn)</option>
+                  <option value="kg_desc">Khóa mới nhất trước</option>
+                  <option value="name_asc">Họ tên: A → Z</option>
+                  <option value="grade_asc">Hạng đào tạo: A → Z</option>
+                  <option value="dm_asc">Đầu mối: A → Z</option>
+                  <option value="course_asc">Mã khóa: A → Z</option>
+                </select>
+              </div>
+              <div class="col d-flex justify-content-end gap-2 flex-wrap">
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-bold" onclick="window.resetPendingFilters()" title="Đưa toàn bộ bộ lọc về mặc định">
+                  <i class="fas fa-undo me-1"></i>Xóa lọc
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PHÂN BỔ NHANH THEO KHÓA HỌC -->
+          <div id="psCourseBreakdownWrap" class="mb-2.5 d-none">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="small fw-bold text-secondary text-uppercase" style="font-size:0.7rem;">
+                <i class="fas fa-layer-group text-danger me-1"></i>PHÂN BỔ THEO KHÓA HỌC <span id="psCourseBreakdownCount" class="text-danger"></span>
+                <span class="text-muted fw-normal text-lowercase ms-1">(nhấp vào khóa để lọc nhanh)</span>
+              </span>
+            </div>
+            <div id="psCourseBreakdownBar" class="d-flex gap-1.5 pb-1" style="overflow-x: auto; -webkit-overflow-scrolling: touch;"></div>
+          </div>
+
+          <!-- BẢNG DANH SÁCH HỌC VIÊN CHI TIẾT -->
+          <div class="table-responsive rounded-3 border bg-white shadow-sm" style="max-height: 48vh; overflow-y: auto;">
+            <table class="table table-sm table-hover align-middle mb-0" id="pendingStudentsTable" style="font-size: 0.81rem; white-space: nowrap;">
+              <thead class="sticky-top" style="z-index: 5;">
+                <tr>
+                  <th width="44" class="text-center py-2" style="background:#1e293b !important; color:#ffffff !important;">STT</th>
+                  <th class="py-2" style="background:#1e293b !important; color:#ffffff !important;">MÃ HV</th>
+                  <th class="py-2" style="background:#1e293b !important; color:#ffffff !important;">HỌ VÀ TÊN</th>
+                  <th class="text-center py-2" style="background:#1e293b !important; color:#ffffff !important;">NGÀY SINH</th>
+                  <th class="text-center py-2" style="background:#1e293b !important; color:#ffffff !important;">GT</th>
+                  <th class="text-center py-2" style="background:#1e293b !important; color:#ffffff !important;">CCCD</th>
+                  <th class="py-2" style="background:#1e293b !important; color:#93c5fd !important;">KHÓA HỌC</th>
+                  <th class="text-center py-2" style="background:#1e293b !important; color:#ffffff !important;">HẠNG</th>
+                  <th class="py-2" style="background:#1e293b !important; color:#ffffff !important;">SỐ ĐIỆN THOẠI</th>
+                  <th class="py-2" style="background:#1e293b !important; color:#ffffff !important;">ĐẦU MỐI</th>
+                  <th class="text-center py-2" style="background:#1e293b !important; color:#fde047 !important;">TỐT NGHIỆP</th>
+                  <th class="text-center py-2" style="background:#1e293b !important; color:#fca5a5 !important;">SÁT HẠCH</th>
+                  <th class="py-2" style="background:#1e293b !important; color:#ffffff !important;">GHI CHÚ</th>
+                </tr>
+              </thead>
+              <tbody id="pendingStudentsTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- THANH PHÂN TRANG -->
+          <div id="psPaginationBar" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2 px-1">
+            <div class="d-flex align-items-center gap-2 small text-muted fw-semibold">
+              <span id="psPageInfoText">Hiển thị 0 - 0 / 0 học viên</span>
+              <select id="psPageSize" class="form-select form-select-sm" style="width: 118px;" onchange="window.onPendingPageSizeChange()">
+                <option value="50">50 / trang</option>
+                <option value="100" selected>100 / trang</option>
+                <option value="200">200 / trang</option>
+                <option value="99999">Hiển thị tất cả</option>
+              </select>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+              <button type="button" id="psBtnPrevPage" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 fw-bold" onclick="window.changePendingPage(-1)">
+                <i class="fas fa-chevron-left"></i> Trước
+              </button>
+              <span id="psPageNumberBadge" class="badge bg-light text-dark border px-3 py-1.5 rounded-pill fw-bold">Trang 1 / 1</span>
+              <button type="button" id="psBtnNextPage" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 fw-bold" onclick="window.changePendingPage(1)">
+                Sau <i class="fas fa-chevron-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer py-2 px-4 bg-white border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div class="d-flex gap-2 align-items-center flex-wrap">
+            <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm" onclick="window.exportPendingStudentsExcel()">
+              <i class="fas fa-file-excel me-1"></i> XUẤT EXCEL (CHI TIẾT + KHÓA)
+            </button>
+            <button type="button" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold shadow-sm" onclick="window.exportPendingStudentsPdf()">
+              <i class="fas fa-file-pdf me-1"></i> XUẤT PDF / IN
+            </button>
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-sm" onclick="window.applyPendingFilterToMainTable()" title="Đóng cửa sổ và áp dụng bộ lọc này ra danh sách chính">
+              <i class="fas fa-external-link-alt me-1"></i> LỌC TRÊN BẢNG CHÍNH
+            </button>
+          </div>
+          <button class="btn btn-secondary btn-sm rounded-pill px-4 fw-bold" data-bs-dismiss="modal">ĐÓNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: UPDATE COURSE PHOTOS (WHITE BACKGROUND) -->
   <div class="modal fade" id="uploadCoursePhotosModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -2408,7 +2753,7 @@
   </div>
 
   <!-- MODAL: UPDATE STUDENT EXTRA INFO -->
-  <div class="modal fade" id="updateInfoModal" tabindex="-1" aria-labelledby="updateInfoModalLabel" aria-hidden="true">
+  <div class="modal fade" id="updateInfoModal" tabindex="-1" aria-labelledby="updateInfoModalLabel" aria-hidden="true" style="z-index: 1075">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" style="max-width: 1160px;">
       <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
         <!-- MODAL HEADER -->
@@ -3338,6 +3683,7 @@
         _courseDateMap = window.sortCoursesAndDataByKhaiGiangDesc(_courses, _fullData);
 
         updateDauMoiSuggestions();
+        if (typeof window.populateAdvGradeOptions === "function") window.populateAdvGradeOptions();
         fillCourseList(_courses);
         fillPrintCourseList(_courses);
 
@@ -3352,6 +3698,9 @@
               if (shRes.courseNames) {
                 _courseNamesMap = Object.assign(_courseNamesMap || {}, shRes.courseNames);
               }
+              if (typeof window.syncExtraSatHachFromShData === "function") {
+                window.syncExtraSatHachFromShData();
+              }
               if (window._trainingSummary && typeof _buildTrainingDataset === "function") {
                 _buildTrainingDataset();
                 var trModal = document.getElementById("statisticsModal");
@@ -3362,6 +3711,17 @@
                 if (shModal && shModal.classList.contains("show") && window.showShDateStatsModal) {
                   window.showShDateStatsModal();
                 }
+              }
+              var psModal = document.getElementById("pendingStudentsModal");
+              if (psModal && psModal.classList.contains("show") && window.renderPendingStudentsView) {
+                window.renderPendingStudentsView();
+              }
+              var csmModal = document.getElementById("courseStudentsModal");
+              if (csmModal && csmModal.classList.contains("show") && window.renderCsmTable) {
+                window.renderCsmTable();
+              }
+              if (_advFilters && _advFilters.shStatus && window.updateUiOnFilter) {
+                window.updateUiOnFilter();
               }
             }
           }).getExaminationData();
@@ -4463,10 +4823,390 @@
     };
 
     /* ==========================
+       UNIFIED GRADUATION & SAT HACH PROGRESS HELPER
+       (Luôn ưu tiên lấy kết quả NGÀY SÁT HẠCH MỚI NHẤT cho mỗi học viên)
+    ========================== */
+    window.parseSatHachDateMs = function (str) {
+      if (!str) return 0;
+      var s = String(str).trim();
+      if (!s || s === "---") return 0;
+      var parts = s.split(/\s+/);
+      var datePart = parts[0];
+      var timePart = parts[1] || "";
+      var hh = 0, mi = 0, ss = 0;
+      if (timePart) {
+        var tp = timePart.split(":");
+        hh = parseInt(tp[0], 10) || 0;
+        mi = parseInt(tp[1], 10) || 0;
+        ss = parseInt(tp[2], 10) || 0;
+      }
+      var m1 = datePart.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (m1) return new Date(parseInt(m1[1], 10), parseInt(m1[2], 10) - 1, parseInt(m1[3], 10), hh, mi, ss).getTime() || 0;
+      var m2 = datePart.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      if (m2) {
+        var d = parseInt(m2[1], 10), mo = parseInt(m2[2], 10), y = parseInt(m2[3], 10);
+        if (mo > 12 && d <= 12) { var tmp = d; d = mo; mo = tmp; }
+        return new Date(y, mo - 1, d, hh, mi, ss).getTime() || 0;
+      }
+      var dt = new Date(s);
+      return isNaN(dt.getTime()) ? 0 : dt.getTime();
+    };
+
+    window.hasSatHachResult = function (ketQua, ghiChu) {
+      var kq = String(ketQua || "").trim();
+      if (kq) return true;
+      var gcLow = String(ghiChu || "").trim().toLowerCase();
+      return /đạt|trượt|rớt|vắng|hỏng|không đạt/.test(gcLow);
+    };
+
+    window.shouldReplaceSatHachRecord = function (prev, cur) {
+      if (!prev) return true;
+      var prevHasRes = window.hasSatHachResult(prev.ketQua, prev.ghiChu);
+      var curHasRes = window.hasSatHachResult(cur.ketQua, cur.ghiChu);
+      var prevTs = (typeof prev._examTs === "number") ? prev._examTs : window.parseSatHachDateMs(prev.ngaySH);
+      var curTs = (typeof cur._examTs === "number") ? cur._examTs : window.parseSatHachDateMs(cur.ngaySH);
+
+      if (curHasRes && !prevHasRes) return true;
+      if (!curHasRes && prevHasRes) return false;
+      if (curTs > prevTs) return true;
+      if (curTs < prevTs) return false;
+      return (cur._importTs || 0) >= (prev._importTs || 0);
+    };
+
+    window.syncExtraSatHachFromShData = function () {
+      if (!window._shData || !window._shData.length) return;
+      if (!_extraData) _extraData = {};
+      var newDetails = {};
+      var newPassed = {};
+
+      function _normC(val) {
+        var c = String(val || "").trim();
+        if (!c) return "";
+        return (/^\d+$/.test(c) && c.length < 12) ? ("000000000000" + c).slice(-12) : c;
+      }
+
+      window._shData.forEach(function (row) {
+        if (!row) return;
+        var rawC = String(row[3] || "").trim();
+        var normC = _normC(rawC);
+        var sName = window.normalizeTextForSearch ? window.normalizeTextForSearch(String(row[1] || "")) : "";
+        var sDob = String(row[2] || "").trim();
+        var nameDob = (sName && sDob) ? (sName + "|" + sDob) : "";
+
+        var det = {
+          ketQua: String(row[13] || "").trim(),
+          monThi: String(row[8] || "").trim(),
+          ngaySH: String(row[11] || "").trim(),
+          ghiChu: String(row[14] || "").trim(),
+          _examTs: window.parseSatHachDateMs(row[11]),
+          _importTs: window.parseSatHachDateMs(row[12])
+        };
+
+        if (rawC && window.shouldReplaceSatHachRecord(newDetails[rawC], det)) newDetails[rawC] = det;
+        if (normC && normC !== rawC && window.shouldReplaceSatHachRecord(newDetails[normC], det)) newDetails[normC] = det;
+        if (nameDob && window.shouldReplaceSatHachRecord(newDetails[nameDob], det)) newDetails[nameDob] = det;
+      });
+
+      Object.keys(newDetails).forEach(function (k) {
+        var d = newDetails[k];
+        if (!d) return;
+        var kqLow = String(d.ketQua || "").trim().toLowerCase();
+        if (kqLow === "đạt" || kqLow === "dat" || kqLow.indexOf("đạt") === 0) {
+          newPassed[k] = true;
+        }
+        newDetails[k] = {
+          ketQua: d.ketQua,
+          monThi: d.monThi,
+          ngaySH: d.ngaySH,
+          ghiChu: d.ghiChu
+        };
+      });
+
+      _extraData.satHachDetails = newDetails;
+      _extraData.examPassed = newPassed;
+    };
+
+    window.buildSatHachLookupCache = function () {
+      var passedSet = {};
+      var detailsMap = {};
+      var attemptCountMap = {};
+
+      function _normCccd(val) {
+        var c = String(val || "").trim();
+        if (!c) return "";
+        return (/^\d+$/.test(c) && c.length < 12) ? ("000000000000" + c).slice(-12) : c;
+      }
+
+      function _isPassedText(kq) {
+        var low = String(kq || "").trim().toLowerCase();
+        return low === "đạt" || low === "dat" || low.indexOf("đạt") === 0;
+      }
+
+      function _mergeDetail(key, det) {
+        if (!key) return;
+        if (window.shouldReplaceSatHachRecord(detailsMap[key], det)) {
+          detailsMap[key] = det;
+        }
+      }
+
+      var hasShRows = Boolean(window._shData && window._shData.length > 0);
+      if (hasShRows) {
+        // Khi đã có toàn bộ dữ liệu DATA_BC2 (_shData), tính trực tiếp theo NGÀY SÁT HẠCH MỚI NHẤT
+        window._shData.forEach(function (row) {
+          if (!row) return;
+          var rawC = String(row[3] || "").trim();
+          var normC = _normCccd(rawC);
+          var sName = window.normalizeTextForSearch ? window.normalizeTextForSearch(String(row[1] || "")) : "";
+          var sDob = String(row[2] || "").trim();
+          var nameDob = (sName && sDob) ? (sName + "|" + sDob) : "";
+          var det = {
+            ketQua: String(row[13] || "").trim(),
+            monThi: String(row[8] || "").trim(),
+            ngaySH: String(row[11] || "").trim(),
+            ghiChu: String(row[14] || "").trim(),
+            _examTs: window.parseSatHachDateMs(row[11]),
+            _importTs: window.parseSatHachDateMs(row[12])
+          };
+
+          if (rawC) {
+            _mergeDetail(rawC, det);
+            attemptCountMap[rawC] = (attemptCountMap[rawC] || 0) + 1;
+          }
+          if (normC && normC !== rawC) {
+            _mergeDetail(normC, det);
+            attemptCountMap[normC] = (attemptCountMap[normC] || 0) + 1;
+          }
+          if (nameDob) {
+            _mergeDetail(nameDob, det);
+            attemptCountMap[nameDob] = (attemptCountMap[nameDob] || 0) + 1;
+          }
+        });
+      } else {
+        // Dự phòng trước khi _shData tải xong: dùng _extraData (đã được server tính theo ngày mới nhất)
+        if (_extraData && _extraData.satHachDetails) {
+          Object.keys(_extraData.satHachDetails).forEach(function (k) {
+            var det = _extraData.satHachDetails[k];
+            if (!det) return;
+            _mergeDetail(k, {
+              ketQua: String(det.ketQua || "").trim(),
+              monThi: String(det.monThi || "").trim(),
+              ngaySH: String(det.ngaySH || "").trim(),
+              ghiChu: String(det.ghiChu || "").trim(),
+              _examTs: window.parseSatHachDateMs(det.ngaySH),
+              _importTs: 0
+            });
+          });
+        }
+        if (_extraData && _extraData.examPassed) {
+          Object.keys(_extraData.examPassed).forEach(function (k) {
+            if (_extraData.examPassed[k] && !detailsMap[k]) {
+              passedSet[k] = true;
+            }
+          });
+        }
+      }
+
+      // Dựng passedSet CHỈ TỪ kết quả ngày mới nhất của từng học viên
+      Object.keys(detailsMap).forEach(function (k) {
+        var d = detailsMap[k];
+        if (d && _isPassedText(d.ketQua)) {
+          passedSet[k] = true;
+        }
+      });
+
+      return { passedSet: passedSet, detailsMap: detailsMap, attemptCountMap: attemptCountMap };
+    };
+
+    window.getStudentProgressInfo = function (r, cache) {
+      var lk = cache || window.buildSatHachLookupCache();
+      var maHV = String((r && r[1]) || "").trim();
+      var hoTen = String((r && r[2]) || "").trim();
+      var ngaySinh = String((r && r[3]) || "").trim();
+      var rawCccd = String((r && r[4]) || "").trim();
+      var normCccd = (/^\d+$/.test(rawCccd) && rawCccd.length < 12) ? ("000000000000" + rawCccd).slice(-12) : rawCccd;
+      var nameNorm = window.normalizeTextForSearch ? window.normalizeTextForSearch(hoTen) : "";
+      var nameDob = (nameNorm && ngaySinh) ? (nameNorm + "|" + ngaySinh) : "";
+      var courseCode = String((r && r[16]) || "").trim();
+      var courseName = (_courseNamesMap && _courseNamesMap[courseCode]) || courseCode || "---";
+      var grade = String((r && (r[17] || r[8])) || "Khác").trim();
+      var kgDate = String((r && r[22]) || "").trim();
+      var bgDate = String((r && r[23]) || "").trim();
+
+      var ex = (_extraData && _extraData.sdtDm && _extraData.sdtDm[maHV]) || {};
+      var isGraduated = String(ex.tn || "0") === "1";
+      var gradDate = isGraduated
+        ? (ex.ngayTN || (_extraData && _extraData.courseGrad && _extraData.courseGrad[courseCode]) || "")
+        : "";
+
+      var shDet = (normCccd && lk.detailsMap[normCccd])
+        || (rawCccd && lk.detailsMap[rawCccd])
+        || (nameDob && lk.detailsMap[nameDob])
+        || null;
+
+      var isDatSH = Boolean(
+        (rawCccd && lk.passedSet[rawCccd]) ||
+        (normCccd && lk.passedSet[normCccd]) ||
+        (nameDob && lk.passedSet[nameDob])
+      );
+
+      var shStatus = "CHUA_THI";
+      var shText = "Chưa thi SH";
+      var shDate = shDet ? (shDet.ngaySH || "") : "";
+      var shNote = shDet ? (shDet.ghiChu || "") : "";
+      var shMonThi = shDet ? (shDet.monThi || "") : "";
+      var shAttempts = (normCccd && lk.attemptCountMap[normCccd])
+        || (rawCccd && lk.attemptCountMap[rawCccd])
+        || (nameDob && lk.attemptCountMap[nameDob])
+        || (shDet ? 1 : 0);
+
+      if (isDatSH) {
+        shStatus = "DAT";
+        shText = "Đạt SH";
+      } else if (shDet && (shDet.ketQua || shDet.ngaySH || shDet.monThi || shDet.ghiChu)) {
+        if (!shDet.ketQua && !shDet.ghiChu) {
+          shStatus = "CHO_KQ";
+          shText = "Chờ KQ SH";
+        } else {
+          var parsed = window.parseSatHachSubjectStatus
+            ? window.parseSatHachSubjectStatus(shDet.monThi, shDet.ghiChu, shDet.ketQua)
+            : { status: "CHUA_DAT", text: shDet.ketQua || "Chưa đạt" };
+          if (parsed.status === "DAT") {
+            isDatSH = true;
+            shStatus = "DAT";
+            shText = "Đạt SH";
+          } else if (parsed.status === "VANG") {
+            shStatus = "VANG";
+            shText = "Vắng thi";
+          } else {
+            shStatus = "TRUOT";
+            shText = parsed.text || "Chưa đạt";
+          }
+        }
+      }
+
+      var year = "";
+      var ym = "";
+      var kgTs = 0;
+      if (kgDate) {
+        var pk = kgDate.split("/");
+        if (pk.length === 3) {
+          year = pk[2];
+          ym = pk[2] + "-" + String(pk[1]).padStart(2, "0");
+          kgTs = new Date(parseInt(pk[2], 10), parseInt(pk[1], 10) - 1, parseInt(pk[0], 10)).getTime() || 0;
+        }
+      }
+      if (!year && bgDate) {
+        var pb = bgDate.split("/");
+        if (pb.length === 3) {
+          year = pb[2];
+          if (!ym) ym = pb[2] + "-" + String(pb[1]).padStart(2, "0");
+        }
+      }
+
+      return {
+        row: r,
+        maHV: maHV,
+        hoTen: hoTen,
+        ngaySinh: ngaySinh,
+        gioiTinh: formatGender(r ? r[5] : ""),
+        cccd: rawCccd,
+        noiCuTru: String((r && (r[31] || r[12])) || "").trim(),
+        courseCode: courseCode,
+        courseName: courseName,
+        grade: grade,
+        kgDate: kgDate,
+        bgDate: bgDate,
+        kgTs: kgTs,
+        year: year || "Khác",
+        ym: ym,
+        sdt: String(ex.sdt || "").trim(),
+        dm: String(ex.dm || "").trim(),
+        note: String(ex.note || "").trim(),
+        isGraduated: isGraduated,
+        gradDate: gradDate,
+        isDatSH: isDatSH,
+        shStatus: shStatus,
+        shText: shText,
+        shDate: shDate,
+        shNote: shNote,
+        shMonThi: shMonThi,
+        shAttempts: shAttempts
+      };
+    };
+
+    window.matchesProgressFilterMode = function (info, mode) {
+      if (!mode || mode === "ALL") return true;
+      switch (mode) {
+        case "NOT_GRAD": return !info.isGraduated;
+        case "GRAD": return info.isGraduated;
+        case "NOT_PASSED_SH": return !info.isDatSH;
+        case "GRAD_NO_SH": return info.isGraduated && !info.isDatSH;
+        case "GRAD_NEVER_SH": return info.isGraduated && info.shStatus === "CHUA_THI";
+        case "NEVER_SH": return info.shStatus === "CHUA_THI";
+        case "FAILED_ABSENT": return info.shStatus === "TRUOT" || info.shStatus === "VANG";
+        case "CHO_KQ": return info.shStatus === "CHO_KQ";
+        case "NOT_GRAD_NO_SH": return !info.isGraduated && !info.isDatSH;
+        case "PENDING_ANY": return !info.isGraduated || !info.isDatSH;
+        case "PASSED_SH": return info.isDatSH;
+        default: return true;
+      }
+    };
+
+    window.renderSatHachBadgeHtml = function (info) {
+      if (!info) return '<span class="text-muted small">---</span>';
+      var dateHtml = info.shDate
+        ? '<span style="font-size:0.65rem;font-weight:700;margin-top:2px;white-space:nowrap;color:' + (info.isDatSH ? '#047857' : '#64748b') + '"><i class="far fa-calendar-check me-1"></i>' + escapeHtml(info.shDate) + '</span>'
+        : '';
+      if (info.isDatSH) {
+        return '<div class="d-inline-flex flex-column align-items-center">' +
+          '<span style="display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#d1fae5,#a7f3d0);color:#065f46;padding:2px 9px;border-radius:20px;font-size:0.71rem;font-weight:700;border:1px solid #6ee7b7;"><i class="fas fa-check-circle"></i>Đạt SH</span>' +
+          dateHtml + '</div>';
+      }
+      if (info.shStatus === "VANG") {
+        return '<div class="d-inline-flex flex-column align-items-center">' +
+          '<span class="badge bg-secondary-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1" style="font-size:0.7rem;" title="' + escapeHtml(info.shNote || 'Vắng thi sát hạch') + '"><i class="fas fa-user-slash me-1"></i>Vắng thi</span>' +
+          dateHtml + '</div>';
+      }
+      if (info.shStatus === "TRUOT") {
+        return '<div class="d-inline-flex flex-column align-items-center">' +
+          '<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1 text-wrap" style="font-size:0.7rem;max-width:160px;" title="' + escapeHtml((info.shMonThi ? 'Môn: ' + info.shMonThi + ' | ' : '') + (info.shNote || info.shText)) + '"><i class="fas fa-times-circle me-1"></i>' + escapeHtml(info.shText) + '</span>' +
+          dateHtml + '</div>';
+      }
+      if (info.shStatus === "CHO_KQ") {
+        return '<div class="d-inline-flex flex-column align-items-center">' +
+          '<span class="badge bg-info-subtle text-primary border border-info-subtle rounded-pill px-2 py-1" style="font-size:0.7rem;"><i class="fas fa-hourglass-half me-1"></i>Chờ KQ SH</span>' +
+          dateHtml + '</div>';
+      }
+      return '<span class="badge bg-light text-secondary border rounded-pill px-2 py-1" style="font-size:0.7rem;"><i class="far fa-clock me-1"></i>Chưa thi SH</span>';
+    };
+
+    /* ==========================
        ADVANCED FILTER STATE
     ========================== */
-    var _advFilters = { grade: "", gender: "", address: "", dobFrom: "", dobTo: "", gradStatus: "", gradDateFrom: "", gradDateTo: "" };
+    var _advFilters = { grade: "", gender: "", address: "", dobFrom: "", dobTo: "", gradStatus: "", shStatus: "", dauMoi: "", gradDateFrom: "", gradDateTo: "" };
     var _searchDebounceTimer = null;
+    window._lastFilteredRows = [];
+    window._lastIsFiltering = false;
+
+    window.populateAdvGradeOptions = function () {
+      var sel = document.getElementById("advGrade");
+      if (!sel || !_fullData || !_fullData.length) return;
+      var curVal = sel.value;
+      var gradeSet = {};
+      _fullData.forEach(function (r) {
+        if (!r) return;
+        var g = String(r[17] || r[8] || "").trim();
+        if (g) gradeSet[g] = true;
+      });
+      var grades = Object.keys(gradeSet).sort();
+      if (!grades.length) return;
+      var h = '<option value="">-- Tất cả --</option>';
+      grades.forEach(function (g) {
+        h += '<option value="' + escapeHtml(g) + '">' + escapeHtml(g) + '</option>';
+      });
+      sel.innerHTML = h;
+      sel.value = curVal;
+    };
 
     /* Debounce wrapper */
     window.onSearchInputChange = function () {
@@ -4485,32 +5225,89 @@
       btn.classList.toggle("active");
     };
 
+    function _syncAdvQuickPillUI() {
+      var pills = document.querySelectorAll("#advQuickPillsWrap .adv-quick-pill");
+      pills.forEach(function (btn) {
+        var preset = btn.getAttribute("data-preset");
+        var isAct = false;
+        if (preset === "NOT_GRAD") isAct = (_advFilters.gradStatus === "0" && !_advFilters.shStatus);
+        else if (preset === "NOT_PASSED_SH") isAct = (_advFilters.shStatus === "NOT_PASSED_SH" && !_advFilters.gradStatus);
+        else if (preset === "GRAD_NO_SH") isAct = (_advFilters.shStatus === "GRAD_NO_SH" || (_advFilters.gradStatus === "1" && _advFilters.shStatus === "NOT_PASSED_SH"));
+        else if (preset === "NEVER_SH") isAct = (_advFilters.shStatus === "NEVER_SH" && !_advFilters.gradStatus);
+        else if (preset === "FAILED_ABSENT") isAct = (_advFilters.shStatus === "FAILED_ABSENT" && !_advFilters.gradStatus);
+        else if (preset === "NOT_GRAD_NO_SH") isAct = (_advFilters.shStatus === "NOT_GRAD_NO_SH" || (_advFilters.gradStatus === "0" && _advFilters.shStatus === "NOT_PASSED_SH"));
+        btn.classList.toggle("active", isAct);
+      });
+    }
+
+    window.applyQuickAdvFilter = function (preset) {
+      var gradEl = document.getElementById("advGradStatus");
+      var shEl = document.getElementById("advShStatus");
+      var curBtn = document.querySelector('#advQuickPillsWrap .adv-quick-pill[data-preset="' + preset + '"]');
+      var alreadyActive = curBtn && curBtn.classList.contains("active");
+
+      if (alreadyActive) {
+        if (gradEl) gradEl.value = "";
+        if (shEl) shEl.value = "";
+      } else {
+        if (preset === "NOT_GRAD") {
+          if (gradEl) gradEl.value = "0";
+          if (shEl) shEl.value = "";
+        } else if (preset === "NOT_PASSED_SH") {
+          if (gradEl) gradEl.value = "";
+          if (shEl) shEl.value = "NOT_PASSED_SH";
+        } else if (preset === "GRAD_NO_SH") {
+          if (gradEl) gradEl.value = "1";
+          if (shEl) shEl.value = "NOT_PASSED_SH";
+        } else if (preset === "NEVER_SH") {
+          if (gradEl) gradEl.value = "";
+          if (shEl) shEl.value = "NEVER_SH";
+        } else if (preset === "FAILED_ABSENT") {
+          if (gradEl) gradEl.value = "";
+          if (shEl) shEl.value = "FAILED_ABSENT";
+        } else if (preset === "NOT_GRAD_NO_SH") {
+          if (gradEl) gradEl.value = "0";
+          if (shEl) shEl.value = "NOT_PASSED_SH";
+        }
+      }
+      window.applyAdvFilter();
+    };
+
     /* Apply advanced filters */
     window.applyAdvFilter = function () {
       _advFilters.grade = document.getElementById("advGrade").value;
       _advFilters.gender = document.getElementById("advGender").value;
-
       _advFilters.address = document.getElementById("advAddress").value.trim();
       _advFilters.dobFrom = document.getElementById("advDobFrom").value;
       _advFilters.dobTo = document.getElementById("advDobTo").value;
       _advFilters.gradStatus = document.getElementById("advGradStatus").value;
+      var shEl = document.getElementById("advShStatus");
+      _advFilters.shStatus = shEl ? shEl.value : "";
+      var dmEl = document.getElementById("advDauMoi");
+      _advFilters.dauMoi = dmEl ? dmEl.value.trim() : "";
       _advFilters.gradDateFrom = document.getElementById("advGradDateFrom").value;
       _advFilters.gradDateTo = document.getElementById("advGradDateTo").value;
+      _syncAdvQuickPillUI();
       updateFilterBadge();
       window.updateUiOnFilter();
     };
 
     /* Clear all advanced filters */
     window.clearAdvFilter = function () {
-      _advFilters = { grade: "", gender: "", address: "", dobFrom: "", dobTo: "", gradStatus: "", gradDateFrom: "", gradDateTo: "" };
+      _advFilters = { grade: "", gender: "", address: "", dobFrom: "", dobTo: "", gradStatus: "", shStatus: "", dauMoi: "", gradDateFrom: "", gradDateTo: "" };
       document.getElementById("advGrade").value = "";
       document.getElementById("advGender").value = "";
       document.getElementById("advAddress").value = "";
       document.getElementById("advDobFrom").value = "";
       document.getElementById("advDobTo").value = "";
       document.getElementById("advGradStatus").value = "";
+      var shEl = document.getElementById("advShStatus");
+      if (shEl) shEl.value = "";
+      var dmEl = document.getElementById("advDauMoi");
+      if (dmEl) dmEl.value = "";
       document.getElementById("advGradDateFrom").value = "";
       document.getElementById("advGradDateTo").value = "";
+      _syncAdvQuickPillUI();
       updateFilterBadge();
       window.updateUiOnFilter();
     };
@@ -4520,11 +5317,12 @@
       var count = 0;
       if (_advFilters.grade) count++;
       if (_advFilters.gender) count++;
-
       if (_advFilters.address) count++;
       if (_advFilters.dobFrom) count++;
       if (_advFilters.dobTo) count++;
       if (_advFilters.gradStatus) count++;
+      if (_advFilters.shStatus) count++;
+      if (_advFilters.dauMoi) count++;
       if (_advFilters.gradDateFrom) count++;
       if (_advFilters.gradDateTo) count++;
       var badge = document.getElementById("filterBadge");
@@ -4559,10 +5357,10 @@
     }
 
     /* Check if row passes advanced filters */
-    function passAdvFilter(r) {
-      // Grade filter: column 8 = Hạng ĐT (original was r[17])
+    function passAdvFilter(r, shCache) {
+      // Grade filter: ưu tiên cột 17 (Hạng ĐT), fallback cột 8
       if (_advFilters.grade) {
-        var rowGrade = String(r[8] || "").trim().toUpperCase();
+        var rowGrade = String(r[17] || r[8] || "").trim().toUpperCase();
         if (rowGrade !== _advFilters.grade.toUpperCase()) return false;
       }
       // Gender filter: column 5
@@ -4571,11 +5369,18 @@
         if (g !== _advFilters.gender) return false;
       }
 
-      // Address filter: column 12 (nơi cư trú) (original was r[31])
+      // Address filter: ưu tiên cột 31 (Nơi cư trú), fallback cột 12
       if (_advFilters.address) {
-        var addr = normalizeTextForSearch(r[12] || "");
+        var addr = normalizeTextForSearch(r[31] || r[12] || "");
         var fAddr = normalizeTextForSearch(_advFilters.address);
         if (addr.indexOf(fAddr) === -1) return false;
+      }
+      // Đầu mối filter
+      if (_advFilters.dauMoi) {
+        var exDm = (_extraData && _extraData.sdtDm && _extraData.sdtDm[r[1]]) || {};
+        var normDm = normalizeTextForSearch(exDm.dm || "");
+        var fDm = normalizeTextForSearch(_advFilters.dauMoi);
+        if (normDm.indexOf(fDm) === -1) return false;
       }
       // DOB range: column 3
       if (_advFilters.dobFrom || _advFilters.dobTo) {
@@ -4593,13 +5398,19 @@
       }
       // Graduation Status filter
       if (_advFilters.gradStatus) {
-        var extraInfo = _extraData.sdtDm[r[1]] || { tn: "0" };
-        if (extraInfo.tn !== _advFilters.gradStatus) return false;
+        var extraInfo = (_extraData && _extraData.sdtDm && _extraData.sdtDm[r[1]]) || { tn: "0" };
+        var tnVal = String(extraInfo.tn || "0");
+        if (tnVal !== _advFilters.gradStatus) return false;
+      }
+      // Sat Hach Status filter
+      if (_advFilters.shStatus) {
+        var progressInfo = window.getStudentProgressInfo(r, shCache);
+        if (!window.matchesProgressFilterMode(progressInfo, _advFilters.shStatus)) return false;
       }
       // Graduation Date range filter
       if (_advFilters.gradDateFrom || _advFilters.gradDateTo) {
-        var exForDate = _extraData.sdtDm[r[1]] || { tn: "0", ngayTN: "" };
-        var gradDateStr = exForDate.ngayTN || _extraData.courseGrad[r[16]] || "";
+        var exForDate = (_extraData && _extraData.sdtDm && _extraData.sdtDm[r[1]]) || { tn: "0", ngayTN: "" };
+        var gradDateStr = exForDate.ngayTN || (_extraData && _extraData.courseGrad && _extraData.courseGrad[r[16]]) || "";
         var gradDate = parseVnDate(gradDateStr);
         if (!gradDate) return false; // If filtering by date but no date exists, filter out
 
@@ -4628,7 +5439,7 @@
         else _coursePageIndex = _courses.indexOf(c);
       }
 
-      var hasAdv = _advFilters.grade || _advFilters.gender || _advFilters.address || _advFilters.dobFrom || _advFilters.dobTo || _advFilters.gradStatus || _advFilters.gradDateFrom || _advFilters.gradDateTo;
+      var hasAdv = _advFilters.grade || _advFilters.gender || _advFilters.address || _advFilters.dobFrom || _advFilters.dobTo || _advFilters.gradStatus || _advFilters.shStatus || _advFilters.dauMoi || _advFilters.gradDateFrom || _advFilters.gradDateTo;
       var isSearching = q || hasAdv;
 
       var showRows = [];
@@ -4637,7 +5448,11 @@
 
       if (isSearching) {
         pager.classList.remove("show");
-        showRows = _fullData.slice();
+        if (c) {
+          showRows = _fullData.filter(function (r) { return r && r[16] === c; });
+        } else {
+          showRows = _fullData.slice();
+        }
       } else {
         pager.classList.add("show");
         if (_coursePageIndex >= 0 && _courses.length) {
@@ -4653,8 +5468,10 @@
         }
       }
 
+      var shCache = window.buildSatHachLookupCache();
+
       // Final filtering logic (text + advanced filters)
-      var filtered = showRows.filter(function (r, idx) {
+      var filtered = showRows.filter(function (r) {
         if (!r) return false;
         // Text search - dùng getNormText() cache để tránh re-normalize
         if (q) {
@@ -4662,22 +5479,62 @@
           if (t.indexOf(q) === -1) return false;
         }
         // Advanced filters
-        if (hasAdv && !passAdvFilter(r)) return false;
+        if (hasAdv && !passAdvFilter(r, shCache)) return false;
         return true;
       });
+
+      window._lastFilteredRows = filtered;
+      window._lastIsFiltering = Boolean(isSearching);
 
       var rawSearchText = rawQ.trim();
       renderTable(filtered, rawSearchText);
       document.getElementById("totalCount").innerText = filtered.length + " HỌC VIÊN";
 
-      // Update search result info
+      // Update search result info & quick stats breakdown
       var infoBar = document.getElementById("searchResultInfo");
+      var quickStatsEl = document.getElementById("quickFilterStats");
+      var summaryBadgesEl = document.getElementById("filteredSummaryBadges");
+
       if (isSearching) {
+        var fChuaTN = 0, fDaTN = 0, fDatSH = 0, fChuaSH = 0, fDaTnChuaSH = 0, fTruotVang = 0;
+        filtered.forEach(function (r) {
+          var st = window.getStudentProgressInfo(r, shCache);
+          if (st.isGraduated) fDaTN++; else fChuaTN++;
+          if (st.isDatSH) fDatSH++; else fChuaSH++;
+          if (st.isGraduated && !st.isDatSH) fDaTnChuaSH++;
+          if (st.shStatus === "TRUOT" || st.shStatus === "VANG") fTruotVang++;
+        });
+
         infoBar.style.display = "flex";
         document.getElementById("filteredCount").innerText = filtered.length;
         document.getElementById("totalDataCount").innerText = showRows.length;
+
+        if (summaryBadgesEl) {
+          summaryBadgesEl.innerHTML =
+            '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning rounded-pill">Chưa TN: ' + fChuaTN + '</span>' +
+            '<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">Chưa đạt SH: ' + fChuaSH + '</span>' +
+            '<span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">Đã TN chưa SH: ' + fDaTnChuaSH + '</span>';
+        }
+
+        if (quickStatsEl) {
+          quickStatsEl.classList.remove("d-none");
+          quickStatsEl.innerHTML =
+            '<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">' +
+              '<div class="d-flex align-items-center flex-wrap gap-3">' +
+                '<span><i class="fas fa-users text-primary me-1"></i>Kết quả lọc: <b class="text-primary">' + filtered.length + ' HV</b></span>' +
+                '<span><i class="fas fa-user-clock text-warning me-1"></i>Chưa TN: <b class="text-warning-emphasis">' + fChuaTN + '</b></span>' +
+                '<span><i class="fas fa-user-graduate text-success me-1"></i>Đã TN: <b class="text-success">' + fDaTN + '</b></span>' +
+                '<span><i class="fas fa-exclamation-circle text-danger me-1"></i>Chưa đạt SH: <b class="text-danger">' + fChuaSH + '</b></span>' +
+                '<span><i class="fas fa-hourglass-half text-indigo me-1" style="color:#4f46e5;"></i>Đã TN - Chưa SH: <b style="color:#4f46e5;">' + fDaTnChuaSH + '</b></span>' +
+                '<span><i class="fas fa-redo-alt text-danger me-1"></i>Trượt/Vắng SH: <b class="text-danger">' + fTruotVang + '</b></span>' +
+                '<span><i class="fas fa-award text-success me-1"></i>Đạt SH: <b class="text-success">' + fDatSH + '</b></span>' +
+              '</div>' +
+            '</div>';
+        }
       } else {
         infoBar.style.display = "none";
+        if (summaryBadgesEl) summaryBadgesEl.innerHTML = "";
+        if (quickStatsEl) quickStatsEl.classList.add("d-none");
       }
 
       if (filtered.length > 0) showDashboard(filtered[0], !c && !isSearching);
@@ -4747,38 +5604,8 @@
       var tb = document.getElementById("tableBody");
       var th = document.getElementById("tableHeader");
 
-      // Build examPassedSet từ _extraData kết hợp với _shData (nếu có)
-      var _examPassedSet = {};
-      if (_extraData && _extraData.examPassed) {
-        Object.assign(_examPassedSet, _extraData.examPassed);
-      }
-      if (_extraData && _extraData.satHachDetails) {
-        Object.keys(_extraData.satHachDetails).forEach(function(k) {
-          var det = _extraData.satHachDetails[k];
-          if (det && det.ketQua && (det.ketQua.toLowerCase() === "đạt" || det.ketQua.toLowerCase().indexOf("đạt") === 0)) {
-            _examPassedSet[k] = true;
-          }
-        });
-      }
-      if (window._shData && window._shData.length > 0) {
-        window._shData.forEach(function(row) {
-          var kq = String(row[13] || "").trim().toLowerCase();
-          if (kq === "đạt" || kq.indexOf("đạt") === 0) {
-            var c = String(row[3] || "").trim();
-            if (c) {
-              _examPassedSet[c] = true;
-              if (/^\d+$/.test(c) && c.length < 12) {
-                _examPassedSet[("000000000000" + c).slice(-12)] = true;
-              }
-            }
-            var sName = window.normalizeTextForSearch ? window.normalizeTextForSearch(String(row[1] || "")) : "";
-            var sDob = String(row[2] || "").trim();
-            if (sName && sDob) {
-              _examPassedSet[sName + "|" + sDob] = true;
-            }
-          }
-        });
-      }
+      // Dùng bộ tra cứu chuẩn theo NGÀY SÁT HẠCH MỚI NHẤT
+      var _shLookupCache = window.buildSatHachLookupCache();
 
       if (_isAccountingMode) {
         th.innerHTML = '<tr>' +
@@ -4856,34 +5683,10 @@
              '</div>')
           : '<span class="tn-badge tn-pending">Chưa TN</span>';
 
-        // ✅ Tra cứu thông minh: kiểm tra CCCD (r[4]) & Tên + Ngày sinh trong examPassed từ DATA_BC2 & _shData
-        var rawCccd = String(r[4] || "").trim();
-        var normCccd = (/^\d+$/.test(rawCccd) && rawCccd.length < 12) ? ("000000000000" + rawCccd).slice(-12) : rawCccd;
-        var nameNorm = window.normalizeTextForSearch ? window.normalizeTextForSearch(String(r[2] || "")) : "";
-        var dobStr = String(r[3] || "").trim();
-        var isDatSH = Boolean((rawCccd && _examPassedSet[rawCccd]) || 
-                              (normCccd && _examPassedSet[normCccd]) || 
-                              (nameNorm && dobStr && _examPassedSet[nameNorm + "|" + dobStr]));
-        
-        var shDate = "";
-        if (isDatSH) {
-          var det = (_extraData && _extraData.satHachDetails) ? (_extraData.satHachDetails[normCccd] || _extraData.satHachDetails[rawCccd] || (nameNorm && dobStr ? _extraData.satHachDetails[nameNorm + "|" + dobStr] : null)) : null;
-          if (det && det.ngaySH) {
-            shDate = det.ngaySH;
-          } else if (window._shData && window._shData.length > 0) {
-            for (var si = 0; si < _shData.length; si++) {
-              var sRow = _shData[si];
-              var sc = String(sRow[3] || "").trim();
-              var snorm = (/^\d+$/.test(sc) && sc.length < 12) ? ("000000000000" + sc).slice(-12) : sc;
-              if (sc === rawCccd || snorm === normCccd) {
-                if (String(sRow[13] || "").trim().toLowerCase() === "đạt") {
-                  shDate = sRow[11] || "";
-                  break;
-                }
-              }
-            }
-          }
-        }
+        // ✅ Tra cứu thông minh theo kết quả NGÀY SÁT HẠCH MỚI NHẤT
+        var _stProg = window.getStudentProgressInfo(r, _shLookupCache);
+        var isDatSH = _stProg.isDatSH;
+        var shDate = _stProg.shDate;
 
         var datSHHtml = isDatSH
           ? ('<div class="d-inline-flex flex-column align-items-center">' +
@@ -5323,36 +6126,21 @@
       
       var rawCccd = String(cccd || "").trim();
       var normCccd = (/^\d+$/.test(rawCccd) && rawCccd.length < 12) ? ("000000000000" + rawCccd).slice(-12) : rawCccd;
-      
-      // 1. Tra trong _extraData.satHachDetails
-      var shInfo = null;
-      if (_extraData && _extraData.satHachDetails) {
-        shInfo = _extraData.satHachDetails[normCccd] || _extraData.satHachDetails[rawCccd];
-      }
-      
-      // 2. Tra trong _shData (nếu đã tải từ màn hình QL Sát Hạch)
-      if (!shInfo && window._shData && window._shData.length > 0) {
-        for (var i = 0; i < _shData.length; i++) {
-          var row = _shData[i];
-          var rCccd = String(row[3] || "").trim();
-          var rNorm = (/^\d+$/.test(rCccd) && rCccd.length < 12) ? ("000000000000" + rCccd).slice(-12) : rCccd;
-          if (rNorm === normCccd || rCccd === rawCccd) {
-            shInfo = {
-              monThi: row[8] || "",
-              ngaySH: row[11] || "",
-              ketQua: row[13] || "",
-              ghiChu: row[14] || ""
-            };
-            break;
-          }
-        }
-      }
-      
-      // 3. Tra trong _extraData.examPassed
-      if (!shInfo && _extraData && _extraData.examPassed) {
-        if (_extraData.examPassed[normCccd] || _extraData.examPassed[rawCccd]) {
-          shInfo = { ketQua: "Đạt", monThi: "", ngaySH: "", ghiChu: "" };
-        }
+      var nameInputEl = document.getElementById("uInfoHoTen");
+      var dobInputEl = document.getElementById("uInfoNgaySinh");
+      var nameNorm = (nameInputEl && window.normalizeTextForSearch) ? window.normalizeTextForSearch(nameInputEl.value || "") : "";
+      var dobStr = dobInputEl ? String(dobInputEl.value || "").trim() : "";
+      var nameDob = (nameNorm && dobStr) ? (nameNorm + "|" + dobStr) : "";
+
+      // Tra cứu thống nhất theo NGÀY SÁT HẠCH MỚI NHẤT
+      var lk = window.buildSatHachLookupCache();
+      var shInfo = (normCccd && lk.detailsMap[normCccd])
+        || (rawCccd && lk.detailsMap[rawCccd])
+        || (nameDob && lk.detailsMap[nameDob])
+        || null;
+
+      if (!shInfo && ((normCccd && lk.passedSet[normCccd]) || (rawCccd && lk.passedSet[rawCccd]) || (nameDob && lk.passedSet[nameDob]))) {
+        shInfo = { ketQua: "Đạt", monThi: "", ngaySH: "", ghiChu: "" };
       }
       
       // 4. Nếu chưa có kết quả
@@ -6503,6 +7291,19 @@
                 _normCache = null;
                 updateDauMoiSuggestions();
                 window.updateUiOnFilter();
+                var psOpenModal = document.getElementById("pendingStudentsModal");
+                if (psOpenModal && psOpenModal.classList.contains("show") && window.renderPendingStudentsView) {
+                  window.renderPendingStudentsView();
+                }
+                var csmOpenModal = document.getElementById("courseStudentsModal");
+                if (csmOpenModal && csmOpenModal.classList.contains("show") && window.renderCsmTable) {
+                  window.renderCsmTable();
+                }
+                var stOpenModal = document.getElementById("statisticsModal");
+                if (stOpenModal && stOpenModal.classList.contains("show") && typeof _buildTrainingDataset === "function" && window.renderTrainingStatsTableAndKPIs) {
+                  _buildTrainingDataset();
+                  window.renderTrainingStatsTableAndKPIs();
+                }
                 Swal.fire({ icon: 'success', title: 'Đã lưu ghi chú thành công', timer: 1200, showConfirmButton: false });
               } else {
                 Swal.fire("Lỗi", res.message || "Không thể lưu", "error");
@@ -7563,6 +8364,12 @@
       if (headerBadge) headerBadge.style.display = 'none';
       var btnMatrix = document.getElementById("btnStatsMatrixExport");
       if (btnMatrix) btnMatrix.style.display = 'none';
+      var btnShDate = document.getElementById("btnStatsShDateModal");
+      if (btnShDate) btnShDate.style.display = 'none';
+      var btnGradDate = document.getElementById("btnStatsGradDateModal");
+      if (btnGradDate) btnGradDate.style.display = 'none';
+      var btnPending = document.getElementById("btnStatsPendingModal");
+      if (btnPending) btnPending.style.display = 'none';
 
       var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
       var body = document.getElementById("statsModalBody");
@@ -7868,38 +8675,8 @@
       var totalGraduated = 0;
       var totalShDat = 0;
 
-      // Xây dựng tập hợp học viên đã ĐẠT SÁT HẠCH từ _extraData & _shData
-      var examPassedMap = {};
-      if (_extraData && _extraData.examPassed) {
-        Object.assign(examPassedMap, _extraData.examPassed);
-      }
-      if (_extraData && _extraData.satHachDetails) {
-        Object.keys(_extraData.satHachDetails).forEach(function(k) {
-          var det = _extraData.satHachDetails[k];
-          if (det && det.ketQua && (det.ketQua.toLowerCase() === "đạt" || det.ketQua.toLowerCase().indexOf("đạt") === 0)) {
-            examPassedMap[k] = true;
-          }
-        });
-      }
-      if (window._shData && window._shData.length > 0) {
-        window._shData.forEach(function(row) {
-          var kq = String(row[13] || "").trim().toLowerCase();
-          if (kq === "đạt" || kq.indexOf("đạt") === 0) {
-            var c = String(row[3] || "").trim();
-            if (c) {
-              examPassedMap[c] = true;
-              if (/^\d+$/.test(c) && c.length < 12) {
-                examPassedMap[("000000000000" + c).slice(-12)] = true;
-              }
-            }
-            var sName = window.normalizeTextForSearch ? window.normalizeTextForSearch(String(row[1] || "")) : "";
-            var sDob = String(row[2] || "").trim();
-            if (sName && sDob) {
-              examPassedMap[sName + "|" + sDob] = true;
-            }
-          }
-        });
-      }
+      // Dùng bộ tra cứu chuẩn theo NGÀY SÁT HẠCH MỚI NHẤT
+      var shCache = window.buildSatHachLookupCache();
 
       _fullData.forEach(function (r) {
         if (!r) return;
@@ -7940,21 +8717,11 @@
           totalGraduated++;
         }
 
-        // Kiểm tra học viên đạt sát hạch
-        var isPassedSH = false;
-        var rawCccd = String(r[4] || "").trim();
-        var normCccd = (/^\d+$/.test(rawCccd) && rawCccd.length < 12) ? ("000000000000" + rawCccd).slice(-12) : rawCccd;
-        var sNameSearch = window.normalizeTextForSearch ? window.normalizeTextForSearch(String(r[2] || "")) : "";
-        var sDob = String(r[3] || "").trim();
-
-        if (rawCccd && examPassedMap[rawCccd]) isPassedSH = true;
-        else if (normCccd && examPassedMap[normCccd]) isPassedSH = true;
-        else if (sNameSearch && sDob && examPassedMap[sNameSearch + "|" + sDob]) isPassedSH = true;
-
-        // Ghi nhận ngày sát hạch của học viên vào khóa
-        var shDet = (_extraData && _extraData.satHachDetails) ? (_extraData.satHachDetails[normCccd] || _extraData.satHachDetails[rawCccd] || (sNameSearch && sDob ? _extraData.satHachDetails[sNameSearch + "|" + sDob] : null)) : null;
-        if (shDet && shDet.ngaySH) {
-          courseMap[mk].shDatesSet[shDet.ngaySH] = true;
+        // Kiểm tra học viên đạt sát hạch theo kết quả NGÀY MỚI NHẤT
+        var progInfo = window.getStudentProgressInfo(r, shCache);
+        var isPassedSH = progInfo.isDatSH;
+        if (progInfo.shDate) {
+          courseMap[mk].shDatesSet[progInfo.shDate] = true;
         }
 
         if (isPassedSH) {
@@ -8409,6 +9176,10 @@
 
       var footerActions = document.getElementById("statsFooterActions");
       if (footerActions) footerActions.style.display = 'flex';
+      ["btnStatsMatrixExport", "btnStatsShDateModal", "btnStatsGradDateModal", "btnStatsPendingModal"].forEach(function (bid) {
+        var bEl = document.getElementById(bid);
+        if (bEl) bEl.style.display = '';
+      });
 
       var body = document.getElementById("statsModalBody");
       body.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div><div class="mt-2 text-muted small">Đang phân tích toàn bộ dữ liệu...</div></div>';
@@ -8738,13 +9509,16 @@
         '<option value="">-- Tháng KG --</option></select>';
 
       // Dropdown Trạng thái
-      html += '<select id="statFilterStatus" class="form-select form-select-sm border-primary" style="width: 155px" onchange="window.onTrainingFilterChange()">' +
-        '<option value="">-- Trạng thái TN --</option>' +
-        '<option value="TRAINING">Đang đào tạo</option>' +
+      html += '<select id="statFilterStatus" class="form-select form-select-sm border-primary" style="width: 185px" onchange="window.onTrainingFilterChange()">' +
+        '<option value="">-- Trạng thái TN / SH --</option>' +
+        '<option value="TRAINING">Đang đào tạo (Còn chưa TN)</option>' +
         '<option value="GRAD">Đã tốt nghiệp (100%)</option>' +
         '<option value="PARTIAL">Đã tốt nghiệp 1 phần</option>' +
         '<option value="NOT_GRAD">Chưa tốt nghiệp (0%)</option>' +
         '<option value="SH">Đã có học viên đạt SH</option>' +
+        '<option value="NO_SH">Chưa có HV đạt SH (0%)</option>' +
+        '<option value="SH_INCOMPLETE">Còn HV chưa đạt SH</option>' +
+        '<option value="GRAD_NO_SH">Đã TN - Còn HV chưa SH</option>' +
         '</select>';
 
       // Dropdown Ngày Tốt Nghiệp (MỚI VIP)
@@ -8791,6 +9565,9 @@
 
       // Nút thống kê chuyên sâu & xuất báo cáo trên toolbar
       html += '<div class="d-flex gap-2 align-items-center flex-wrap">' +
+        '<button type="button" class="btn btn-sm rounded-pill px-2.5 py-1 fw-bold shadow-sm d-flex align-items-center gap-1 text-white" style="background:linear-gradient(135deg,#ea580c,#dc2626);border:none;" onclick="window.showPendingStudentsModal({ inheritStatsFilter: true })" title="Lọc danh sách học viên chưa tốt nghiệp, chưa sát hạch">' +
+        '<i class="fas fa-user-clock text-warning"></i> <span>LỌC HV CHƯA TN / SH</span>' +
+        '</button>' +
         '<button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-bold shadow-sm d-flex align-items-center gap-1" onclick="window.showShDateStatsModal()" title="Xem bảng thống kê toàn bộ các đợt sát hạch">' +
         '<i class="fas fa-award text-success"></i> <span>TK ĐỢT SH</span>' +
         '</button>' +
@@ -8962,6 +9739,9 @@
           if (f.status === 'PARTIAL' && (c.grads === 0 || c.grads >= c.students)) return false;
           if (f.status === 'NOT_GRAD' && c.grads > 0) return false;
           if (f.status === 'SH' && (!c.shDat || c.shDat <= 0)) return false;
+          if (f.status === 'NO_SH' && (c.shDat && c.shDat > 0)) return false;
+          if (f.status === 'SH_INCOMPLETE' && ((c.shDat || 0) >= c.students || c.students === 0)) return false;
+          if (f.status === 'GRAD_NO_SH' && (c.grads <= 0 || (c.shDat || 0) >= c.grads)) return false;
         }
 
         // Lọc theo Ngày Tốt Nghiệp
@@ -9223,7 +10003,11 @@
           '<td class="text-center small text-secondary">' + (c.bgDate || '---') + '</td>' +
           '<td class="text-center fw-bold" style="font-size:0.92rem;color:#1e40af;">' + c.students + '</td>' +
           '<td class="text-center fw-bold" style="font-size:0.92rem;color:' + (c.grads > 0 ? '#15803d' : '#94a3b8') + ';">' + c.grads + '</td>' +
-          '<td class="text-center fw-bold" style="font-size:0.92rem;color:' + (c.training > 0 ? '#b45309' : '#94a3b8') + ';">' + c.training + '</td>' +
+          '<td class="text-center fw-bold" style="font-size:0.92rem;color:' + (c.training > 0 ? '#b45309' : '#94a3b8') + ';">' +
+          (c.training > 0
+            ? '<a href="javascript:void(0)" onclick="window.showCourseStudentsModal(\'' + escapeJs(c.code) + '\', \'0\', \'\')" class="text-decoration-none fw-bold" style="color:#b45309" title="Bấm để xem ' + c.training + ' học viên chưa tốt nghiệp khóa này">' + c.training + '</a>'
+            : '0') +
+          '</td>' +
           '<td class="text-center small">' +
           (c.gradDate && c.gradDate !== '---' ? 
             '<button type="button" class="btn btn-sm py-0.5 px-2 rounded-pill fw-bold text-nowrap" style="font-size:0.75rem; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;" onclick="window.filterByGradDate(\'' + escapeJs(c.gradDate) + '\')" title="Bấm để lọc các khóa tốt nghiệp ngày ' + escapeHtml(c.gradDate) + '"><i class="fas fa-user-graduate me-1"></i>' + escapeHtml(c.gradDate) + '</button>' 
@@ -9248,6 +10032,9 @@
             '<span class="badge px-2 py-0.5 fw-bold" style="font-size:0.82rem;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0">' + c.shDat + ' Đạt</span>' +
             (c.grads > 0 ? '<div style="color:#047857;font-size:0.65rem;font-weight:700">' + ((c.shDat / c.grads) * 100).toFixed(0) + '% TN</div>' : '')
           ) : '<span class="text-muted small">0</span>') +
+          (Math.max(0, c.students - (c.shDat || 0)) > 0
+            ? '<div><a href="javascript:void(0)" onclick="window.showCourseStudentsModal(\'' + escapeJs(c.code) + '\', \'\', \'NOT_PASSED_SH\')" class="text-decoration-none" style="color:#dc2626;font-size:0.65rem;font-weight:700;" title="Xem ' + Math.max(0, c.students - (c.shDat || 0)) + ' học viên chưa đạt sát hạch khóa này">Chưa SH: ' + Math.max(0, c.students - (c.shDat || 0)) + '</a></div>'
+            : '') +
           '</td>' +
           '<td class="text-center small">' +
           '<span class="text-primary fw-bold">' + c.nam + '</span> / <span class="text-danger fw-bold">' + c.nu + '</span>' +
@@ -9370,6 +10157,7 @@
       }
 
       var pHtml = '';
+      var totChuaSH = Math.max(0, totStudents - totShDat);
 
       // Dòng tiêu đề kết quả giai đoạn
       pHtml += '<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">' +
@@ -9377,8 +10165,11 @@
         '<h6 class="fw-bold m-0 text-dark d-flex align-items-center"><i class="fas fa-chart-line text-primary me-2"></i>KẾT QUẢ GIAI ĐOẠN: <span class="text-primary ms-1">' + escapeHtml(periodText) + '</span></h6>' +
         '<span class="text-muted" style="font-size:0.75rem">Tổng hợp số khóa đào tạo, tổng số học viên và chi tiết phân bổ theo từng hạng</span>' +
         '</div>' +
-        '<div class="d-flex gap-2 align-items-center">' +
-        '<span class="badge bg-luxury-midnight text-white px-3 py-1.5 rounded-pill fw-bold shadow-sm">' + totCourses + ' Khóa đào tạo</span>' +
+        '<div class="d-flex gap-1.5 align-items-center flex-wrap">' +
+        '<button type="button" class="btn btn-sm rounded-pill px-2.5 py-1 fw-bold shadow-sm" style="font-size:0.72rem;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;" onclick="window.showPendingStudentsModal({ inheritStatsFilter: true, mode: \'NOT_GRAD\' })" title="Xem & lọc danh sách học viên chưa tốt nghiệp trong giai đoạn này"><i class="fas fa-user-clock me-1"></i>Chưa TN: ' + totTraining + '</button>' +
+        '<button type="button" class="btn btn-sm rounded-pill px-2.5 py-1 fw-bold shadow-sm" style="font-size:0.72rem;background:#ffe4e6;color:#be123c;border:1px solid #fb7185;" onclick="window.showPendingStudentsModal({ inheritStatsFilter: true, mode: \'NOT_PASSED_SH\' })" title="Xem & lọc danh sách học viên chưa đạt sát hạch trong giai đoạn này"><i class="fas fa-exclamation-circle me-1"></i>Chưa SH: ' + totChuaSH + '</button>' +
+        '<button type="button" class="btn btn-sm rounded-pill px-2.5 py-1 fw-bold shadow-sm text-white" style="font-size:0.72rem;background:linear-gradient(135deg,#4f46e5,#6366f1);border:none;" onclick="window.showPendingStudentsModal({ inheritStatsFilter: true, mode: \'GRAD_NO_SH\' })" title="Xem học viên Đã tốt nghiệp nhưng Chưa đạt sát hạch (ưu tiên gọi thi)"><i class="fas fa-user-check me-1"></i>Đã TN • Chưa SH</button>' +
+        '<span class="badge text-white px-3 py-1.5 rounded-pill fw-bold shadow-sm" style="background:#1e293b;">' + totCourses + ' Khóa đào tạo</span>' +
         '<span class="badge bg-primary text-white px-3 py-1.5 rounded-pill fw-bold shadow-sm">' + totStudents + ' Học viên</span>' +
         '</div>' +
         '</div>';
@@ -9404,25 +10195,25 @@
         '</div>' +
         '</div>' +
         '<div class="col-12 col-md-6 col-xl-3 d-flex">' +
-        '<div class="p-2.5 rounded-3 border bg-white shadow-sm d-flex align-items-center gap-3 w-100 h-100" style="border-left: 4px solid #16a34a !important; min-height:76px;">' +
+        '<div class="p-2.5 rounded-3 border bg-white shadow-sm d-flex align-items-center gap-3 w-100 h-100 stat-card-clickable" style="border-left: 4px solid #16a34a !important; min-height:76px;" onclick="window.showPendingStudentsModal({ inheritStatsFilter: true, mode: \'NOT_GRAD\' })" title="Bấm để lọc danh sách ' + totTraining + ' học viên chưa tốt nghiệp">' +
         '<div style="width:46px;height:46px;border-radius:12px;background:#f0fdf4;color:#16a34a;display:flex;align-items:center;justify-content:center;font-size:1.35rem;flex-shrink:0"><i class="fas fa-user-graduate"></i></div>' +
         '<div>' +
-        '<div class="text-muted fw-bold" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.5px">TIẾN ĐỘ TỐT NGHIỆP</div>' +
-        '<div style="font-size:1.05rem;font-weight:800;color:#0f172a;line-height:1.2">' +
-        '<span class="text-success fw-bold">' + totGrads + ' Đã TN</span> • <span class="text-warning fw-bold">' + totTraining + ' Học</span>' +
+        '<div class="text-muted fw-bold" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.5px">TIẾN ĐỘ TỐT NGHIỆP <span class="text-primary" style="font-size:0.62rem;text-transform:none;">(Bấm lọc chưa TN)</span></div>' +
+        '<div style="font-size:1.02rem;font-weight:800;color:#0f172a;line-height:1.2">' +
+        '<span class="text-success fw-bold">' + totGrads + ' Đã TN</span> • <span class="text-warning fw-bold">' + totTraining + ' Chưa TN</span>' +
         ' <span class="badge bg-success-subtle text-success ms-1" style="font-size:0.75rem">' + avgRate + '%</span>' +
         '</div>' +
         '</div>' +
         '</div>' +
         '</div>' +
         '<div class="col-12 col-md-6 col-xl-3 d-flex">' +
-        '<div class="p-2.5 rounded-3 border bg-white shadow-sm d-flex align-items-center gap-3 w-100 h-100" style="border-left: 4px solid #059669 !important; min-height:76px;">' +
+        '<div class="p-2.5 rounded-3 border bg-white shadow-sm d-flex align-items-center gap-3 w-100 h-100 stat-card-clickable" style="border-left: 4px solid #059669 !important; min-height:76px;" onclick="window.showPendingStudentsModal({ inheritStatsFilter: true, mode: \'NOT_PASSED_SH\' })" title="Bấm để lọc danh sách ' + totChuaSH + ' học viên chưa đạt sát hạch">' +
         '<div style="width:46px;height:46px;border-radius:12px;background:#ecfdf5;color:#059669;display:flex;align-items:center;justify-content:center;font-size:1.35rem;flex-shrink:0"><i class="fas fa-award"></i></div>' +
         '<div>' +
-        '<div class="text-muted fw-bold" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.5px">KẾT QUẢ SÁT HẠCH</div>' +
-        '<div style="font-size:1.05rem;font-weight:800;color:#0f172a;line-height:1.2">' +
-        '<span class="fw-bold" style="color:#059669">' + totShDat + ' Đạt SH</span> • <span class="text-muted" style="font-size:0.82rem;font-weight:700">' + avgShGradRate + '% TN</span>' +
-        ' <span class="badge bg-success-subtle text-success ms-1" style="font-size:0.75rem" title="' + avgShRate + '% trên tổng học viên">' + avgShRate + '%</span>' +
+        '<div class="text-muted fw-bold" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.5px">KẾT QUẢ SÁT HẠCH <span class="text-danger" style="font-size:0.62rem;text-transform:none;">(Bấm lọc chưa SH)</span></div>' +
+        '<div style="font-size:1.02rem;font-weight:800;color:#0f172a;line-height:1.2">' +
+        '<span class="fw-bold" style="color:#059669">' + totShDat + ' Đạt SH</span> • <span class="text-danger fw-bold" style="font-size:0.86rem;">' + totChuaSH + ' Chưa SH</span>' +
+        ' <span class="badge bg-success-subtle text-success ms-1" style="font-size:0.72rem" title="' + avgShRate + '% tổng HV • ' + avgShGradRate + '% đã TN">' + avgShRate + '%</span>' +
         '</div>' +
         '</div>' +
         '</div>' +
@@ -10254,12 +11045,1011 @@
       });
     };
 
+    /* ==========================================================================
+       MODAL: LỌC HỌC VIÊN CHƯA TỐT NGHIỆP & CHƯA SÁT HẠCH (VIP)
+    ========================================================================== */
+    var _psState = {
+      mode: 'PENDING_ANY',
+      grade: '',
+      year: '',
+      course: '',
+      dauMoi: '',
+      monthFrom: '',
+      monthTo: '',
+      sortBy: 'kg_asc',
+      search: '',
+      page: 1,
+      pageSize: 100
+    };
+    var _psFilteredItems = [];
+    var _psBaseItems = [];
+    var _psSearchTimer = null;
+
+    var _PS_MODE_LABELS = {
+      NOT_GRAD: 'Chưa tốt nghiệp (Đang đào tạo)',
+      NOT_PASSED_SH: 'Chưa đạt sát hạch (Tất cả chưa đạt)',
+      GRAD_NO_SH: 'Đã tốt nghiệp - Chưa đạt sát hạch',
+      GRAD_NEVER_SH: 'Đã tốt nghiệp - Chưa từng thi sát hạch',
+      NEVER_SH: 'Chưa từng dự thi sát hạch',
+      FAILED_ABSENT: 'Đã thi SH - Trượt / Vắng (Cần thi lại)',
+      CHO_KQ: 'Đang chờ kết quả sát hạch',
+      NOT_GRAD_NO_SH: 'Chưa tốt nghiệp & Chưa đạt sát hạch',
+      PENDING_ANY: 'Chưa hoàn thành (Chưa TN hoặc Chưa đạt SH)',
+      PASSED_SH: 'Đã đạt sát hạch',
+      ALL: 'Tất cả học viên'
+    };
+
+    window.showPendingStudentsModal = function (opts) {
+      opts = opts || {};
+      var modalEl = document.getElementById("pendingStudentsModal");
+      if (!modalEl) return;
+
+      if (!_fullData || !_fullData.length) {
+        Swal.fire("Thông báo", "Chưa có dữ liệu học viên để lọc.", "info");
+        return;
+      }
+
+      if (opts.inheritStatsFilter && typeof _trainingStatsFilter !== "undefined") {
+        _psState.grade = _trainingStatsFilter.grade || "";
+        _psState.year = _trainingStatsFilter.year || "";
+        _psState.course = _trainingStatsFilter.course || "";
+        _psState.monthFrom = _trainingStatsFilter.monthFrom || "";
+        _psState.monthTo = _trainingStatsFilter.monthTo || "";
+        if (!_psState.monthFrom && !_psState.monthTo && _trainingStatsFilter.month && _trainingStatsFilter.month.indexOf("/") !== -1) {
+          var pm = _trainingStatsFilter.month.split("/");
+          if (pm.length === 2) {
+            var ymIso = pm[1] + "-" + String(pm[0]).padStart(2, "0");
+            _psState.monthFrom = ymIso;
+            _psState.monthTo = ymIso;
+          }
+        }
+        _psState.dauMoi = "";
+        _psState.search = "";
+        _psState.mode = opts.mode || "PENDING_ANY";
+      } else {
+        if (opts.resetAll) {
+          _psState.grade = "";
+          _psState.year = "";
+          _psState.course = "";
+          _psState.dauMoi = "";
+          _psState.monthFrom = "";
+          _psState.monthTo = "";
+          _psState.search = "";
+        }
+        if (typeof opts.mode === "string") _psState.mode = opts.mode;
+        if (typeof opts.grade === "string") _psState.grade = opts.grade;
+        if (typeof opts.year === "string") _psState.year = opts.year;
+        if (typeof opts.course === "string") _psState.course = opts.course;
+        if (typeof opts.dauMoi === "string") _psState.dauMoi = opts.dauMoi;
+        if (typeof opts.monthFrom === "string") _psState.monthFrom = opts.monthFrom;
+        if (typeof opts.monthTo === "string") _psState.monthTo = opts.monthTo;
+        if (typeof opts.search === "string") _psState.search = opts.search;
+        if (typeof opts.sortBy === "string") _psState.sortBy = opts.sortBy;
+      }
+      _psState.page = 1;
+
+      window.populatePendingStudentFilters();
+      window.syncPendingFilterInputs();
+      window.renderPendingStudentsView();
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    };
+
+    window.syncPendingFilterInputs = function () {
+      var map = {
+        psFilterMode: _psState.mode,
+        psFilterGrade: _psState.grade,
+        psFilterYear: _psState.year,
+        psFilterCourse: _psState.course,
+        psFilterDauMoi: _psState.dauMoi,
+        psFilterMonthFrom: _psState.monthFrom,
+        psFilterMonthTo: _psState.monthTo,
+        psFilterSort: _psState.sortBy,
+        psSearchInput: _psState.search,
+        psPageSize: String(_psState.pageSize)
+      };
+      Object.keys(map).forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.value = map[id] != null ? map[id] : "";
+      });
+    };
+
+    window.populatePendingStudentFilters = function () {
+      var gradeSet = {};
+      var yearSet = {};
+      var dmCounts = {};
+      var emptyDmCount = 0;
+      var courseMap = {};
+
+      (_fullData || []).forEach(function (r) {
+        if (!r) return;
+        var g = String(r[17] || r[8] || "Khác").trim();
+        if (g) gradeSet[g] = (gradeSet[g] || 0) + 1;
+
+        var kg = String(r[22] || "").trim();
+        var bg = String(r[23] || "").trim();
+        var y = "";
+        if (kg && kg.split("/").length === 3) y = kg.split("/")[2];
+        else if (bg && bg.split("/").length === 3) y = bg.split("/")[2];
+        if (y) yearSet[y] = (yearSet[y] || 0) + 1;
+
+        var mk = String(r[16] || "").trim();
+        if (mk) {
+          if (!courseMap[mk]) {
+            courseMap[mk] = {
+              code: mk,
+              name: (_courseNamesMap && _courseNamesMap[mk]) || mk,
+              grade: g,
+              year: y || "Khác",
+              count: 0
+            };
+          }
+          courseMap[mk].count++;
+        }
+
+        var ex = (_extraData && _extraData.sdtDm && _extraData.sdtDm[r[1]]) || {};
+        var dm = String(ex.dm || "").trim();
+        if (dm) dmCounts[dm] = (dmCounts[dm] || 0) + 1;
+        else emptyDmCount++;
+      });
+
+      var gradeEl = document.getElementById("psFilterGrade");
+      if (gradeEl) {
+        var gHtml = '<option value="">Tất cả</option>';
+        Object.keys(gradeSet).sort().forEach(function (g) {
+          gHtml += '<option value="' + escapeHtml(g) + '">' + escapeHtml(g) + ' (' + gradeSet[g] + ')</option>';
+        });
+        gradeEl.innerHTML = gHtml;
+        gradeEl.value = _psState.grade;
+      }
+
+      var yearEl = document.getElementById("psFilterYear");
+      if (yearEl) {
+        var yHtml = '<option value="">Tất cả</option>';
+        Object.keys(yearSet).sort(function (a, b) { return parseInt(b, 10) - parseInt(a, 10); }).forEach(function (y) {
+          yHtml += '<option value="' + escapeHtml(y) + '">' + escapeHtml(y) + '</option>';
+        });
+        yearEl.innerHTML = yHtml;
+        yearEl.value = _psState.year;
+      }
+
+      var dmEl = document.getElementById("psFilterDauMoi");
+      if (dmEl) {
+        var dmHtml = '<option value="">-- Tất cả đầu mối --</option>';
+        if (emptyDmCount > 0) {
+          dmHtml += '<option value="__EMPTY__">(Chưa có đầu mối - ' + emptyDmCount + ' HV)</option>';
+        }
+        Object.keys(dmCounts).sort(function (a, b) { return a.localeCompare(b, "vi"); }).forEach(function (dm) {
+          dmHtml += '<option value="' + escapeHtml(dm) + '">' + escapeHtml(dm) + ' (' + dmCounts[dm] + ')</option>';
+        });
+        dmEl.innerHTML = dmHtml;
+        dmEl.value = _psState.dauMoi;
+      }
+
+      window.populatePendingCourseSelect(courseMap);
+    };
+
+    window.populatePendingCourseSelect = function (cachedCourseMap) {
+      var courseEl = document.getElementById("psFilterCourse");
+      if (!courseEl) return;
+
+      var courseMap = cachedCourseMap || {};
+      if (!cachedCourseMap) {
+        (_fullData || []).forEach(function (r) {
+          if (!r) return;
+          var mk = String(r[16] || "").trim();
+          if (!mk) return;
+          if (!courseMap[mk]) {
+            var kg = String(r[22] || "").trim();
+            var bg = String(r[23] || "").trim();
+            var y = (kg && kg.split("/").length === 3) ? kg.split("/")[2] : ((bg && bg.split("/").length === 3) ? bg.split("/")[2] : "Khác");
+            courseMap[mk] = {
+              code: mk,
+              name: (_courseNamesMap && _courseNamesMap[mk]) || mk,
+              grade: String(r[17] || r[8] || "Khác").trim(),
+              year: y,
+              count: 0
+            };
+          }
+          courseMap[mk].count++;
+        });
+      }
+
+      var list = Object.keys(courseMap).map(function (k) { return courseMap[k]; }).filter(function (c) {
+        if (_psState.grade && c.grade.toUpperCase() !== _psState.grade.toUpperCase()) return false;
+        if (_psState.year && c.year !== _psState.year) return false;
+        return true;
+      }).sort(function (a, b) {
+        return a.code.localeCompare(b.code);
+      });
+
+      var cHtml = '<option value="">-- Tất cả khóa (' + list.length + ') --</option>';
+      var hasSelected = false;
+      list.forEach(function (c) {
+        if (c.code === _psState.course) hasSelected = true;
+        var label = (c.name && c.name !== c.code) ? (c.code + ' - ' + c.name) : c.code;
+        cHtml += '<option value="' + escapeHtml(c.code) + '">' + escapeHtml(label) + ' (' + c.count + ' HV)</option>';
+      });
+      courseEl.innerHTML = cHtml;
+      if (!hasSelected && _psState.course) {
+        _psState.course = "";
+      }
+      courseEl.value = _psState.course;
+    };
+
+    window.onPendingGradeOrYearChange = function () {
+      var gEl = document.getElementById("psFilterGrade");
+      var yEl = document.getElementById("psFilterYear");
+      _psState.grade = gEl ? gEl.value : "";
+      _psState.year = yEl ? yEl.value : "";
+      window.populatePendingCourseSelect();
+      window.onPendingFilterChange();
+    };
+
+    window.onPendingFilterChange = function () {
+      var modeEl = document.getElementById("psFilterMode");
+      var gEl = document.getElementById("psFilterGrade");
+      var yEl = document.getElementById("psFilterYear");
+      var cEl = document.getElementById("psFilterCourse");
+      var dmEl = document.getElementById("psFilterDauMoi");
+      var mfEl = document.getElementById("psFilterMonthFrom");
+      var mtEl = document.getElementById("psFilterMonthTo");
+      var sortEl = document.getElementById("psFilterSort");
+      var qEl = document.getElementById("psSearchInput");
+
+      if (modeEl) _psState.mode = modeEl.value || "PENDING_ANY";
+      if (gEl) _psState.grade = gEl.value || "";
+      if (yEl) _psState.year = yEl.value || "";
+      if (cEl) _psState.course = cEl.value || "";
+      if (dmEl) _psState.dauMoi = dmEl.value || "";
+      if (mfEl) _psState.monthFrom = mfEl.value || "";
+      if (mtEl) _psState.monthTo = mtEl.value || "";
+      if (sortEl) _psState.sortBy = sortEl.value || "kg_asc";
+      if (qEl) _psState.search = qEl.value || "";
+
+      _psState.page = 1;
+      window.renderPendingStudentsView();
+    };
+
+    window.onPendingSearchInput = function () {
+      clearTimeout(_psSearchTimer);
+      _psSearchTimer = setTimeout(function () {
+        var qEl = document.getElementById("psSearchInput");
+        _psState.search = qEl ? qEl.value : "";
+        _psState.page = 1;
+        window.renderPendingStudentsView();
+      }, 180);
+    };
+
+    window.setPendingFilterMode = function (mode) {
+      _psState.mode = mode || "PENDING_ANY";
+      _psState.page = 1;
+      var modeEl = document.getElementById("psFilterMode");
+      if (modeEl) modeEl.value = _psState.mode;
+      window.renderPendingStudentsView();
+    };
+
+    window.togglePendingCourseChip = function (courseCode) {
+      _psState.course = (_psState.course === courseCode) ? "" : courseCode;
+      _psState.page = 1;
+      var cEl = document.getElementById("psFilterCourse");
+      if (cEl) cEl.value = _psState.course;
+      window.renderPendingStudentsView();
+    };
+
+    window.resetPendingFilters = function () {
+      _psState.mode = "PENDING_ANY";
+      _psState.grade = "";
+      _psState.year = "";
+      _psState.course = "";
+      _psState.dauMoi = "";
+      _psState.monthFrom = "";
+      _psState.monthTo = "";
+      _psState.sortBy = "kg_asc";
+      _psState.search = "";
+      _psState.page = 1;
+      window.populatePendingStudentFilters();
+      window.syncPendingFilterInputs();
+      window.renderPendingStudentsView();
+    };
+
+    window.onPendingPageSizeChange = function () {
+      var el = document.getElementById("psPageSize");
+      _psState.pageSize = parseInt(el ? el.value : "100", 10) || 100;
+      _psState.page = 1;
+      window.renderPendingStudentsTableOnly();
+    };
+
+    window.changePendingPage = function (delta) {
+      var totalPages = Math.max(1, Math.ceil(_psFilteredItems.length / _psState.pageSize));
+      var next = _psState.page + delta;
+      if (next < 1) next = 1;
+      if (next > totalPages) next = totalPages;
+      if (next !== _psState.page) {
+        _psState.page = next;
+        window.renderPendingStudentsTableOnly();
+      }
+    };
+
+    window.renderPendingStudentsView = function () {
+      var cache = window.buildSatHachLookupCache();
+      var qNorm = normalizeTextForSearch(_psState.search || "");
+
+      // 1. Tính tập dữ liệu gốc theo phạm vi (Hạng, Năm, Khóa, Đầu mối, Giai đoạn, Tìm kiếm) — trước khi lọc theo mode để tính 6 KPI chính xác
+      var scopeBeforeCourse = [];
+      var baseItems = [];
+
+      (_fullData || []).forEach(function (r) {
+        if (!r) return;
+        var info = window.getStudentProgressInfo(r, cache);
+
+        if (_psState.grade && info.grade.toUpperCase() !== _psState.grade.toUpperCase()) return;
+        if (_psState.year && info.year !== _psState.year) return;
+        if (_psState.monthFrom && (!info.ym || info.ym < _psState.monthFrom)) return;
+        if (_psState.monthTo && (!info.ym || info.ym > _psState.monthTo)) return;
+        if (_psState.dauMoi) {
+          if (_psState.dauMoi === "__EMPTY__") {
+            if (info.dm) return;
+          } else if (info.dm !== _psState.dauMoi) {
+            return;
+          }
+        }
+        if (qNorm) {
+          var hay = normalizeTextForSearch(
+            info.maHV + " " + info.hoTen + " " + info.cccd + " " + info.sdt + " " +
+            info.dm + " " + info.courseCode + " " + info.courseName + " " + info.note + " " + info.shText + " " + info.shNote
+          );
+          if (hay.indexOf(qNorm) === -1) return;
+        }
+
+        scopeBeforeCourse.push(info);
+        if (!_psState.course || info.courseCode === _psState.course) {
+          baseItems.push(info);
+        }
+      });
+
+      _psBaseItems = baseItems;
+
+      // 2. Thống kê số lượng cho 6 nhóm trọng tâm
+      var cNotGrad = 0;
+      var cNotPassedSh = 0;
+      var cGradNoSh = 0;
+      var cNeverSh = 0;
+      var cFailedAbsent = 0;
+      var cNotGradNoSh = 0;
+      var cPendingAny = 0;
+
+      baseItems.forEach(function (it) {
+        if (!it.isGraduated) cNotGrad++;
+        if (!it.isDatSH) cNotPassedSh++;
+        if (it.isGraduated && !it.isDatSH) cGradNoSh++;
+        if (it.shStatus === "CHUA_THI") cNeverSh++;
+        if (it.shStatus === "TRUOT" || it.shStatus === "VANG") cFailedAbsent++;
+        if (!it.isGraduated && !it.isDatSH) cNotGradNoSh++;
+        if (!it.isGraduated || !it.isDatSH) cPendingAny++;
+      });
+
+      var totalScope = baseItems.length;
+
+      // 3. Render 6 KPI cards tương tác
+      var kpiRow = document.getElementById("psKpiRow");
+      if (kpiRow) {
+        var cards = [
+          {
+            mode: 'NOT_GRAD',
+            title: 'CHƯA TỐT NGHIỆP',
+            sub: 'Đang đào tạo',
+            val: cNotGrad,
+            icon: 'fa-user-clock',
+            color: '#b45309',
+            bg: 'linear-gradient(135deg, #fffbeb, #fef3c7)',
+            border: '#f59e0b'
+          },
+          {
+            mode: 'NOT_PASSED_SH',
+            title: 'CHƯA ĐẠT SÁT HẠCH',
+            sub: 'Chưa thi + Trượt/Vắng',
+            val: cNotPassedSh,
+            icon: 'fa-exclamation-circle',
+            color: '#be123c',
+            bg: 'linear-gradient(135deg, #fff1f2, #ffe4e6)',
+            border: '#f43f5e'
+          },
+          {
+            mode: 'GRAD_NO_SH',
+            title: 'ĐÃ TN • CHƯA ĐẠT SH',
+            sub: 'Ưu tiên gọi thi SH',
+            val: cGradNoSh,
+            icon: 'fa-user-graduate',
+            color: '#4338ca',
+            bg: 'linear-gradient(135deg, #eef2ff, #e0e7ff)',
+            border: '#6366f1'
+          },
+          {
+            mode: 'NEVER_SH',
+            title: 'CHƯA TỪNG THI SH',
+            sub: 'Chưa có lịch sử dự thi',
+            val: cNeverSh,
+            icon: 'fa-hourglass-start',
+            color: '#0369a1',
+            bg: 'linear-gradient(135deg, #f0f9ff, #e0f2fe)',
+            border: '#0ea5e9'
+          },
+          {
+            mode: 'FAILED_ABSENT',
+            title: 'TRƯỢT / VẮNG SH',
+            sub: 'Cần đăng ký thi lại',
+            val: cFailedAbsent,
+            icon: 'fa-redo-alt',
+            color: '#dc2626',
+            bg: 'linear-gradient(135deg, #fef2f2, #fee2e2)',
+            border: '#ef4444'
+          },
+          {
+            mode: 'NOT_GRAD_NO_SH',
+            title: 'CHƯA TN & CHƯA SH',
+            sub: 'Chưa hoàn thành cả 2',
+            val: cNotGradNoSh,
+            icon: 'fa-tasks',
+            color: '#c2410c',
+            bg: 'linear-gradient(135deg, #fff7ed, #ffedd5)',
+            border: '#f97316'
+          }
+        ];
+
+        kpiRow.innerHTML = cards.map(function (c) {
+          var isAct = _psState.mode === c.mode;
+          var pct = totalScope > 0 ? ((c.val / totalScope) * 100).toFixed(1) : '0.0';
+          return '<div class="col-6 col-md-4 col-xl-2 d-flex">' +
+            '<div class="ps-kpi-card w-100' + (isAct ? ' active' : '') + '" style="background:' + c.bg + ';border-color:' + c.border + ';" onclick="window.setPendingFilterMode(\'' + c.mode + '\')" title="Nhấp để lọc: ' + escapeHtml(c.title) + '">' +
+              '<div class="d-flex justify-content-between align-items-start">' +
+                '<span class="fw-bold" style="font-size:0.65rem;color:' + c.color + ';letter-spacing:0.4px;line-height:1.25;">' + c.title + '</span>' +
+                '<i class="fas ' + c.icon + '" style="color:' + c.color + ';font-size:1rem;opacity:0.9;"></i>' +
+              '</div>' +
+              '<div class="my-1 d-flex align-items-baseline justify-content-between">' +
+                '<span style="font-size:1.55rem;font-weight:900;color:' + c.color + ';line-height:1;">' + c.val.toLocaleString('vi-VN') + '</span>' +
+                '<span class="badge bg-white fw-bold" style="color:' + c.color + ';font-size:0.66rem;border:1px solid ' + c.border + ';">' + pct + '%</span>' +
+              '</div>' +
+              '<div class="text-muted fw-semibold" style="font-size:0.66rem;">' + c.sub + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      // 4. Lọc theo mode đang chọn
+      var filtered = baseItems.filter(function (it) {
+        return window.matchesProgressFilterMode(it, _psState.mode);
+      });
+
+      // Sắp xếp
+      filtered.sort(function (a, b) {
+        switch (_psState.sortBy) {
+          case 'kg_desc':
+            if (b.kgTs !== a.kgTs) return b.kgTs - a.kgTs;
+            return a.hoTen.localeCompare(b.hoTen, 'vi');
+          case 'name_asc':
+            return a.hoTen.localeCompare(b.hoTen, 'vi');
+          case 'grade_asc':
+            if (a.grade !== b.grade) return a.grade.localeCompare(b.grade);
+            return a.courseCode.localeCompare(b.courseCode);
+          case 'dm_asc':
+            var dma = a.dm || 'zzzz';
+            var dmb = b.dm || 'zzzz';
+            if (dma !== dmb) return dma.localeCompare(dmb, 'vi');
+            return a.hoTen.localeCompare(b.hoTen, 'vi');
+          case 'course_asc':
+            if (a.courseCode !== b.courseCode) return a.courseCode.localeCompare(b.courseCode);
+            return a.hoTen.localeCompare(b.hoTen, 'vi');
+          case 'kg_asc':
+          default:
+            var ta = a.kgTs || 9999999999999;
+            var tb = b.kgTs || 9999999999999;
+            if (ta !== tb) return ta - tb;
+            if (a.courseCode !== b.courseCode) return a.courseCode.localeCompare(b.courseCode);
+            return a.hoTen.localeCompare(b.hoTen, 'vi');
+        }
+      });
+
+      _psFilteredItems = filtered;
+
+      // 5. Cập nhật badges trên Header
+      var badge = document.getElementById("psHeaderBadge");
+      if (badge) {
+        badge.innerText = filtered.length.toLocaleString('vi-VN') + ' / ' + totalScope.toLocaleString('vi-VN') + ' Học viên';
+      }
+      var scopeBadge = document.getElementById("psScopeBadge");
+      if (scopeBadge) {
+        var scopes = [];
+        if (_psState.monthFrom || _psState.monthTo) {
+          var mfTxt = _psState.monthFrom ? _formatYmToVn(_psState.monthFrom) : '...';
+          var mtTxt = _psState.monthTo ? _formatYmToVn(_psState.monthTo) : '...';
+          scopes.push('Giai đoạn: ' + mfTxt + ' → ' + mtTxt);
+        }
+        if (_psState.year) scopes.push('Năm ' + _psState.year);
+        if (_psState.grade) scopes.push('Hạng ' + _psState.grade);
+        if (_psState.course) scopes.push('Khóa ' + _psState.course);
+        if (_psState.dauMoi) scopes.push('ĐM: ' + (_psState.dauMoi === '__EMPTY__' ? 'Chưa có' : _psState.dauMoi));
+        if (scopes.length > 0) {
+          scopeBadge.innerText = scopes.join(' • ');
+          scopeBadge.classList.remove("d-none");
+        } else {
+          scopeBadge.classList.add("d-none");
+        }
+      }
+
+      // 6. Render thanh phân bổ theo Khóa (dùng scopeBeforeCourse đã lọc theo mode để người dùng click chuyển nhanh giữa các khóa)
+      var courseCounts = {};
+      scopeBeforeCourse.forEach(function (it) {
+        if (!window.matchesProgressFilterMode(it, _psState.mode)) return;
+        var ck = it.courseCode || "Khác";
+        if (!courseCounts[ck]) {
+          courseCounts[ck] = { code: ck, name: it.courseName, grade: it.grade, count: 0, kgTs: it.kgTs };
+        }
+        courseCounts[ck].count++;
+      });
+      var courseChipList = Object.keys(courseCounts).map(function (k) { return courseCounts[k]; }).sort(function (a, b) {
+        if (b.count !== a.count) return b.count - a.count;
+        return a.code.localeCompare(b.code);
+      });
+
+      var chipWrap = document.getElementById("psCourseBreakdownWrap");
+      var chipBar = document.getElementById("psCourseBreakdownBar");
+      var chipCountEl = document.getElementById("psCourseBreakdownCount");
+      if (chipWrap && chipBar) {
+        if (courseChipList.length > 0) {
+          chipWrap.classList.remove("d-none");
+          if (chipCountEl) chipCountEl.innerText = '(' + courseChipList.length + ' khóa có HV phù hợp)';
+          var chipsHtml = '';
+          if (_psState.course) {
+            chipsHtml += '<button type="button" class="ps-course-chip" onclick="window.togglePendingCourseChip(\'\')"><i class="fas fa-times-circle text-danger"></i>Tất cả khóa</button>';
+          }
+          courseChipList.forEach(function (c) {
+            var isSel = _psState.course === c.code;
+            chipsHtml += '<button type="button" class="ps-course-chip' + (isSel ? ' active' : '') + '" onclick="window.togglePendingCourseChip(\'' + escapeJs(c.code) + '\')" title="' + escapeHtml(c.name) + ' • Hạng ' + escapeHtml(c.grade) + '">' +
+              '<span>' + escapeHtml(c.code) + '</span>' +
+              '<span class="badge bg-danger-subtle text-danger rounded-pill" style="font-size:0.66rem;">' + c.count + '</span>' +
+            '</button>';
+          });
+          chipBar.innerHTML = chipsHtml;
+        } else {
+          chipWrap.classList.add("d-none");
+        }
+      }
+
+      // 7. Render bảng chi tiết + phân trang
+      window.renderPendingStudentsTableOnly();
+    };
+
+    window.renderPendingStudentsTableOnly = function () {
+      var tbody = document.getElementById("pendingStudentsTableBody");
+      if (!tbody) return;
+
+      var total = _psFilteredItems.length;
+      var pageSize = _psState.pageSize || 100;
+      var totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (_psState.page > totalPages) _psState.page = totalPages;
+      if (_psState.page < 1) _psState.page = 1;
+
+      var startIdx = (total === 0) ? 0 : (_psState.page - 1) * pageSize;
+      var endIdx = Math.min(total, startIdx + pageSize);
+
+      var infoText = document.getElementById("psPageInfoText");
+      if (infoText) {
+        infoText.innerText = total === 0
+          ? 'Hiển thị 0 học viên'
+          : ('Hiển thị ' + (startIdx + 1) + ' - ' + endIdx + ' / ' + total.toLocaleString('vi-VN') + ' học viên');
+      }
+      var pageBadge = document.getElementById("psPageNumberBadge");
+      if (pageBadge) pageBadge.innerText = 'Trang ' + _psState.page + ' / ' + totalPages;
+      var btnPrev = document.getElementById("psBtnPrevPage");
+      var btnNext = document.getElementById("psBtnNextPage");
+      if (btnPrev) btnPrev.disabled = (_psState.page <= 1);
+      if (btnNext) btnNext.disabled = (_psState.page >= totalPages);
+
+      if (total === 0) {
+        tbody.innerHTML = '<tr><td colspan="13" class="text-center py-5 text-muted">' +
+          '<i class="fas fa-check-circle text-success fs-2 d-block mb-2"></i>' +
+          '<div class="fw-bold text-dark">Không có học viên nào thuộc nhóm lọc hiện tại!</div>' +
+          '<div class="small mt-1">Thử chọn nhóm đối tượng khác ở các thẻ phía trên hoặc xóa bộ lọc.</div>' +
+          '</td></tr>';
+        return;
+      }
+
+      var rowsHtml = '';
+      for (var i = startIdx; i < endIdx; i++) {
+        var it = _psFilteredItems[i];
+        var gradBadge = it.isGraduated
+          ? ('<div class="d-inline-flex flex-column align-items-center">' +
+             '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size:0.7rem;"><i class="fas fa-check-circle me-1"></i>Đã TN</span>' +
+             (it.gradDate ? '<span style="font-size:0.64rem;color:#15803d;font-weight:700;margin-top:2px;">' + escapeHtml(it.gradDate) + '</span>' : '') +
+             '</div>')
+          : '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning rounded-pill px-2 py-1" style="font-size:0.7rem;"><i class="fas fa-clock me-1"></i>Chưa TN</span>';
+
+        var shBadge = window.renderSatHachBadgeHtml(it);
+        var gradeBadgeClass = it.grade === 'B.01' ? 'bg-primary text-white' : (it.grade === 'B' ? 'bg-info text-white' : 'bg-warning text-dark');
+        var sdtHtml = formatPhone(it.sdt);
+        var shortNote = it.note ? (it.note.length > 48 ? it.note.slice(0, 48) + '…' : it.note) : '---';
+
+        rowsHtml += '<tr style="cursor:pointer;" onclick="window.showEditModal(\'' + escapeJs(it.maHV) + '\', \'' + escapeJs(it.hoTen) + '\')" title="Nhấp để xem / cập nhật thông tin học viên">' +
+          '<td class="text-center text-muted small">' + (i + 1) + '</td>' +
+          '<td class="fw-bold text-primary small">' + escapeHtml(it.maHV) + '</td>' +
+          '<td class="fw-bold text-dark">' + escapeHtml(it.hoTen) + '</td>' +
+          '<td class="text-center small">' + escapeHtml(it.ngaySinh || '---') + '</td>' +
+          '<td class="text-center small">' + escapeHtml(it.gioiTinh || '---') + '</td>' +
+          '<td class="text-center small font-monospace">' + escapeHtml(it.cccd || '---') + '</td>' +
+          '<td>' +
+            '<div class="fw-bold text-primary" style="font-size:0.78rem;line-height:1.15;">' + escapeHtml(it.courseCode || '---') + '</div>' +
+            (it.kgDate ? '<div class="text-muted" style="font-size:0.65rem;">KG: ' + escapeHtml(it.kgDate) + (it.bgDate ? ' • BG: ' + escapeHtml(it.bgDate) : '') + '</div>' : '') +
+          '</td>' +
+          '<td class="text-center"><span class="badge rounded-pill ' + gradeBadgeClass + ' px-2 py-0.5" style="font-size:0.68rem;">' + escapeHtml(it.grade) + '</span></td>' +
+          '<td>' + sdtHtml + '</td>' +
+          '<td class="small fw-semibold text-secondary">' + escapeHtml(it.dm || '---') + '</td>' +
+          '<td class="text-center">' + gradBadge + '</td>' +
+          '<td class="text-center">' + shBadge + '</td>' +
+          '<td class="small text-muted" style="max-width:210px;white-space:normal;" title="' + escapeHtml(it.note || '') + '">' + escapeHtml(shortNote) + '</td>' +
+        '</tr>';
+      }
+      tbody.innerHTML = rowsHtml;
+    };
+
+    window.refreshPendingStudentsData = function () {
+      var btn = document.getElementById("btnRefreshPendingStudents");
+      var icon = document.getElementById("iconRefreshPendingStudents");
+      if (btn && icon) {
+        icon.classList.add("fa-spin");
+        btn.disabled = true;
+      }
+
+      function done() {
+        if (btn && icon) {
+          icon.classList.remove("fa-spin");
+          btn.disabled = false;
+        }
+        window.populatePendingStudentFilters();
+        window.renderPendingStudentsView();
+        if (typeof _buildTrainingDataset === "function") {
+          _buildTrainingDataset();
+          var trModal = document.getElementById("statisticsModal");
+          if (trModal && trModal.classList.contains("show") && window.renderTrainingStatsTableAndKPIs) {
+            window.renderTrainingStatsTableAndKPIs();
+          }
+        }
+        if (typeof Swal !== "undefined") {
+          Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2000, timerProgressBar: true })
+            .fire({ icon: 'success', title: 'Đã đồng bộ dữ liệu tốt nghiệp & sát hạch mới nhất!' });
+        }
+      }
+
+      if (window.google && google.script && google.script.run) {
+        var d1 = false, d2 = false, d3 = false;
+        var r1 = null, r2 = null, r3 = null;
+        function check() {
+          if (!d1 || !d2 || !d3) return;
+          if (r1 && r1.data) {
+            _fullData = r1.data || [];
+            _courses = r1.courses || [];
+            _courseNamesMap = r1.courseNames || {};
+            _courseDateMap = window.sortCoursesAndDataByKhaiGiangDesc(_courses, _fullData);
+            if (typeof fillCourseList === "function") fillCourseList(_courses);
+            if (typeof window.populateAdvGradeOptions === "function") window.populateAdvGradeOptions();
+          }
+          if (r2) _extraData = r2;
+          if (r3 && r3.success && r3.data) {
+            window._shData = r3.data;
+            if (r3.courseNames) _courseNamesMap = Object.assign(_courseNamesMap || {}, r3.courseNames);
+          }
+          if (typeof updateDauMoiSuggestions === "function") updateDauMoiSuggestions();
+          done();
+        }
+        google.script.run.withSuccessHandler(function (res) { r1 = res; d1 = true; check(); }).withFailureHandler(function () { d1 = true; check(); }).getTableData();
+        google.script.run.withSuccessHandler(function (res) { r2 = res; d2 = true; check(); }).withFailureHandler(function () { d2 = true; check(); }).getExtraInfo();
+        if (google.script.run.getExaminationData) {
+          google.script.run.withSuccessHandler(function (res) { r3 = res; d3 = true; check(); }).withFailureHandler(function () { d3 = true; check(); }).getExaminationData();
+        } else {
+          d3 = true; check();
+        }
+      } else {
+        setTimeout(done, 300);
+      }
+    };
+
+    window.exportPendingStudentsExcel = function () {
+      if (!_psFilteredItems || !_psFilteredItems.length) {
+        Swal.fire("Thông báo", "Không có học viên nào trong danh sách lọc để xuất Excel.", "info");
+        return;
+      }
+      loadXlsx(function () {
+        var SCHOOL = 'TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN';
+        var modeLabel = _PS_MODE_LABELS[_psState.mode] || 'Danh sách lọc học viên';
+        var TITLE = 'DANH SÁCH HỌC VIÊN: ' + modeLabel.toUpperCase();
+        var descParts = [];
+        if (_psState.grade) descParts.push('Hạng: ' + _psState.grade);
+        if (_psState.year) descParts.push('Năm KG: ' + _psState.year);
+        if (_psState.course) descParts.push('Khóa: ' + _psState.course);
+        if (_psState.dauMoi) descParts.push('Đầu mối: ' + (_psState.dauMoi === '__EMPTY__' ? 'Chưa có' : _psState.dauMoi));
+        if (_psState.monthFrom || _psState.monthTo) {
+          descParts.push('Giai đoạn: ' + (_psState.monthFrom ? _formatYmToVn(_psState.monthFrom) : '...') + ' → ' + (_psState.monthTo ? _formatYmToVn(_psState.monthTo) : '...'));
+        }
+        if (_psState.search) descParts.push('Từ khóa: "' + _psState.search + '"');
+        var subTitle = 'Ngày xuất: ' + new Date().toLocaleDateString('vi-VN') + ' | Tổng số: ' + _psFilteredItems.length + ' học viên' + (descParts.length ? (' | Bộ lọc: ' + descParts.join(' • ')) : ' | Phạm vi: Toàn trường');
+
+        var COLS = [
+          'STT', 'Mã HV', 'Họ và Tên', 'Ngày Sinh', 'Giới Tính', 'CCCD',
+          'Mã Khóa', 'Tên Khóa', 'Hạng ĐT', 'Khai Giảng', 'Bế Giảng',
+          'Số Điện Thoại', 'Đầu Mối', 'Tình Trạng TN', 'Ngày TN',
+          'Tình Trạng SH', 'Ngày SH', 'Chi Tiết / Môn Thi SH', 'Nơi Cư Trú', 'Ghi Chú'
+        ];
+        var rows1 = [[SCHOOL], [TITLE], [subTitle], [], COLS];
+        var courseAgg = {};
+
+        // Tổng sĩ số mỗi khóa
+        var courseTotalMap = {};
+        (_fullData || []).forEach(function (r) {
+          if (r && r[16]) courseTotalMap[r[16]] = (courseTotalMap[r[16]] || 0) + 1;
+        });
+
+        _psFilteredItems.forEach(function (it, idx) {
+          rows1.push([
+            idx + 1, it.maHV, it.hoTen, it.ngaySinh, it.gioiTinh, it.cccd,
+            it.courseCode, it.courseName, it.grade, it.kgDate, it.bgDate,
+            it.sdt, it.dm,
+            it.isGraduated ? 'Đã TN' : 'Chưa TN',
+            it.gradDate || '',
+            it.shText,
+            it.shDate || '',
+            [it.shMonThi, it.shNote].filter(Boolean).join(' - '),
+            it.noiCuTru,
+            it.note
+          ]);
+
+          var ck = it.courseCode || 'Khác';
+          if (!courseAgg[ck]) {
+            courseAgg[ck] = {
+              code: ck, name: it.courseName, grade: it.grade, kgDate: it.kgDate, bgDate: it.bgDate,
+              siSo: courseTotalMap[ck] || 0, filtered: 0, chuaTN: 0, daTN: 0, chuaDatSH: 0, daTnChuaSH: 0, truotVang: 0
+            };
+          }
+          courseAgg[ck].filtered++;
+          if (it.isGraduated) courseAgg[ck].daTN++; else courseAgg[ck].chuaTN++;
+          if (!it.isDatSH) courseAgg[ck].chuaDatSH++;
+          if (it.isGraduated && !it.isDatSH) courseAgg[ck].daTnChuaSH++;
+          if (it.shStatus === 'TRUOT' || it.shStatus === 'VANG') courseAgg[ck].truotVang++;
+        });
+
+        var ws1 = XLSX.utils.aoa_to_sheet(rows1);
+        var lastCol1 = COLS.length - 1;
+        ws1['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: lastCol1 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: lastCol1 } },
+          { s: { r: 2, c: 0 }, e: { r: 2, c: lastCol1 } }
+        ];
+        ws1['!cols'] = [
+          { wch: 5 }, { wch: 18 }, { wch: 24 }, { wch: 12 }, { wch: 8 }, { wch: 15 },
+          { wch: 16 }, { wch: 26 }, { wch: 9 }, { wch: 12 }, { wch: 12 },
+          { wch: 14 }, { wch: 18 }, { wch: 13 }, { wch: 12 },
+          { wch: 22 }, { wch: 12 }, { wch: 24 }, { wch: 30 }, { wch: 26 }
+        ];
+        ws1['!rows'] = [{ hpt: 22 }, { hpt: 26 }, { hpt: 18 }, { hpt: 8 }, { hpt: 26 }];
+
+        var borderThin = {
+          top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+        };
+        try {
+          var c0 = ws1[XLSX.utils.encode_cell({ r: 0, c: 0 })];
+          if (c0) c0.s = { font: { name: 'Arial', sz: 11, bold: true, color: { rgb: '1E3A8A' } }, alignment: { horizontal: 'center' } };
+          var c1 = ws1[XLSX.utils.encode_cell({ r: 1, c: 0 })];
+          if (c1) c1.s = { font: { name: 'Arial', sz: 14, bold: true, color: { rgb: '9A3412' } }, alignment: { horizontal: 'center' } };
+          var c2 = ws1[XLSX.utils.encode_cell({ r: 2, c: 0 })];
+          if (c2) c2.s = { font: { name: 'Arial', sz: 9.5, italic: true, color: { rgb: '475569' } }, alignment: { horizontal: 'center' } };
+          for (var col = 0; col <= lastCol1; col++) {
+            var hc = ws1[XLSX.utils.encode_cell({ r: 4, c: col })];
+            if (hc) {
+              hc.s = {
+                font: { name: 'Arial', sz: 9.5, bold: true, color: { rgb: 'FFFFFF' } },
+                fill: { fgColor: { rgb: '9A3412' } },
+                alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+                border: borderThin
+              };
+            }
+          }
+          for (var rr = 5; rr < rows1.length; rr++) {
+            var bgHex = ((rr - 5) % 2 === 1) ? 'FFF7ED' : 'FFFFFF';
+            for (var cc = 0; cc <= lastCol1; cc++) {
+              var cell = ws1[XLSX.utils.encode_cell({ r: rr, c: cc })];
+              if (cell) {
+                var isCenter = (cc === 0 || cc === 3 || cc === 4 || cc === 5 || cc === 8 || cc === 9 || cc === 10 || cc === 13 || cc === 14 || cc === 16);
+                cell.s = {
+                  font: { name: 'Arial', sz: 9.5, color: { rgb: '0F172A' } },
+                  fill: { fgColor: { rgb: bgHex } },
+                  alignment: { horizontal: isCenter ? 'center' : 'left', vertical: 'center' },
+                  border: borderThin
+                };
+              }
+            }
+          }
+        } catch (eStyle) { /* fallback plain sheet */ }
+
+        // Sheet 2: Tổng hợp theo khóa
+        var COLS2 = ['STT', 'Mã Khóa', 'Tên Khóa', 'Hạng ĐT', 'Khai Giảng', 'Bế Giảng', 'Tổng Sĩ Số', 'SL Đang Lọc', 'Chưa TN', 'Đã TN', 'Chưa Đạt SH', 'Đã TN - Chưa SH', 'Trượt / Vắng SH'];
+        var rows2 = [[SCHOOL], ['TỔNG HỢP THEO KHÓA - ' + modeLabel.toUpperCase()], [subTitle], [], COLS2];
+        var aggList = Object.keys(courseAgg).map(function (k) { return courseAgg[k]; }).sort(function (a, b) { return b.filtered - a.filtered; });
+        var tSiSo = 0, tFilt = 0, tChuaTN = 0, tDaTN = 0, tChuaSH = 0, tDaTnChuaSH = 0, tTruot = 0;
+        aggList.forEach(function (c, idx) {
+          tSiSo += c.siSo; tFilt += c.filtered; tChuaTN += c.chuaTN; tDaTN += c.daTN;
+          tChuaSH += c.chuaDatSH; tDaTnChuaSH += c.daTnChuaSH; tTruot += c.truotVang;
+          rows2.push([idx + 1, c.code, c.name, c.grade, c.kgDate, c.bgDate, c.siSo, c.filtered, c.chuaTN, c.daTN, c.chuaDatSH, c.daTnChuaSH, c.truotVang]);
+        });
+        rows2.push(['TỔNG CỘNG (' + aggList.length + ' KHÓA)', '', '', '', '', '', tSiSo, tFilt, tChuaTN, tDaTN, tChuaSH, tDaTnChuaSH, tTruot]);
+
+        var ws2 = XLSX.utils.aoa_to_sheet(rows2);
+        var lastCol2 = COLS2.length - 1;
+        ws2['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: lastCol2 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: lastCol2 } },
+          { s: { r: 2, c: 0 }, e: { r: 2, c: lastCol2 } }
+        ];
+        ws2['!cols'] = [
+          { wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 10 }, { wch: 12 }, { wch: 12 },
+          { wch: 11 }, { wch: 12 }, { wch: 11 }, { wch: 10 }, { wch: 13 }, { wch: 15 }, { wch: 15 }
+        ];
+
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws1, 'DS_HocVien_Loc');
+        XLSX.utils.book_append_sheet(wb, ws2, 'TongHop_TheoKhoa');
+        var fname = 'DS_HV_' + _psState.mode + '_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+        XLSX.writeFile(wb, fname);
+        Swal.fire({ icon: 'success', title: 'Xuất Excel thành công!', text: fname + ' (' + _psFilteredItems.length + ' học viên)', timer: 2400, showConfirmButton: false });
+      });
+    };
+
+    window.exportPendingStudentsPdf = function () {
+      if (!_psFilteredItems || !_psFilteredItems.length) {
+        Swal.fire("Thông báo", "Không có học viên nào trong danh sách lọc để xuất PDF.", "info");
+        return;
+      }
+      var SCHOOL = 'TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN';
+      var modeLabel = _PS_MODE_LABELS[_psState.mode] || 'Danh sách lọc học viên';
+      var TITLE = 'DANH SÁCH HỌC VIÊN - ' + modeLabel.toUpperCase();
+      var infoParts = ['Tổng số: <b>' + _psFilteredItems.length + ' HV</b>'];
+      if (_psState.grade) infoParts.push('Hạng: <b>' + escapeHtml(_psState.grade) + '</b>');
+      if (_psState.year) infoParts.push('Năm KG: <b>' + escapeHtml(_psState.year) + '</b>');
+      if (_psState.course) infoParts.push('Khóa: <b>' + escapeHtml(_psState.course) + '</b>');
+      if (_psState.dauMoi) infoParts.push('Đầu mối: <b>' + escapeHtml(_psState.dauMoi === '__EMPTY__' ? 'Chưa có' : _psState.dauMoi) + '</b>');
+      if (_psState.monthFrom || _psState.monthTo) {
+        infoParts.push('Giai đoạn: <b>' + (_psState.monthFrom ? _formatYmToVn(_psState.monthFrom) : '...') + ' → ' + (_psState.monthTo ? _formatYmToVn(_psState.monthTo) : '...') + '</b>');
+      }
+
+      var tbody = '';
+      _psFilteredItems.forEach(function (it, i) {
+        var tnHtml = it.isGraduated
+          ? '<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-size:8pt;font-weight:700">Đã TN</span>' + (it.gradDate ? '<div style="font-size:7pt;color:#15803d">' + escapeHtml(it.gradDate) + '</div>' : '')
+          : '<span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:4px;font-size:8pt;font-weight:700">Chưa TN</span>';
+        var shBg = it.isDatSH ? '#dcfce7;color:#166534' : (it.shStatus === 'TRUOT' || it.shStatus === 'VANG' ? '#fee2e2;color:#991b1b' : '#f1f5f9;color:#475569');
+        var shHtml = '<span style="background:' + shBg + ';padding:1px 6px;border-radius:4px;font-size:8pt;font-weight:700">' + escapeHtml(it.shText) + '</span>' + (it.shDate ? '<div style="font-size:7pt;color:#475569">' + escapeHtml(it.shDate) + '</div>' : '');
+
+        tbody += '<tr style="' + (i % 2 === 1 ? 'background:#f8fafc' : '') + '">' +
+          '<td style="text-align:center;color:#64748b">' + (i + 1) + '</td>' +
+          '<td style="font-weight:700;color:#1d4ed8;white-space:nowrap">' + escapeHtml(it.maHV) + '</td>' +
+          '<td style="font-weight:700">' + escapeHtml(it.hoTen) + '</td>' +
+          '<td style="text-align:center;white-space:nowrap">' + escapeHtml(it.ngaySinh) + '</td>' +
+          '<td style="text-align:center">' + escapeHtml(it.gioiTinh) + '</td>' +
+          '<td style="white-space:nowrap;text-align:center">' + escapeHtml(it.cccd) + '</td>' +
+          '<td style="font-weight:700;white-space:nowrap">' + escapeHtml(it.courseCode) + '</td>' +
+          '<td style="text-align:center;font-weight:700">' + escapeHtml(it.grade) + '</td>' +
+          '<td style="white-space:nowrap">' + escapeHtml(it.sdt) + '</td>' +
+          '<td>' + escapeHtml(it.dm) + '</td>' +
+          '<td style="text-align:center">' + tnHtml + '</td>' +
+          '<td style="text-align:center">' + shHtml + '</td>' +
+          '<td style="font-size:8pt">' + escapeHtml(it.note) + '</td>' +
+        '</tr>';
+      });
+
+      var html = '<!doctype html><html><head><meta charset="utf-8"/><title>' + escapeHtml(TITLE) + '</title>' +
+        '<style>*{box-sizing:border-box}body{font-family:"Times New Roman",serif;font-size:10pt;margin:0;color:#0f172a}' +
+        '.pg{padding:8mm 9mm}.school{font-size:10.5pt;font-weight:700;color:#1e293b;text-transform:uppercase}' +
+        '.title{font-size:14pt;font-weight:900;text-align:center;text-transform:uppercase;margin:5px 0 2px;color:#9a3412}' +
+        '.info{font-size:9pt;text-align:center;color:#475569;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #0f172a}' +
+        'table{width:100%;border-collapse:collapse;font-size:8.5pt}' +
+        'thead th{background:#0f172a;color:#fff;padding:5px 4px;text-align:center;border:1px solid #334155;white-space:nowrap}' +
+        'tbody td{padding:4px 4px;border:1px solid #e2e8f0;vertical-align:middle}' +
+        '.foot{margin-top:8px;font-size:8.5pt;display:flex;justify-content:space-between;color:#64748b}' +
+        '@page{size:A4 landscape;margin:6mm}header,footer{display:none!important}</style></head><body><div class="pg">' +
+        '<div class="school">' + SCHOOL + '</div>' +
+        '<div class="title">' + escapeHtml(TITLE) + '</div>' +
+        '<div class="info">' + infoParts.join('&emsp;|&emsp;') + '</div>' +
+        '<table><thead><tr>' +
+        '<th>STT</th><th>Mã HV</th><th>Họ và Tên</th><th>Ngày Sinh</th><th>GT</th><th>CCCD</th>' +
+        '<th>Khóa Học</th><th>Hạng</th><th>SĐT</th><th>Đầu Mối</th><th>Tốt Nghiệp</th><th>Sát Hạch</th><th>Ghi Chú</th>' +
+        '</tr></thead><tbody>' + tbody + '</tbody></table>' +
+        '<div class="foot"><span>Tổng cộng: <b>' + _psFilteredItems.length + '</b> học viên</span>' +
+        '<span>Ngày xuất: ' + new Date().toLocaleDateString('vi-VN') + '</span></div>' +
+        '</div></body></html>';
+
+      var w = window.open('', '_blank', 'width=1200,height=800');
+      if (!w) { Swal.fire('Lỗi', 'Trình duyệt chặn cửa sổ pop-up. Vui lòng cho phép pop-up và thử lại.', 'warning'); return; }
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(function () { w.print(); }, 500);
+    };
+
+    window.applyPendingFilterToMainTable = function () {
+      var psModal = document.getElementById("pendingStudentsModal");
+      if (psModal) { var m1 = bootstrap.Modal.getInstance(psModal); if (m1) m1.hide(); }
+      var stModal = document.getElementById("statisticsModal");
+      if (stModal) { var m2 = bootstrap.Modal.getInstance(stModal); if (m2) m2.hide(); }
+      window.updateNavActive(null);
+
+      // Reset trước
+      var courseEl = document.getElementById("courseFilter");
+      var courseSearchEl = document.getElementById("courseSearchInput");
+      if (courseEl) courseEl.value = _psState.course || "";
+      if (courseSearchEl) {
+        courseSearchEl.value = _psState.course ? ((_courseNamesMap && _courseNamesMap[_psState.course]) || _psState.course) : "-- Tất cả khóa --";
+      }
+
+      var searchEl = document.getElementById("searchInput");
+      if (searchEl) searchEl.value = _psState.search || "";
+
+      var gEl = document.getElementById("advGrade");
+      if (gEl) gEl.value = _psState.grade || "";
+      var genEl = document.getElementById("advGender");
+      if (genEl) genEl.value = "";
+      var addrEl = document.getElementById("advAddress");
+      if (addrEl) addrEl.value = "";
+      var dfEl = document.getElementById("advDobFrom");
+      if (dfEl) dfEl.value = "";
+      var dtEl = document.getElementById("advDobTo");
+      if (dtEl) dtEl.value = "";
+      var gdfEl = document.getElementById("advGradDateFrom");
+      if (gdfEl) gdfEl.value = "";
+      var gdtEl = document.getElementById("advGradDateTo");
+      if (gdtEl) gdtEl.value = "";
+      var dmEl = document.getElementById("advDauMoi");
+      if (dmEl) dmEl.value = (_psState.dauMoi && _psState.dauMoi !== '__EMPTY__') ? _psState.dauMoi : "";
+
+      var gradStatusEl = document.getElementById("advGradStatus");
+      var shStatusEl = document.getElementById("advShStatus");
+      var gradVal = "";
+      var shVal = "";
+
+      switch (_psState.mode) {
+        case "NOT_GRAD": gradVal = "0"; break;
+        case "NOT_PASSED_SH": shVal = "NOT_PASSED_SH"; break;
+        case "GRAD_NO_SH": gradVal = "1"; shVal = "NOT_PASSED_SH"; break;
+        case "GRAD_NEVER_SH": gradVal = "1"; shVal = "NEVER_SH"; break;
+        case "NEVER_SH": shVal = "NEVER_SH"; break;
+        case "FAILED_ABSENT": shVal = "FAILED_ABSENT"; break;
+        case "CHO_KQ": shVal = "CHO_KQ"; break;
+        case "NOT_GRAD_NO_SH": gradVal = "0"; shVal = "NOT_PASSED_SH"; break;
+        case "PENDING_ANY": shVal = "PENDING_ANY"; break;
+        case "PASSED_SH": shVal = "PASSED_SH"; break;
+        default: break;
+      }
+
+      if (gradStatusEl) gradStatusEl.value = gradVal;
+      if (shStatusEl) shStatusEl.value = shVal;
+
+      var panel = document.getElementById("advFilterPanel");
+      var btn = document.getElementById("btnToggleAdv");
+      if (panel && !panel.classList.contains("open")) {
+        panel.classList.add("open");
+        if (btn) btn.classList.add("active");
+      }
+
+      window.applyAdvFilter();
+    };
+
 
     /* ==========================================================================
        MODAL: CHI TIẾT HỌC VIÊN CỦA KHÓA HỌC (COURSE STUDENTS ROSTER)
     ========================================================================== */
 
-    window.showCourseStudentsModal = function(courseId) {
+    var _currentCsmFilteredRows = [];
+
+    window.showCourseStudentsModal = function(courseId, initGradFilter, initShFilter) {
       _currentCsmCourseId = courseId;
       var csmModalEl = document.getElementById("courseStudentsModal");
       if (!csmModalEl) return;
@@ -10267,15 +12057,49 @@
       var courseName = _courseNamesMap[courseId] || courseId;
       document.getElementById("csmModalTitle").innerHTML = '<i class="fas fa-users me-2"></i>DANH SÁCH HỌC VIÊN - KHÓA: <span class="text-warning">' + escapeHtml(courseId) + '</span> (' + escapeHtml(courseName) + ')';
       document.getElementById("csmSearchInput").value = '';
-      document.getElementById("csmFilterGrad").value = '';
+      document.getElementById("csmFilterGrad").value = initGradFilter != null ? String(initGradFilter) : '';
+      var shEl = document.getElementById("csmFilterSh");
+      if (shEl) shEl.value = initShFilter != null ? String(initShFilter) : '';
 
       var btnExcel = document.getElementById("csmBtnExportExcel");
-      if (btnExcel) btnExcel.onclick = function() { window.exportCourseStudents(courseId); };
+      if (btnExcel) btnExcel.onclick = function() { window.exportCsmFiltered('excel'); };
       var btnPdf = document.getElementById("csmBtnExportPdf");
-      if (btnPdf) btnPdf.onclick = function() { window.exportCourseStudentsPdf(courseId); };
+      if (btnPdf) btnPdf.onclick = function() { window.exportCsmFiltered('pdf'); };
 
       window.renderCsmTable();
       bootstrap.Modal.getOrCreateInstance(csmModalEl).show();
+    };
+
+    window.resetCsmFilters = function() {
+      var qEl = document.getElementById("csmSearchInput");
+      var gEl = document.getElementById("csmFilterGrad");
+      var sEl = document.getElementById("csmFilterSh");
+      if (qEl) qEl.value = '';
+      if (gEl) gEl.value = '';
+      if (sEl) sEl.value = '';
+      window.renderCsmTable();
+    };
+
+    window.exportCsmFiltered = function(type) {
+      var courseId = _currentCsmCourseId;
+      var rows = _currentCsmFilteredRows || [];
+      if (!rows.length) {
+        Swal.fire('Thông báo', 'Không có học viên nào phù hợp để xuất.', 'info');
+        return;
+      }
+      var gradFilter = document.getElementById("csmFilterGrad") ? document.getElementById("csmFilterGrad").value : "";
+      var shFilter = document.getElementById("csmFilterSh") ? document.getElementById("csmFilterSh").value : "";
+      var suffixParts = [];
+      if (gradFilter === "1") suffixParts.push("Đã tốt nghiệp");
+      else if (gradFilter === "0") suffixParts.push("Chưa tốt nghiệp");
+      if (shFilter && _PS_MODE_LABELS[shFilter]) suffixParts.push(_PS_MODE_LABELS[shFilter]);
+      var filterLabel = suffixParts.length ? suffixParts.join(" - ") : "";
+
+      if (type === 'excel') {
+        loadXlsx(function() { _exportStudentsXlsx(rows, courseId, filterLabel); });
+      } else {
+        _exportStudentsPdf(rows, courseId, filterLabel);
+      }
     };
 
     window.renderCsmTable = function() {
@@ -10284,48 +12108,69 @@
 
       var q = normalizeTextForSearch(document.getElementById("csmSearchInput").value || "");
       var gradFilter = document.getElementById("csmFilterGrad").value;
+      var shFilterEl = document.getElementById("csmFilterSh");
+      var shFilter = shFilterEl ? shFilterEl.value : "";
 
-      var students = _fullData.filter(function(r) {
-        if (!r || r[16] !== courseId) return false;
-        var ex = _extraData.sdtDm[r[1]] || {};
+      var lk = window.buildSatHachLookupCache();
+      var courseTotal = 0, courseChuaTN = 0, courseChuaSH = 0;
+
+      var students = [];
+      (_fullData || []).forEach(function(r) {
+        if (!r || r[16] !== courseId) return;
+        var info = window.getStudentProgressInfo(r, lk);
+        courseTotal++;
+        if (!info.isGraduated) courseChuaTN++;
+        if (!info.isDatSH) courseChuaSH++;
+
         if (gradFilter !== "") {
-          if (gradFilter === "1" && ex.tn !== "1") return false;
-          if (gradFilter === "0" && ex.tn === "1") return false;
+          if (gradFilter === "1" && !info.isGraduated) return;
+          if (gradFilter === "0" && info.isGraduated) return;
         }
+        if (shFilter && !window.matchesProgressFilterMode(info, shFilter)) return;
         if (q) {
-          var hay = normalizeTextForSearch((r[1] || "") + " " + (r[2] || "") + " " + (r[4] || "") + " " + (ex.sdt || "") + " " + (ex.dm || ""));
-          if (hay.indexOf(q) === -1) return false;
+          var hay = normalizeTextForSearch(info.maHV + " " + info.hoTen + " " + info.cccd + " " + info.sdt + " " + info.dm + " " + info.shText + " " + info.note);
+          if (hay.indexOf(q) === -1) return;
         }
-        return true;
+        students.push(info);
       });
 
+      _currentCsmFilteredRows = students.map(function(it) { return it.row; });
+
       var badge = document.getElementById("csmStudentCountBadge");
-      if (badge) badge.innerText = students.length + ' HV';
+      if (badge) badge.innerText = students.length + '/' + courseTotal + ' HV';
+
+      var sumEl = document.getElementById("csmQuickSummary");
+      if (sumEl) {
+        sumEl.innerHTML = 'Chưa TN: <b class="text-warning-emphasis">' + courseChuaTN + '</b> • Chưa SH: <b class="text-danger">' + courseChuaSH + '</b>';
+      }
 
       var tbody = document.getElementById("csmTableBody");
       if (!tbody) return;
 
       if (students.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-4 text-muted">Không có học viên phù hợp</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" class="text-center py-4 text-muted">Không có học viên phù hợp</td></tr>';
         return;
       }
 
       var html = '';
-      students.forEach(function(r, idx) {
-        var ex = _extraData.sdtDm[r[1]] || {};
-        var isGrad = ex.tn === "1";
-        var statusBadge = isGrad ? '<span class="badge bg-success rounded-pill px-2.5 py-1">Đã tốt nghiệp</span>' : '<span class="badge bg-warning text-dark rounded-pill px-2.5 py-1">Đang đào tạo</span>';
-        html += '<tr>' +
+      students.forEach(function(it, idx) {
+        var statusBadge = it.isGraduated
+          ? ('<div class="d-inline-flex flex-column align-items-center"><span class="badge bg-success rounded-pill px-2.5 py-1">Đã tốt nghiệp</span>' +
+             (it.gradDate ? '<span style="font-size:0.64rem;color:#15803d;font-weight:700;margin-top:2px;">' + escapeHtml(it.gradDate) + '</span>' : '') + '</div>')
+          : '<span class="badge bg-warning text-dark rounded-pill px-2.5 py-1">Chưa tốt nghiệp</span>';
+        var shBadge = window.renderSatHachBadgeHtml(it);
+        html += '<tr style="cursor:pointer;" onclick="window.showEditModal(\'' + escapeJs(it.maHV) + '\', \'' + escapeJs(it.hoTen) + '\')" title="Nhấp để xem / cập nhật thông tin học viên">' +
           '<td class="text-center text-muted small">' + (idx + 1) + '</td>' +
-          '<td class="fw-bold small text-primary">' + escapeHtml(r[1] || '') + '</td>' +
-          '<td class="fw-semibold">' + escapeHtml(r[2] || '') + '</td>' +
-          '<td class="text-center small">' + (r[3] || '---') + '</td>' +
-          '<td class="text-center small">' + formatGender(r[5]) + '</td>' +
-          '<td class="text-center small font-monospace">' + (r[4] || '---') + '</td>' +
+          '<td class="fw-bold small text-primary">' + escapeHtml(it.maHV) + '</td>' +
+          '<td class="fw-semibold">' + escapeHtml(it.hoTen) + '</td>' +
+          '<td class="text-center small">' + escapeHtml(it.ngaySinh || '---') + '</td>' +
+          '<td class="text-center small">' + escapeHtml(it.gioiTinh || '---') + '</td>' +
+          '<td class="text-center small font-monospace">' + escapeHtml(it.cccd || '---') + '</td>' +
           '<td class="text-center">' + statusBadge + '</td>' +
-          '<td>' + escapeHtml(ex.sdt || '---') + '</td>' +
-          '<td>' + escapeHtml(ex.dm || '---') + '</td>' +
-          '<td class="small text-muted" title="' + escapeHtml(r[31] || r[12] || '') + '">' + escapeHtml(r[31] || r[12] || '---') + '</td>' +
+          '<td class="text-center">' + shBadge + '</td>' +
+          '<td>' + formatPhone(it.sdt) + '</td>' +
+          '<td>' + escapeHtml(it.dm || '---') + '</td>' +
+          '<td class="small text-muted" title="' + escapeHtml(it.noiCuTru) + '">' + escapeHtml(it.noiCuTru || '---') + '</td>' +
           '</tr>';
       });
       tbody.innerHTML = html;
@@ -10803,13 +12648,30 @@
     // Trạng thái context của modal thống kê (training / financial)
     var _statsModalMode = 'training';
 
+    function getActiveMainFilterLabel() {
+      var parts = [];
+      if (_advFilters.grade) parts.push('Hạng ' + _advFilters.grade);
+      if (_advFilters.gender) parts.push('GT: ' + _advFilters.gender);
+      if (_advFilters.gradStatus === '1') parts.push('Đã tốt nghiệp');
+      else if (_advFilters.gradStatus === '0') parts.push('Chưa tốt nghiệp');
+      if (_advFilters.shStatus && _PS_MODE_LABELS && _PS_MODE_LABELS[_advFilters.shStatus]) {
+        parts.push(_PS_MODE_LABELS[_advFilters.shStatus]);
+      }
+      if (_advFilters.dauMoi) parts.push('Đầu mối: ' + _advFilters.dauMoi);
+      if (_advFilters.address) parts.push('Nơi cư trú: ' + _advFilters.address);
+      var qVal = (document.getElementById('searchInput') ? document.getElementById('searchInput').value.trim() : '');
+      if (qVal) parts.push('Tìm: "' + qVal + '"');
+      return parts.join(' • ');
+    }
+
     /* ------- XUẤT EXCEL: DANH SÁCH HỌC VIÊN ------- */
     window.exportCurrentToExcel = function() {
       loadXlsx(function() {
-        var courseId = getCurrentCourseId();
-        var rows = getCurrentCourseRows();
+        var courseId = document.getElementById('courseFilter').value || (!window._lastIsFiltering ? getCurrentCourseId() : '');
+        var rows = (window._lastIsFiltering && Array.isArray(window._lastFilteredRows)) ? window._lastFilteredRows : getCurrentCourseRows();
+        var filterLabel = window._lastIsFiltering ? getActiveMainFilterLabel() : '';
         if (!rows.length) { Swal.fire('Thông báo', 'Không có dữ liệu để xuất.', 'info'); return; }
-        _exportStudentsXlsx(rows, courseId);
+        _exportStudentsXlsx(rows, courseId, filterLabel);
       });
     };
     // Helper: Xuất DS học viên của 1 khóa cụ thể (từ bảng thống kê)
@@ -10825,23 +12687,24 @@
       _exportStudentsPdf(rows, courseId);
     };
 
-    function _exportStudentsXlsx(rows, courseId) {
+    function _exportStudentsXlsx(rows, courseId, filterLabel) {
       var SCHOOL = 'TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN';
       var courseName = _courseNamesMap[courseId] || courseId || '';
-      var titleText = 'DANH SÁCH HỌC VIÊN - ' + (courseName ? 'KHÓA: ' + courseName.toUpperCase() + (courseId && courseName !== courseId ? ' (' + courseId + ')' : '') : 'TẤT CẢ CÁC KHÓA');
-      var subTitle = 'Ngày xuất: ' + new Date().toLocaleDateString('vi-VN') + ' | Sĩ số: ' + rows.length + ' học viên';
+      var titleText = 'DANH SÁCH HỌC VIÊN - ' + (courseName ? 'KHÓA: ' + courseName.toUpperCase() + (courseId && courseName !== courseId ? ' (' + courseId + ')' : '') : 'TẤT CẢ CÁC KHÓA') + (filterLabel ? ' [' + filterLabel.toUpperCase() + ']' : '');
+      var subTitle = 'Ngày xuất: ' + new Date().toLocaleDateString('vi-VN') + ' | Sĩ số: ' + rows.length + ' học viên' + (filterLabel ? (' | Bộ lọc: ' + filterLabel) : '');
+      var lk = window.buildSatHachLookupCache();
       
       var COLS   = ['STT','Số Hồ Sơ','Mã HV','Họ Tên','Ngày Sinh','Giới Tính','CCCD','Ngày Cấp CCCD',
-                    'Nơi Cư Trú','SĐT','Đầu Mối','Ghi Chú','Tình Trạng TN',
+                    'Nơi Cư Trú','SĐT','Đầu Mối','Ghi Chú','Tình Trạng TN','Ngày TN','Tình Trạng SH','Ngày SH',
                     'GPLX Đã Có','Hạng GPLX','Đơn Vị Cấp','Nơi Cấp GPLX','Ngày Cấp GPLX',
                     'Sở GTVT','CSĐT','Mã Khóa','Hạng ĐT','Số BCI','Ngày BCI',
                     'Số QĐ KG','Sĩ Số','Khai Giảng','Bế Giảng','Ngày QĐ KG'];
       var data = [[SCHOOL], [titleText], [subTitle], COLS];
       rows.forEach(function(r, i) {
-        var ex = _extraData.sdtDm[r[1]] || {};
+        var st = window.getStudentProgressInfo(r, lk);
         data.push([i+1, r[32]||'', r[1], r[2], r[3], formatGender(r[5]), r[4], r[6],
-          r[31]||r[12]||'', ex.sdt||'', ex.dm||'', ex.note||'',
-          ex.tn==='1'?'Đã TN':'Chưa TN',
+          r[31]||r[12]||'', st.sdt, st.dm, st.note,
+          st.isGraduated?'Đã TN':'Chưa TN', st.gradDate||'', st.shText, st.shDate||'',
           r[7], r[8], r[9], _lookupDvCap(r[10] || r[9]), r[11],
           r[14], r[15], r[16], r[17], r[18], r[19],
           r[20], r[21], r[22], r[23], r[24]]);
@@ -10860,45 +12723,50 @@
         { hpt: 24 }
       ];
       ws['!cols'] = [{wch:5},{wch:12},{wch:18},{wch:25},{wch:13},{wch:8},{wch:14},{wch:14},
-                     {wch:32},{wch:13},{wch:18},{wch:22},{wch:14},
+                     {wch:32},{wch:13},{wch:18},{wch:22},{wch:13},{wch:12},{wch:20},{wch:12},
                      {wch:14},{wch:9},{wch:20},{wch:22},{wch:14},
                      {wch:18},{wch:28},{wch:18},{wch:8},{wch:14},{wch:14},
                      {wch:14},{wch:7},{wch:13},{wch:13},{wch:14}];
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'DanhSachHocVien');
-      var fname = 'DS_HocVien_' + getCourseSafeFileName(courseId) + '_' + new Date().toISOString().slice(0,10) + '.xlsx';
+      var fname = 'DS_HocVien_' + getCourseSafeFileName(courseId) + (filterLabel ? '_Loc' : '') + '_' + new Date().toISOString().slice(0,10) + '.xlsx';
       XLSX.writeFile(wb, fname);
       Swal.fire({ icon:'success', title:'Xuất Excel thành công!', text: fname, timer:2500, showConfirmButton:false });
     }
 
     /* ------- XUẤT PDF: DANH SÁCH HỌC VIÊN ------- */
     window.exportCurrentToPdf = function() {
-      var courseId = getCurrentCourseId();
-      var rows = getCurrentCourseRows();
+      var courseId = document.getElementById('courseFilter').value || (!window._lastIsFiltering ? getCurrentCourseId() : '');
+      var rows = (window._lastIsFiltering && Array.isArray(window._lastFilteredRows)) ? window._lastFilteredRows : getCurrentCourseRows();
+      var filterLabel = window._lastIsFiltering ? getActiveMainFilterLabel() : '';
       if (!rows.length) { Swal.fire('Thông báo', 'Không có dữ liệu để xuất.', 'info'); return; }
-      _exportStudentsPdf(rows, courseId);
+      _exportStudentsPdf(rows, courseId, filterLabel);
     };
 
-    function _exportStudentsPdf(rows, courseId) {
+    function _exportStudentsPdf(rows, courseId, filterLabel) {
       var SCHOOL = 'TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN';
       var courseName = _courseNamesMap[courseId] || courseId || '';
-      var TITLE  = 'DANH SÁCH HỌC VIÊN - ' + (courseName ? 'KHÓA: ' + courseName.toUpperCase() + (courseId && courseName !== courseId ? ' (' + courseId + ')' : '') : 'TẤT CẢ CÁC KHÓA');
+      var TITLE  = 'DANH SÁCH HỌC VIÊN - ' + (courseName ? 'KHÓA: ' + courseName.toUpperCase() + (courseId && courseName !== courseId ? ' (' + courseId + ')' : '') : 'TẤT CẢ CÁC KHÓA') + (filterLabel ? ' (' + filterLabel.toUpperCase() + ')' : '');
       var fr = rows[0] || [];
-      var courseInfo = fr[16] ? [
+      var courseInfo = (courseId && fr[16]) ? [
         'Khóa: <b>' + escapeHtml(courseName || fr[16]) + '</b>' + (courseId && courseName !== courseId ? ' (' + escapeHtml(courseId) + ')' : ''),
         'Hạng: <b>' + (fr[17]||'') + '</b>',
         'Sở GTVT: <b>' + (fr[14]||'') + '</b>',
         'Khai giảng: <b>' + (fr[22]||'') + '</b>',
         'Bế giảng: <b>' + (fr[23]||'') + '</b>',
         'Sĩ số: <b>' + rows.length + ' HV</b>'
-      ].join('&emsp;|&emsp;') : 'Tổng: <b>' + rows.length + '</b> học viên';
+      ].concat(filterLabel ? ['Bộ lọc: <b>' + escapeHtml(filterLabel) + '</b>'] : []).join('&emsp;|&emsp;')
+      : ('Tổng: <b>' + rows.length + '</b> học viên' + (filterLabel ? '&emsp;|&emsp;Bộ lọc: <b>' + escapeHtml(filterLabel) + '</b>' : ''));
 
+      var lk = window.buildSatHachLookupCache();
       var tbody = '';
       rows.forEach(function(r, i) {
-        var ex = _extraData.sdtDm[r[1]] || {};
-        var tn = ex.tn==='1'
+        var st = window.getStudentProgressInfo(r, lk);
+        var tn = st.isGraduated
           ? '<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-size:8pt;font-weight:700">Đã TN</span>'
-          : '<span style="background:#fee2e2;color:#991b1b;padding:1px 6px;border-radius:4px;font-size:8pt">Chưa TN</span>';
+          : '<span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:4px;font-size:8pt;font-weight:700">Chưa TN</span>';
+        var shBg = st.isDatSH ? '#dcfce7;color:#166534' : (st.shStatus === 'TRUOT' || st.shStatus === 'VANG' ? '#fee2e2;color:#991b1b' : '#f1f5f9;color:#475569');
+        var sh = '<span style="background:' + shBg + ';padding:1px 6px;border-radius:4px;font-size:8pt;font-weight:700">' + escapeHtml(st.shText) + '</span>' + (st.shDate ? '<div style="font-size:7pt;color:#475569">' + escapeHtml(st.shDate) + '</div>' : '');
         tbody += '<tr style="' + (i%2===1?'background:#f8fafc':'')+'">'
           + '<td style="text-align:center;color:#64748b">'+(i+1)+'</td>'
           + '<td style="text-align:center;font-weight:700;color:#475569;white-space:nowrap">'+(r[32]||'')+'</td>'
@@ -10907,12 +12775,13 @@
           + '<td style="text-align:center">'+(formatGender(r[5])||'')+'</td>'
           + '<td style="white-space:nowrap">'+(r[3]||'')+'</td>'
           + '<td style="white-space:nowrap">'+(r[4]||'')+'</td>'
-          + '<td style="white-space:nowrap">'+(r[6]||'')+'</td>'
+          + '<td style="white-space:nowrap">'+(r[16]||'')+'</td>'
           + '<td style="font-size:8pt">'+(r[31]||r[12]||'')+'</td>'
-          + '<td style="white-space:nowrap">'+(ex.sdt||'')+'</td>'
-          + '<td>'+(ex.dm||'')+'</td>'
-          + '<td>'+(ex.note||'')+'</td>'
+          + '<td style="white-space:nowrap">'+(st.sdt||'')+'</td>'
+          + '<td>'+(st.dm||'')+'</td>'
+          + '<td>'+(st.note||'')+'</td>'
           + '<td style="text-align:center">'+tn+'</td>'
+          + '<td style="text-align:center">'+sh+'</td>'
           + '</tr>';
       });
 
@@ -10922,7 +12791,7 @@
         + '.school{font-size:11pt;font-weight:700;color:#1e293b;text-transform:uppercase}'
         + '.title{font-size:15pt;font-weight:900;text-align:center;text-transform:uppercase;margin:6px 0 2px;letter-spacing:.5px;color:#0f172a}'
         + '.info{font-size:9.5pt;text-align:center;color:#475569;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #0f172a}'
-        + 'table{width:100%;border-collapse:collapse;font-size:9pt}'
+        + 'table{width:100%;border-collapse:collapse;font-size:8.5pt}'
         + 'thead th{background:#0f172a;color:#fff;padding:6px 4px;text-align:center;border:1px solid #334155;white-space:nowrap}'
         + 'tbody td{padding:4px 4px;border:1px solid #e2e8f0}'
         + '.foot{margin-top:8px;font-size:8.5pt;display:flex;justify-content:space-between;color:#64748b}'
@@ -10934,8 +12803,8 @@
         + '<div class="info">'+courseInfo+'</div>'
         + '<table><thead><tr>'
         + '<th>STT</th><th>Số Hồ Sơ</th><th>Mã HV</th><th>Họ Tên</th><th>GT</th>'
-        + '<th>Ngày Sinh</th><th>CCCD</th><th>Ngày Cấp</th>'
-        + '<th>Nơi Cư Trú</th><th>SĐT</th><th>Đầu Mối</th><th>Ghi Chú</th><th>Tình Trạng</th>'
+        + '<th>Ngày Sinh</th><th>CCCD</th><th>Mã Khóa</th>'
+        + '<th>Nơi Cư Trú</th><th>SĐT</th><th>Đầu Mối</th><th>Ghi Chú</th><th>Tốt Nghiệp</th><th>Sát Hạch</th>'
         + '</tr></thead><tbody>'+tbody+'</tbody></table>'
         + '<div class="foot"><span>Tổng: <b>'+rows.length+'</b> học viên</span>'
         + '<span>Ngày xuất: '+new Date().toLocaleDateString('vi-VN')+'</span></div>'
@@ -11020,7 +12889,7 @@
         else if (f.monthTo) filterDesc.push('Đến hết tháng ' + _formatYmToVn(f.monthTo));
         else if (f.month) filterDesc.push('Tháng: ' + f.month);
         if (f.status) {
-          var sName = f.status === 'GRAD' ? 'Đã TN 100%' : f.status === 'TRAINING' ? 'Đang đào tạo' : f.status === 'PARTIAL' ? 'TN 1 phần' : 'Chưa TN';
+          var sName = f.status === 'GRAD' ? 'Đã TN 100%' : f.status === 'TRAINING' ? 'Đang đào tạo' : f.status === 'PARTIAL' ? 'TN 1 phần' : f.status === 'SH' ? 'Đã có HV đạt SH' : f.status === 'NO_SH' ? 'Chưa có HV đạt SH (0%)' : f.status === 'SH_INCOMPLETE' ? 'Còn HV chưa đạt SH' : f.status === 'GRAD_NO_SH' ? 'Đã TN - Còn HV chưa SH' : 'Chưa TN';
           filterDesc.push('Trạng thái: ' + sName);
         }
         if (f.course) filterDesc.push('Khóa: ' + f.course);
@@ -11377,7 +13246,7 @@
       else if (f.monthTo) filterDesc.push('Đến hết tháng ' + _formatYmToVn(f.monthTo));
       else if (f.month) filterDesc.push('Tháng: ' + f.month);
       if (f.status) {
-        var sName = f.status === 'GRAD' ? 'Đã TN 100%' : f.status === 'TRAINING' ? 'Đang đào tạo' : f.status === 'PARTIAL' ? 'TN 1 phần' : 'Chưa TN';
+        var sName = f.status === 'GRAD' ? 'Đã TN 100%' : f.status === 'TRAINING' ? 'Đang đào tạo' : f.status === 'PARTIAL' ? 'TN 1 phần' : f.status === 'SH' ? 'Đã có HV đạt SH' : f.status === 'NO_SH' ? 'Chưa có HV đạt SH (0%)' : f.status === 'SH_INCOMPLETE' ? 'Còn HV chưa đạt SH' : f.status === 'GRAD_NO_SH' ? 'Đã TN - Còn HV chưa SH' : 'Chưa TN';
         filterDesc.push('Trạng thái: ' + sName);
       }
       if (f.course) filterDesc.push('Khóa: ' + f.course);
@@ -12061,32 +13930,27 @@
               _shData = res.data || [];
               window.autoHealShCourses_(_shData);
 
-              // Tự động đồng bộ ngay kết quả sang _extraData.examPassed & _extraData.satHachDetails
-              if (!_extraData) _extraData = {};
-              if (!_extraData.examPassed) _extraData.examPassed = {};
-              if (!_extraData.satHachDetails) _extraData.satHachDetails = {};
-              _shData.forEach(function(row) {
-                var kq = String(row[13] || "").trim().toLowerCase();
-                var c = String(row[3] || "").trim();
-                var norm = (/^\d+$/.test(c) && c.length < 12) ? ("000000000000" + c).slice(-12) : c;
-                var sName = window.normalizeTextForSearch ? window.normalizeTextForSearch(String(row[1] || "")) : "";
-                var sDob = String(row[2] || "").trim();
-                if (kq === "đạt" || kq.indexOf("đạt") === 0) {
-                  if (c) _extraData.examPassed[c] = true;
-                  if (norm) _extraData.examPassed[norm] = true;
-                  if (sName && sDob) _extraData.examPassed[sName + "|" + sDob] = true;
-                }
-                if (c || norm) {
-                  var det = { ketQua: row[13] || "", monThi: row[8] || "", ngaySH: row[11] || "", ghiChu: row[14] || "" };
-                  if (c) _extraData.satHachDetails[c] = det;
-                  if (norm) _extraData.satHachDetails[norm] = det;
-                  if (sName && sDob) _extraData.satHachDetails[sName + "|" + sDob] = det;
-                }
-              });
+              // Tự động đồng bộ ngay kết quả sang _extraData theo NGÀY SÁT HẠCH MỚI NHẤT
+              if (typeof window.syncExtraSatHachFromShData === "function") {
+                window.syncExtraSatHachFromShData();
+              }
 
               if (window.populateShFilters) window.populateShFilters(true);
               window.renderExaminationTable();
               window.updateUiOnFilter();
+              var psModalRef = document.getElementById("pendingStudentsModal");
+              if (psModalRef && psModalRef.classList.contains("show") && window.renderPendingStudentsView) {
+                window.renderPendingStudentsView();
+              }
+              var csmModalRef = document.getElementById("courseStudentsModal");
+              if (csmModalRef && csmModalRef.classList.contains("show") && window.renderCsmTable) {
+                window.renderCsmTable();
+              }
+              var stModalRef = document.getElementById("statisticsModal");
+              if (stModalRef && stModalRef.classList.contains("show") && typeof _buildTrainingDataset === "function" && window.renderTrainingStatsTableAndKPIs) {
+                _buildTrainingDataset();
+                window.renderTrainingStatsTableAndKPIs();
+              }
             } else {
               document.getElementById("shTableBody").innerHTML = '<tr><td colspan="14" class="text-center py-5 text-danger">Lỗi: ' + (res.message || "Không thể tải dữ liệu") + '</td></tr>';
             }
@@ -13734,14 +15598,16 @@
           var isVang = String(r[14] || "").toLowerCase().indexOf("vắng") !== -1 || statusVal === "VẮNG";
           var statusHtml = "";
           
+          var rowExamDateEsc = escapeJs(String(r[11] || "").trim());
+          var rowCccdEsc = escapeJs(String(r[3] || "").trim());
           if (statusVal === "ĐẠT") {
-            statusHtml = '<span class="badge bg-success-soft text-success border-success px-3 py-2 rounded-pill shadow-sm" style="cursor:pointer; min-width: 80px" onclick="window.handleShResultClick(\'' + r[3] + '\', true)"><i class="fas fa-check-circle me-1"></i>ĐẠT</span>';
+            statusHtml = '<span class="badge bg-success-soft text-success border-success px-3 py-2 rounded-pill shadow-sm" style="cursor:pointer; min-width: 80px" onclick="window.handleShResultClick(\'' + rowCccdEsc + '\', true, \'' + rowExamDateEsc + '\')"><i class="fas fa-check-circle me-1"></i>ĐẠT</span>';
           } else if (isVang) {
-            statusHtml = '<span class="badge bg-secondary-soft text-secondary border-secondary px-3 py-2 rounded-pill shadow-sm" style="cursor:pointer; min-width: 80px" onclick="window.handleShResultClick(\'' + r[3] + '\', false)"><i class="fas fa-user-slash me-1"></i>VẮNG</span>';
+            statusHtml = '<span class="badge bg-secondary-soft text-secondary border-secondary px-3 py-2 rounded-pill shadow-sm" style="cursor:pointer; min-width: 80px" onclick="window.handleShResultClick(\'' + rowCccdEsc + '\', false, \'' + rowExamDateEsc + '\')"><i class="fas fa-user-slash me-1"></i>VẮNG</span>';
           } else if (statusVal === "TRƯỢT") {
-            statusHtml = '<span class="badge bg-danger-soft text-danger border-danger px-3 py-2 rounded-pill shadow-sm" style="cursor:pointer; min-width: 80px" onclick="window.handleShResultClick(\'' + r[3] + '\', false)"><i class="fas fa-times-circle me-1"></i>TRƯỢT</span>';
+            statusHtml = '<span class="badge bg-danger-soft text-danger border-danger px-3 py-2 rounded-pill shadow-sm" style="cursor:pointer; min-width: 80px" onclick="window.handleShResultClick(\'' + rowCccdEsc + '\', false, \'' + rowExamDateEsc + '\')"><i class="fas fa-times-circle me-1"></i>TRƯỢT</span>';
           } else {
-            statusHtml = '<span class="badge bg-light text-muted border px-3 py-2 rounded-pill shadow-sm" style="cursor:pointer; min-width: 80px" onclick="window.handleShResultClick(\'' + r[3] + '\', false)"><i class="far fa-circle me-1"></i>CHƯA</span>';
+            statusHtml = '<span class="badge bg-light text-muted border px-3 py-2 rounded-pill shadow-sm" style="cursor:pointer; min-width: 80px" onclick="window.handleShResultClick(\'' + rowCccdEsc + '\', false, \'' + rowExamDateEsc + '\')"><i class="far fa-circle me-1"></i>CHƯA</span>';
           }
 
           var ghiChu = r[14] || "";
@@ -13778,49 +15644,74 @@
       }
     };
     
-    window.handleShResultClick = function(cccd, currentStatus) {
+    window.handleShResultClick = function(cccd, currentStatus, examDate) {
       window.promptLogin("GENERAL", function() {
-        window.toggleShResult(cccd, currentStatus);
+        window.toggleShResult(cccd, currentStatus, examDate);
       });
     };
 
-    window.toggleShResult = function(cccd, currentStatus) {
+    window.toggleShResult = function(cccd, currentStatus, examDate) {
       var newStatus = !currentStatus;
-      // Tìm dòng trong local data để update UI trước
+      var targetCccd = String(cccd || "").trim();
+      var targetNorm = (/^\d+$/.test(targetCccd) && targetCccd.length < 12) ? ("000000000000" + targetCccd).slice(-12) : targetCccd;
+      var targetDate = String(examDate || "").trim();
+
+      // Tìm đúng dòng theo CCCD + Ngày sát hạch (nếu không truyền ngày thì chọn dòng có ngày sát hạch mới nhất)
+      var matchedIdx = -1;
+      var bestTs = -1;
       for (var i = 0; i < _shData.length; i++) {
-        if (String(_shData[i][3]).trim() === String(cccd).trim()) {
-           _shData[i][13] = newStatus ? "Đạt" : "";
-           break;
+        var rCccd = String(_shData[i][3] || "").trim();
+        var rNorm = (/^\d+$/.test(rCccd) && rCccd.length < 12) ? ("000000000000" + rCccd).slice(-12) : rCccd;
+        if (rCccd !== targetCccd && rNorm !== targetNorm) continue;
+        var rDate = String(_shData[i][11] || "").trim();
+        if (targetDate) {
+          if (rDate === targetDate) {
+            matchedIdx = i;
+            break;
+          }
+        } else {
+          var ts = window.parseSatHachDateMs ? window.parseSatHachDateMs(rDate) : 0;
+          if (matchedIdx === -1 || ts >= bestTs) {
+            bestTs = ts;
+            matchedIdx = i;
+          }
         }
       }
-      if (!_extraData) _extraData = {};
-      if (!_extraData.examPassed) _extraData.examPassed = {};
-      var normC = (/^\d+$/.test(cccd) && cccd.length < 12) ? ("000000000000" + cccd).slice(-12) : cccd;
-      if (newStatus) {
-        _extraData.examPassed[cccd] = true;
-        _extraData.examPassed[normC] = true;
-      } else {
-        delete _extraData.examPassed[cccd];
-        delete _extraData.examPassed[normC];
+      if (matchedIdx > -1) {
+        _shData[matchedIdx][13] = newStatus ? "Đạt" : "";
+        if (!targetDate) targetDate = String(_shData[matchedIdx][11] || "").trim();
       }
+
+      // Đồng bộ lại _extraData theo NGÀY SÁT HẠCH MỚI NHẤT của từng học viên
+      if (typeof window.syncExtraSatHachFromShData === "function") {
+        window.syncExtraSatHachFromShData();
+      }
+
       window.renderExaminationTable();
       window.updateUiOnFilter();
+      var psMod = document.getElementById("pendingStudentsModal");
+      if (psMod && psMod.classList.contains("show") && window.renderPendingStudentsView) {
+        window.renderPendingStudentsView();
+      }
+      var csmMod = document.getElementById("courseStudentsModal");
+      if (csmMod && csmMod.classList.contains("show") && window.renderCsmTable) {
+        window.renderCsmTable();
+      }
       
       google.script.run
         .withSuccessHandler(function(res) {
            if (!res || !res.success) {
              Swal.fire("Lỗi", (res && res.message) || "Không thể lưu kết quả", "error");
-           } else if (res.formattedNote !== undefined) {
-             for (var j = 0; j < _shData.length; j++) {
-               if (String(_shData[j][3]).trim() === String(cccd).trim()) {
-                 _shData[j][14] = res.formattedNote;
-                 break;
-               }
+           } else if (res.formattedNote !== undefined && matchedIdx > -1 && _shData[matchedIdx]) {
+             _shData[matchedIdx][14] = res.formattedNote;
+             if (typeof window.syncExtraSatHachFromShData === "function") {
+               window.syncExtraSatHachFromShData();
              }
              window.renderExaminationTable();
+             window.updateUiOnFilter();
            }
         })
-        .updateShResultInSheet(cccd, newStatus, _loggedUser);
+        .updateShResultInSheet(cccd, newStatus, _loggedUser, targetDate);
     };
     
     window.editShNote = function(cccd, date, oldNote) {
@@ -13843,7 +15734,9 @@
                  break;
               }
             }
+            if (typeof window.syncExtraSatHachFromShData === "function") window.syncExtraSatHachFromShData();
             window.renderExaminationTable();
+            window.updateUiOnFilter();
             
             google.script.run
               .withSuccessHandler(function(res) {
@@ -13856,7 +15749,9 @@
                        break;
                      }
                    }
+                   if (typeof window.syncExtraSatHachFromShData === "function") window.syncExtraSatHachFromShData();
                    window.renderExaminationTable();
+                   window.updateUiOnFilter();
                  }
               })
               .updateShNoteInSheet(cccd, date, newNote, _loggedUser);
@@ -14874,30 +16769,79 @@
             bootstrap.Modal.getInstance(document.getElementById("shResultsImportModal")).hide();
             Swal.fire("Thành công", "Đã cập nhật kết quả thi của " + res.count + " học viên.", "success");
             
-            // Cập nhật ngay vào _extraData cục bộ để giao diện học viên phản hồi tức thì
+            // Cập nhật ngay vào _shData & _extraData cục bộ theo quy tắc NGÀY SÁT HẠCH MỚI NHẤT
             if (!_extraData) _extraData = {};
             if (!_extraData.examPassed) _extraData.examPassed = {};
             if (!_extraData.satHachDetails) _extraData.satHachDetails = {};
+            var examDateTs = window.parseSatHachDateMs ? window.parseSatHachDateMs(examDateStr) : 0;
+            var nowImportTs = Date.now();
+            var shRowIndexMap = {};
+            if (window._shData && window._shData.length > 0) {
+              window._shData.forEach(function(rSh, rIdx) {
+                var rc = String((rSh && rSh[3]) || "").trim();
+                var rn = (/^\d+$/.test(rc) && rc.length < 12) ? ("000000000000" + rc).slice(-12) : rc;
+                var rd = String((rSh && rSh[11]) || "").trim();
+                if (rn && rd) shRowIndexMap[rn + "|" + rd] = rIdx;
+              });
+            }
             
             _resultsExcelStudents.forEach(function(st) {
               var c = String(st.cccd || "").trim();
               var norm = (/^\d+$/.test(c) && c.length < 12) ? ("000000000000" + c).slice(-12) : c;
               var nameNorm = window.normalizeTextForSearch ? window.normalizeTextForSearch(String(st.hoTen || "")) : "";
               var dob = String(st.ngaySinh || "").trim();
+              var nameDob = (nameNorm && dob) ? (nameNorm + "|" + dob) : "";
               var kq = String(st.ketQua || "").trim();
+              var det = {
+                ketQua: kq,
+                monThi: st.monThi || "",
+                ngaySH: examDateStr,
+                ghiChu: st.ghiChu || "",
+                _examTs: examDateTs,
+                _importTs: nowImportTs
+              };
               var isDat = kq.toLowerCase() === "đạt" || kq.toLowerCase().indexOf("đạt") === 0;
-              if (isDat) {
-                if (c) _extraData.examPassed[c] = true;
-                if (norm) _extraData.examPassed[norm] = true;
-                if (nameNorm && dob) _extraData.examPassed[nameNorm + "|" + dob] = true;
+
+              // Đồng bộ ngay vào window._shData cục bộ nếu đã tải
+              if (window._shData && window._shData.length > 0 && norm) {
+                var shKey = norm + "|" + examDateStr;
+                if (shRowIndexMap[shKey] !== undefined) {
+                  var exRow = window._shData[shRowIndexMap[shKey]];
+                  exRow[13] = kq;
+                  exRow[14] = st.ghiChu || exRow[14] || "";
+                  if (st.monThi) exRow[8] = st.monThi;
+                } else {
+                  window._shData.unshift([
+                    "", st.hoTen || "", dob, norm, st.noiCuTru || "", st.gksk || "",
+                    st.bangLai || "", st.soXacNhan || "", st.monThi || "", st.maKhoa || "",
+                    st.loaiGplx || "", examDateStr, "", kq, st.ghiChu || ""
+                  ]);
+                }
               }
-              if (c || norm) {
-                var det = { ketQua: kq, monThi: st.monThi || "", ngaySH: examDateStr, ghiChu: st.ghiChu || "" };
-                if (c) _extraData.satHachDetails[c] = det;
-                if (norm) _extraData.satHachDetails[norm] = det;
-                if (nameNorm && dob) _extraData.satHachDetails[nameNorm + "|" + dob] = det;
-              }
+
+              var keysToSync = [];
+              if (c) keysToSync.push(c);
+              if (norm && norm !== c) keysToSync.push(norm);
+              if (nameDob) keysToSync.push(nameDob);
+
+              keysToSync.forEach(function(k) {
+                var prev = _extraData.satHachDetails[k];
+                if (!window.shouldReplaceSatHachRecord || window.shouldReplaceSatHachRecord(prev, det)) {
+                  _extraData.satHachDetails[k] = {
+                    ketQua: det.ketQua,
+                    monThi: det.monThi,
+                    ngaySH: det.ngaySH,
+                    ghiChu: det.ghiChu
+                  };
+                  if (isDat) _extraData.examPassed[k] = true;
+                  else delete _extraData.examPassed[k];
+                }
+              });
             });
+
+            if (window._shData && window._shData.length > 0 && typeof window.syncExtraSatHachFromShData === "function") {
+              window.syncExtraSatHachFromShData();
+            }
 
             // Tải lại extra info từ server ngầm
             if (google.script && google.script.run && google.script.run.getExtraInfo) {
@@ -14905,6 +16849,15 @@
                 if (ex) {
                   _extraData = ex;
                   window.updateUiOnFilter();
+                  var psMod = document.getElementById("pendingStudentsModal");
+                  if (psMod && psMod.classList.contains("show") && window.renderPendingStudentsView) window.renderPendingStudentsView();
+                  var csmMod = document.getElementById("courseStudentsModal");
+                  if (csmMod && csmMod.classList.contains("show") && window.renderCsmTable) window.renderCsmTable();
+                  var stMod = document.getElementById("statisticsModal");
+                  if (stMod && stMod.classList.contains("show") && typeof _buildTrainingDataset === "function" && window.renderTrainingStatsTableAndKPIs) {
+                    _buildTrainingDataset();
+                    window.renderTrainingStatsTableAndKPIs();
+                  }
                 }
               }).getExtraInfo();
             }

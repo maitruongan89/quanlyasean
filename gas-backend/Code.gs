@@ -2194,10 +2194,32 @@ function getExtraInfoInternal_(ss) {
   }
   
   // 4. SAT_HACH: Build examPassed map, satHachDetails & satHachSummaryByDate từ DATA_BC2
-  // Đánh dấu "đạt" khi KET_QUA (cột 13) là "Đạt" / "ĐẠT" (không phân biệt hoa/thường)
+  // Luôn ưu tiên lấy kết quả của NGÀY SÁT HẠCH MỚI NHẤT cho mỗi học viên
   var examPassed = {}; // { [cccd]: true, [cccd12]: true, [name|dob]: true }
-  var satHachDetails = {}; // { [cccd]: { ketQua, monThi, ngaySH, ghiChu } }
+  var satHachDetails = {}; // { [cccd]: { ketQua, monThi, ngaySH, ghiChu, _examTs, _importTs } }
   var satHachSummaryByDate = {}; // { [date]: { date, candidates, passed, failed, absent, courses: [] } }
+
+  function hasSatHachResult_(ketQuaStr, ghiChuStr) {
+    var kqClean = safeTrim_(String(ketQuaStr || ""));
+    if (kqClean) return true;
+    var gcLow = safeTrim_(String(ghiChuStr || "")).toLowerCase();
+    return /đạt|trượt|rớt|vắng|hỏng|không đạt/.test(gcLow);
+  }
+
+  function shouldReplaceSatHachDetail_(prev, cur) {
+    if (!prev) return true;
+    var prevHasRes = hasSatHachResult_(prev.ketQua, prev.ghiChu);
+    var curHasRes  = hasSatHachResult_(cur.ketQua, cur.ghiChu);
+    var prevTs = prev._examTs || parseDateTimeToMs_(prev.ngaySH);
+    var curTs  = cur._examTs || parseDateTimeToMs_(cur.ngaySH);
+
+    if (curHasRes && !prevHasRes) return true;
+    if (!curHasRes && prevHasRes) return false;
+    if (curTs > prevTs) return true;
+    if (curTs < prevTs) return false;
+    return (cur._importTs || 0) >= (prev._importTs || 0);
+  }
+
   var sh4 = ss.getSheetByName(CONFIG.SAT_HACH_SHEET_NAME);
   if (sh4 && sh4.getLastRow() > 1) {
     var v4 = sh4.getRange(2, 1, sh4.getLastRow() - 1, SH_HEADERS.length).getValues();
@@ -2210,6 +2232,8 @@ function getExtraInfoInternal_(ss) {
       var mon4    = safeTrim_(String(v4[m][SH_COL.MON_THI] || ""));
       var rawNgaySH = v4[m][SH_COL.NGAY_SAT_HACH];
       var ngaySH4 = safeTrim_(rawNgaySH instanceof Date ? formatDateDMY_(rawNgaySH) : String(rawNgaySH || ""));
+      var examTs4 = parseDateTimeToMs_(rawNgaySH instanceof Date ? rawNgaySH : ngaySH4);
+      var importTs4 = parseDateTimeToMs_(v4[m][SH_COL.NGAY_IMPORT]);
       var gc4     = safeTrim_(String(v4[m][SH_COL.GHI_CHU] || ""));
       var sName4  = normalizeTextForSearch_(String(v4[m][SH_COL.HO_TEN] || ""));
       var sDob4   = safeTrim_(String(v4[m][SH_COL.NGAY_SINH] || ""));
@@ -2243,30 +2267,41 @@ function getExtraInfoInternal_(ss) {
         if (mk4) sSum4.courseMap[mk4] = true;
       }
 
-      var isDat = kq4.toLowerCase() === "đạt" || kq4.toLowerCase().indexOf("đạt") === 0;
-      if (isDat) {
-        examPassed[cccd4] = true;
-        examPassed[rawCccd4] = true;
-        if (sName4 && sDob4) {
-          examPassed[sName4 + "|" + sDob4] = true;
-        }
-      }
       var det = {
         ketQua: kq4,
         monThi: mon4,
         ngaySH: ngaySH4,
-        ghiChu: gc4
+        ghiChu: gc4,
+        _examTs: examTs4,
+        _importTs: importTs4
       };
-      var prevDet = satHachDetails[cccd4];
-      var isPrevDat = prevDet && prevDet.ketQua && (prevDet.ketQua.toLowerCase() === "đạt" || prevDet.ketQua.toLowerCase().indexOf("đạt") === 0);
-      if (!isPrevDat || isDat) {
+
+      if (shouldReplaceSatHachDetail_(satHachDetails[cccd4], det)) {
         satHachDetails[cccd4] = det;
+      }
+      if (rawCccd4 !== cccd4 && shouldReplaceSatHachDetail_(satHachDetails[rawCccd4], det)) {
         satHachDetails[rawCccd4] = det;
-        if (sName4 && sDob4) {
-          satHachDetails[sName4 + "|" + sDob4] = det;
+      }
+      if (sName4 && sDob4) {
+        var ndKey4 = sName4 + "|" + sDob4;
+        if (shouldReplaceSatHachDetail_(satHachDetails[ndKey4], det)) {
+          satHachDetails[ndKey4] = det;
         }
       }
     }
+
+    // Dựng examPassed từ kết quả NGÀY MỚI NHẤT của từng học viên và xóa field tạm
+    Object.keys(satHachDetails).forEach(function(kDet) {
+      var dObj = satHachDetails[kDet];
+      if (!dObj) return;
+      var kqLow = safeTrim_(String(dObj.ketQua || "")).toLowerCase();
+      if (kqLow === "đạt" || kqLow.indexOf("đạt") === 0) {
+        examPassed[kDet] = true;
+      }
+      delete dObj._examTs;
+      delete dObj._importTs;
+    });
+
     // Chuyển courseMap thành mảng courses
     Object.keys(satHachSummaryByDate).forEach(function(dtK) {
       satHachSummaryByDate[dtK].courses = Object.keys(satHachSummaryByDate[dtK].courseMap || {});
@@ -3019,7 +3054,7 @@ function getStudentProfile(maHV) {
 function getWebAppUrl() {
   return ScriptApp.getService().getUrl();
 }
-function updateShResultInSheet(cccd, status, authUser) {
+function updateShResultInSheet(cccd, status, authUser, examDate) {
   if (!authUser) return { success: false, message: "Yêu cầu xác thực tài khoản." };
   var lock = LockService.getScriptLock();
   try {
@@ -3029,13 +3064,33 @@ function updateShResultInSheet(cccd, status, authUser) {
     if (!sh) return { success: false, message: "Sheet không tồn tại" };
     
     var data = sh.getDataRange().getValues();
+    var targetCccd = safeTrim_(String(cccd || ""));
+    var targetNorm = (/^\d+$/.test(targetCccd) && targetCccd.length < 12) ? ("000000000000" + targetCccd).slice(-12) : targetCccd;
+    var targetDate = safeTrim_(String(examDate || ""));
     var rowIdx = -1;
     var oldRow = null;
+    var bestTs = -1;
+
     for (var i = 1; i < data.length; i++) {
-      if (String(data[i][SH_COL.CCCD]).trim() === String(cccd).trim()) {
-        rowIdx = i + 1;
-        oldRow = data[i];
-        break;
+      var rCccd = safeTrim_(String(data[i][SH_COL.CCCD] || ""));
+      var rNorm = (/^\d+$/.test(rCccd) && rCccd.length < 12) ? ("000000000000" + rCccd).slice(-12) : rCccd;
+      if (rCccd !== targetCccd && rNorm !== targetNorm) continue;
+
+      var rawDt = data[i][SH_COL.NGAY_SAT_HACH];
+      var rDate = safeTrim_(rawDt instanceof Date ? formatDateDMY_(rawDt) : String(rawDt || ""));
+      if (targetDate) {
+        if (rDate === targetDate) {
+          rowIdx = i + 1;
+          oldRow = data[i];
+          break;
+        }
+      } else {
+        var dtTs = parseDateTimeToMs_(rawDt instanceof Date ? rawDt : rDate);
+        if (rowIdx === -1 || dtTs >= bestTs) {
+          bestTs = dtTs;
+          rowIdx = i + 1;
+          oldRow = data[i];
+        }
       }
     }
     
@@ -3048,8 +3103,9 @@ function updateShResultInSheet(cccd, status, authUser) {
         sh.getRange(rowIdx, SH_COL.GHI_CHU + 1).setValue(updatedNote);
       }
       var userLog = getUserFullName_(authUser) + " (" + (authUser.username || "") + ")";
-      addActivityLog(userLog, "SH_RESULT_UPDATE", "Cập nhật kết quả sát hạch CCCD " + cccd + " -> " + (status ? "Đạt" : "Chưa đạt"));
-      return { success: true, formattedNote: updatedNote };
+      var matchedDate = oldRow ? safeTrim_(oldRow[SH_COL.NGAY_SAT_HACH] instanceof Date ? formatDateDMY_(oldRow[SH_COL.NGAY_SAT_HACH]) : String(oldRow[SH_COL.NGAY_SAT_HACH] || "")) : targetDate;
+      addActivityLog(userLog, "SH_RESULT_UPDATE", "Cập nhật kết quả sát hạch CCCD " + cccd + (matchedDate ? (" ngày " + matchedDate) : "") + " -> " + (status ? "Đạt" : "Chưa đạt"));
+      return { success: true, formattedNote: updatedNote, examDate: matchedDate };
     }
     return { success: false, message: "Không tìm thấy học viên" };
   } catch (e) {
