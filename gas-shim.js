@@ -333,7 +333,7 @@
         '</style>',
         '<div id="asean-gate-card" style="width:100%;max-width:430px;background:#ffffff;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(197,160,89,0.35);">',
         '  <div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 65%,#0f172a 100%);padding:26px 26px 22px;text-align:center;border-bottom:3px solid #c5a059;position:relative;">',
-        '    <div style="width:62px;height:62px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#c5a059 0%,#9a742f 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 25px rgba(197,160,89,0.35);font-size:28px;color:#fff;">🛡️</div>',
+        '    <div style="width:82px;height:82px;margin:0 auto 12px;border-radius:20px;background:#ffffff;border:2.5px solid #c5a059;padding:7px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(197,160,89,0.38);overflow:hidden;"><img src="./logo.png" alt="Logo ASEAN" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'https://lh3.googleusercontent.com/d/1hkulXtFxbkhH2DWWqr_gTYirqpeWWPQm=w512\'" style="width:100%;height:100%;object-fit:contain;display:block;" /></div>',
         '    <div style="color:#f8fafc;font-weight:800;font-size:15.5px;letter-spacing:0.6px;text-transform:uppercase;line-height:1.35;">TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN</div>',
         '    <div style="color:#e2c686;font-size:11.5px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;margin-top:5px;">CỔNG XÁC THỰC TRUY CẬP HỆ THỐNG</div>',
         '  </div>',
