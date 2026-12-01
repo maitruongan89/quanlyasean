@@ -318,8 +318,30 @@
     });
   }
 
-  // Nút nhỏ góc dưới bên trái để Admin có thể đổi URL GAS bất kỳ lúc nào (hoặc nhấn Alt + Shift + G)
+  // Nút nhỏ góc dưới bên trái: TỰ ĐỘNG ẨN khi đã kết nối và tải dữ liệu thành công.
+  // Chỉ hiển thị lại khi gặp lỗi kết nối API. Admin vẫn có thể nhấn Alt + Shift + G bất kỳ lúc nào.
+  var hasLoadedDataSuccessfully = false;
+
+  function setFloatingBadgeVisible(visible, isConnected) {
+    var badge = document.getElementById("asean-api-cfg-btn");
+    if (!badge) {
+      if (!visible) return;
+      injectConfigButton();
+      badge = document.getElementById("asean-api-cfg-btn");
+      if (!badge) return;
+    }
+    badge.style.display = visible ? "flex" : "none";
+    var dot = badge.querySelector(".api-dot");
+    if (dot && typeof isConnected === "boolean") {
+      dot.style.background = isConnected ? "#22c55e" : "#ef4444";
+    }
+  }
+
   function updateFloatingBadgeStatus(isConnected) {
+    if (hasLoadedDataSuccessfully && isConnected) {
+      setFloatingBadgeVisible(false, true);
+      return;
+    }
     var badge = document.getElementById("asean-api-cfg-btn");
     if (!badge) return;
     var dot = badge.querySelector(".api-dot");
@@ -351,7 +373,7 @@
       "padding:5px 11px",
       "font-size:11px",
       "font-weight:700",
-      "display:flex",
+      "display:" + (hasLoadedDataSuccessfully ? "none" : "flex"),
       "align-items:center",
       "gap:6px",
       "cursor:pointer",
@@ -480,12 +502,18 @@
           throw new Error(data.error || "Lỗi thực thi hàm trên Google Apps Script.");
         }
         var result = (data && data.__rpc_ok === true) ? data.result : data;
+        // ✅ Tải dữ liệu thành công -> ẩn hẳn nút API góc dưới bên trái
+        hasLoadedDataSuccessfully = true;
+        setFloatingBadgeVisible(false, true);
         if (typeof successHandler === "function") {
           successHandler(result, userObject);
         }
       })
       .catch(function (err) {
         console.error("[GAS-SHIM] Lỗi khi gọi " + method + ":", err);
+        if (!hasLoadedDataSuccessfully) {
+          setFloatingBadgeVisible(true, false);
+        }
         if (typeof failureHandler === "function") {
           failureHandler(err, userObject);
         }
