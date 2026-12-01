@@ -165,6 +165,7 @@ var PUBLIC_RPC_METHODS_ = {
   verifyOnlineAccess: true,
   validateOnlineSession: true,
   logoutOnlineSession: true,
+  changeUserPassword: true,
   getStudentProfile: true,
   getWebAppUrl: true
 };
@@ -179,6 +180,7 @@ var VIEW_ONLY_ALLOWED_RPC_METHODS_ = {
   verifyOnlineAccess: true,
   validateOnlineSession: true,
   logoutOnlineSession: true,
+  changeUserPassword: true,
   getTableData: true,
   getExtraInfo: true,
   getStatisticsData: true,
@@ -666,27 +668,72 @@ function checkUserAuth(u, p, actionType) {
   return { success: false, message: "Sai tên đăng nhập hoặc mật khẩu." };
 }
 
+function revokeOnlineSessionsForUser_(username) {
+  try {
+    var target = safeTrim_(username).toLowerCase();
+    if (!target) return;
+    var props = PropertiesService.getScriptProperties();
+    var all = props.getProperties();
+    Object.keys(all).forEach(function (k) {
+      if (k.indexOf(ONLINE_SESSION_PREFIX) === 0) {
+        try {
+          var parsed = JSON.parse(all[k]);
+          if (parsed && String(parsed.username || "").toLowerCase().trim() === target) {
+            props.deleteProperty(k);
+          }
+        } catch (eP) {}
+      }
+    });
+  } catch (eRev) {}
+}
+
 function changeUserPassword(u, oldP, newP) {
-  var ss = getSS_();
-  var sh = ss.getSheetByName(SH_USERS);
-  if (!sh) return { success: false, message: "Hệ thống tài khoản chưa được thiết lập." };
-  
-  var data = sh.getDataRange().getDisplayValues();
-  for (var i = 1; i < data.length; i++) {
-    var user = String(data[i][0]).toLowerCase().trim();
-    var pass = String(data[i][1]);
-    if (user === String(u).toLowerCase().trim() && pass === String(oldP)) {
-      sh.getRange(i + 1, 2).setNumberFormat("@").setValue(String(newP));
-      addActivityLog(u, "CHANGE_PASSWORD", "Đổi mật khẩu thành công");
-      return { success: true };
+  try {
+    var uClean = safeTrim_(u).toLowerCase();
+    var oldStr = String(oldP === null || oldP === undefined ? "" : oldP);
+    var newStr = String(newP === null || newP === undefined ? "" : newP);
+
+    if (!uClean || !oldStr || !newStr) {
+      return { success: false, message: "Vui lòng nhập đầy đủ Tên đăng nhập, Mật khẩu cũ và Mật khẩu mới." };
     }
+    if (newStr.length < 6) {
+      return { success: false, message: "Mật khẩu mới phải có ít nhất 6 ký tự." };
+    }
+    if (newStr === oldStr) {
+      return { success: false, message: "Mật khẩu mới phải khác mật khẩu cũ." };
+    }
+
+    var cache = CacheService.getScriptCache();
+    var rlKey = "ONLINE_CPW_" + uClean.replace(/[^a-z0-9_.-]/g, "_");
+    var failCount = parseInt(cache.get(rlKey) || "0", 10) || 0;
+    if (failCount >= 8) {
+      return { success: false, message: "Nhập sai mật khẩu cũ quá nhiều lần. Vui lòng thử lại sau 10 phút." };
+    }
+
+    var ss = getSS_();
+    var sh = ensureUsersSheet_(ss);
+    var data = sh.getDataRange().getDisplayValues();
+    for (var i = 1; i < data.length; i++) {
+      var user = safeTrim_(data[i][0]).toLowerCase();
+      var pass = String(data[i][1] || "");
+      if (user === uClean && pass === oldStr) {
+        sh.getRange(i + 1, 2).setNumberFormat("@").setValue(newStr);
+        cache.remove(rlKey);
+        revokeOnlineSessionsForUser_(user);
+        addActivityLog(user, "CHANGE_PASSWORD", "Đổi mật khẩu thành công");
+        return { success: true };
+      }
+    }
+    cache.put(rlKey, String(failCount + 1), 600);
+    return { success: false, message: "Tên đăng nhập hoặc mật khẩu cũ không chính xác." };
+  } catch (err) {
+    return { success: false, message: "Lỗi đổi mật khẩu: " + err.toString() };
   }
-  return { success: false, message: "Mật khẩu cũ không chính xác." };
 }
 
 function addActivityLog(u, action, details) {
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSS_();
     var sh = ss.getSheetByName(SH_LOGS);
     if (!sh) {
       sh = ss.insertSheet(SH_LOGS);

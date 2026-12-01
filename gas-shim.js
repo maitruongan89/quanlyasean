@@ -50,6 +50,7 @@
     verifyOnlineAccess: true,
     validateOnlineSession: true,
     logoutOnlineSession: true,
+    changeUserPassword: true,
     getStudentProfile: true,
     getWebAppUrl: true
   };
@@ -316,7 +317,8 @@
         "display:flex",
         "align-items:center",
         "justify-content:center",
-        "padding:20px",
+        "padding:18px",
+        "overflow-y:auto",
         "background:radial-gradient(circle at 20% 20%, rgba(37,99,235,0.22) 0%, rgba(15,23,42,0.97) 55%, #070d1a 100%)",
         "font-family:'Be Vietnam Pro',system-ui,-apple-system,sans-serif",
         "opacity:1",
@@ -330,27 +332,36 @@
         '  .asean-gate-input:focus { border-color:#c5a059 !important; box-shadow:0 0 0 3px rgba(197,160,89,0.2) !important; background:#fff !important; }',
         '  .asean-gate-btn:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 10px 24px rgba(197,160,89,0.35) !important; }',
         '  .asean-gate-btn:active:not(:disabled) { transform:translateY(0); }',
+        '  .asean-gate-link { background:transparent; border:none; padding:2px 0; font-size:12px; font-weight:700; cursor:pointer; transition:opacity 0.15s; }',
+        '  .asean-gate-link:hover { opacity:0.8; text-decoration:underline; }',
         '</style>',
-        '<div id="asean-gate-card" style="width:100%;max-width:430px;background:#ffffff;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(197,160,89,0.35);">',
-        '  <div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 65%,#0f172a 100%);padding:26px 26px 22px;text-align:center;border-bottom:3px solid #c5a059;position:relative;">',
+        '<div id="asean-gate-card" style="width:100%;max-width:430px;margin:auto;background:#ffffff;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(197,160,89,0.35);">',
+        '  <div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 65%,#0f172a 100%);padding:24px 24px 20px;text-align:center;border-bottom:3px solid #c5a059;position:relative;">',
         '    <div style="width:82px;height:82px;margin:0 auto 12px;border-radius:20px;background:#ffffff;border:2.5px solid #c5a059;padding:7px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(197,160,89,0.38);overflow:hidden;"><img src="./logo.png" alt="Logo ASEAN" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'https://lh3.googleusercontent.com/d/1hkulXtFxbkhH2DWWqr_gTYirqpeWWPQm=w512\'" style="width:100%;height:100%;object-fit:contain;display:block;" /></div>',
         '    <div style="color:#f8fafc;font-weight:800;font-size:15.5px;letter-spacing:0.6px;text-transform:uppercase;line-height:1.35;">TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN</div>',
-        '    <div style="color:#e2c686;font-size:11.5px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;margin-top:5px;">CỔNG XÁC THỰC TRUY CẬP HỆ THỐNG</div>',
+        '    <div id="asean-gate-subtitle" style="color:#e2c686;font-size:11.5px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;margin-top:5px;">CỔNG XÁC THỰC TRUY CẬP HỆ THỐNG</div>',
         '  </div>',
-        '  <form id="asean-gate-form" autocomplete="on" style="padding:26px 26px 22px;">',
-        '    <div style="font-size:12.5px;color:#475569;text-align:center;margin-bottom:18px;line-height:1.5;">',
+
+        '  <!-- VIEW 1: ĐĂNG NHẬP -->',
+        '  <form id="asean-gate-form" autocomplete="on" style="padding:24px 24px 20px;">',
+        '    <div style="font-size:12.5px;color:#475569;text-align:center;margin-bottom:16px;line-height:1.5;">',
         '      Vui lòng đăng nhập bằng tài khoản nội bộ được cấp trên hệ thống để tiếp tục làm việc.',
         '    </div>',
-        '    <div style="margin-bottom:14px;">',
+        '    <div id="asean-gate-ok" style="display:none;background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:600;margin-bottom:14px;line-height:1.45;"></div>',
+        '    <div style="margin-bottom:13px;">',
         '      <label for="asean-gate-user" style="display:block;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;">Tên đăng nhập (Username)</label>',
-        '      <input id="asean-gate-user" class="asean-gate-input" type="text" name="username" autocomplete="username" placeholder="Nhập tên đăng nhập..." required style="width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;transition:all 0.2s;" />',
+        '      <input id="asean-gate-user" class="asean-gate-input" type="text" name="username" autocomplete="username" placeholder="Nhập tên đăng nhập..." required style="width:100%;box-sizing:border-box;padding:11px 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;transition:all 0.2s;" />',
         '    </div>',
-        '    <div style="margin-bottom:14px;">',
+        '    <div style="margin-bottom:10px;">',
         '      <label for="asean-gate-pass" style="display:block;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;">Mật khẩu</label>',
         '      <div style="position:relative;">',
-        '        <input id="asean-gate-pass" class="asean-gate-input" type="password" name="password" autocomplete="current-password" placeholder="••••••••" required style="width:100%;box-sizing:border-box;padding:12px 44px 12px 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;transition:all 0.2s;" />',
+        '        <input id="asean-gate-pass" class="asean-gate-input" type="password" name="password" autocomplete="current-password" placeholder="••••••••" required style="width:100%;box-sizing:border-box;padding:11px 44px 11px 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;transition:all 0.2s;" />',
         '        <button id="asean-gate-toggle-pass" type="button" title="Hiện / ẩn mật khẩu" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:#64748b;cursor:pointer;font-size:16px;padding:4px 6px;">👁️</button>',
         '      </div>',
+        '    </div>',
+        '    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">',
+        '      <button type="button" id="asean-gate-open-change" class="asean-gate-link" style="color:#b08938;">🔑 Đổi mật khẩu</button>',
+        '      <button type="button" id="asean-gate-open-forgot" class="asean-gate-link" style="color:#64748b;">Quên mật khẩu?</button>',
         '    </div>',
         '    <div id="asean-gate-err" style="display:' + (initialErrorMsg ? 'block' : 'none') + ';background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:600;margin-bottom:14px;line-height:1.45;">' + (initialErrorMsg || '') + '</div>',
         '    <button id="asean-gate-submit" class="asean-gate-btn" type="submit" style="width:100%;padding:13px 18px;border:none;border-radius:12px;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);border-bottom:2px solid #c5a059;color:#fff;font-size:13.5px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 20px rgba(15,23,42,0.28);transition:all 0.2s;">🔐 ĐĂNG NHẬP HỆ THỐNG</button>',
@@ -359,18 +370,124 @@
         '      <span>📞 Hỗ trợ: <b style="color:#64748b;">0905.012.131</b></span>',
         '    </div>',
         '  </form>',
+
+        '  <!-- VIEW 2: ĐỔI MẬT KHẨU -->',
+        '  <form id="asean-gate-change-form" style="display:none;padding:22px 24px 20px;">',
+        '    <div style="font-size:13px;font-weight:800;color:#0f172a;text-align:center;margin-bottom:14px;text-transform:uppercase;letter-spacing:0.4px;">🔑 Thay đổi mật khẩu tài khoản</div>',
+        '    <div style="margin-bottom:11px;">',
+        '      <label for="asean-cpw-user" style="display:block;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;">Tên đăng nhập</label>',
+        '      <input id="asean-cpw-user" class="asean-gate-input" type="text" placeholder="Nhập tên đăng nhập..." required style="width:100%;box-sizing:border-box;padding:10px 13px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:13.5px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;" />',
+        '    </div>',
+        '    <div style="margin-bottom:11px;">',
+        '      <label for="asean-cpw-old" style="display:block;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;">Mật khẩu cũ</label>',
+        '      <div style="position:relative;">',
+        '        <input id="asean-cpw-old" class="asean-gate-input" type="password" placeholder="Nhập mật khẩu hiện tại..." required style="width:100%;box-sizing:border-box;padding:10px 42px 10px 13px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:13.5px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;" />',
+        '        <button type="button" class="asean-cpw-eye" data-target="asean-cpw-old" style="position:absolute;right:9px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:#64748b;cursor:pointer;font-size:15px;">👁️</button>',
+        '      </div>',
+        '    </div>',
+        '    <div style="margin-bottom:11px;">',
+        '      <label for="asean-cpw-new" style="display:block;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;">Mật khẩu mới (tối thiểu 6 ký tự)</label>',
+        '      <div style="position:relative;">',
+        '        <input id="asean-cpw-new" class="asean-gate-input" type="password" placeholder="Nhập mật khẩu mới..." required minlength="6" style="width:100%;box-sizing:border-box;padding:10px 42px 10px 13px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:13.5px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;" />',
+        '        <button type="button" class="asean-cpw-eye" data-target="asean-cpw-new" style="position:absolute;right:9px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:#64748b;cursor:pointer;font-size:15px;">👁️</button>',
+        '      </div>',
+        '    </div>',
+        '    <div style="margin-bottom:13px;">',
+        '      <label for="asean-cpw-confirm" style="display:block;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;">Nhập lại mật khẩu mới</label>',
+        '      <div style="position:relative;">',
+        '        <input id="asean-cpw-confirm" class="asean-gate-input" type="password" placeholder="Nhập lại mật khẩu mới..." required minlength="6" style="width:100%;box-sizing:border-box;padding:10px 42px 10px 13px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:13.5px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;" />',
+        '        <button type="button" class="asean-cpw-eye" data-target="asean-cpw-confirm" style="position:absolute;right:9px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:#64748b;cursor:pointer;font-size:15px;">👁️</button>',
+        '      </div>',
+        '    </div>',
+        '    <div id="asean-cpw-err" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:600;margin-bottom:12px;line-height:1.45;"></div>',
+        '    <button id="asean-cpw-submit" class="asean-gate-btn" type="submit" style="width:100%;padding:12px 16px;border:none;border-radius:12px;background:linear-gradient(135deg,#c5a059 0%,#9a742f 100%);color:#fff;font-size:13px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 18px rgba(197,160,89,0.32);transition:all 0.2s;">💾 CẬP NHẬT MẬT KHẨU</button>',
+        '    <div style="text-align:center;margin-top:13px;">',
+        '      <button type="button" id="asean-cpw-back" class="asean-gate-link" style="color:#475569;">← Quay lại đăng nhập</button>',
+        '    </div>',
+        '  </form>',
+
+        '  <!-- VIEW 3: QUÊN MẬT KHẨU -->',
+        '  <div id="asean-gate-forgot-view" style="display:none;padding:24px 24px 22px;text-align:center;">',
+        '    <div style="width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;font-size:24px;">🛟</div>',
+        '    <div style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:8px;">Quên mật khẩu đăng nhập?</div>',
+        '    <div style="font-size:13px;color:#475569;line-height:1.55;margin-bottom:16px;">',
+        '      Để đảm bảo bảo mật dữ liệu nhà trường, vui lòng liên hệ quản trị viên để được cấp lại mật khẩu:',
+        '    </div>',
+        '    <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:16px;">',
+        '      <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.6px;">Quản trị viên hệ thống</div>',
+        '      <div style="font-size:22px;font-weight:900;color:#1d4ed8;letter-spacing:1px;margin:4px 0 12px;">0905.012.131</div>',
+        '      <div style="display:flex;gap:8px;justify-content:center;">',
+        '        <a href="tel:0905012131" style="flex:1;text-decoration:none;padding:9px 12px;border-radius:10px;background:#16a34a;color:#fff;font-size:12.5px;font-weight:700;">📞 Gọi điện</a>',
+        '        <a href="https://zalo.me/0905012131" target="_blank" rel="noopener" style="flex:1;text-decoration:none;padding:9px 12px;border-radius:10px;background:#0068ff;color:#fff;font-size:12.5px;font-weight:700;">💬 Nhắn Zalo</a>',
+        '      </div>',
+        '    </div>',
+        '    <button type="button" id="asean-forgot-back" class="asean-gate-btn" style="width:100%;padding:12px 16px;border:none;border-radius:12px;background:#0f172a;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">← QUAY LẠI ĐĂNG NHẬP</button>',
+        '  </div>',
         '</div>'
       ].join("");
 
       document.body.appendChild(gate);
 
       var cardEl = document.getElementById("asean-gate-card");
+      var subtitleEl = document.getElementById("asean-gate-subtitle");
       var formEl = document.getElementById("asean-gate-form");
+      var changeFormEl = document.getElementById("asean-gate-change-form");
+      var forgotViewEl = document.getElementById("asean-gate-forgot-view");
+
       var userInput = document.getElementById("asean-gate-user");
       var passInput = document.getElementById("asean-gate-pass");
       var toggleBtn = document.getElementById("asean-gate-toggle-pass");
       var errEl = document.getElementById("asean-gate-err");
+      var okEl = document.getElementById("asean-gate-ok");
       var submitBtn = document.getElementById("asean-gate-submit");
+
+      var cpwUser = document.getElementById("asean-cpw-user");
+      var cpwOld = document.getElementById("asean-cpw-old");
+      var cpwNew = document.getElementById("asean-cpw-new");
+      var cpwConfirm = document.getElementById("asean-cpw-confirm");
+      var cpwErr = document.getElementById("asean-cpw-err");
+      var cpwSubmit = document.getElementById("asean-cpw-submit");
+
+      function switchGateView(mode) {
+        formEl.style.display = (mode === "login") ? "block" : "none";
+        changeFormEl.style.display = (mode === "change") ? "block" : "none";
+        forgotViewEl.style.display = (mode === "forgot") ? "block" : "none";
+
+        if (mode === "login") {
+          subtitleEl.textContent = "CỔNG XÁC THỰC TRUY CẬP HỆ THỐNG";
+          setTimeout(function () { (userInput.value ? passInput : userInput).focus(); }, 50);
+        } else if (mode === "change") {
+          subtitleEl.textContent = "ĐỔI MẬT KHẨU TÀI KHOẢN";
+          cpwErr.style.display = "none";
+          if (!cpwUser.value && userInput.value) cpwUser.value = userInput.value.trim();
+          cpwOld.value = "";
+          cpwNew.value = "";
+          cpwConfirm.value = "";
+          setTimeout(function () { (cpwUser.value ? cpwOld : cpwUser).focus(); }, 50);
+        } else if (mode === "forgot") {
+          subtitleEl.textContent = "HỖ TRỢ KHÔI PHỤC MẬT KHẨU";
+        }
+      }
+
+      document.getElementById("asean-gate-open-change").onclick = function () { switchGateView("change"); };
+      document.getElementById("asean-gate-open-forgot").onclick = function () { switchGateView("forgot"); };
+      document.getElementById("asean-cpw-back").onclick = function () { switchGateView("login"); };
+      document.getElementById("asean-forgot-back").onclick = function () { switchGateView("login"); };
+
+      gate.querySelectorAll(".asean-cpw-eye").forEach(function (btn) {
+        btn.onclick = function () {
+          var targetEl = document.getElementById(btn.getAttribute("data-target"));
+          if (!targetEl) return;
+          if (targetEl.type === "password") {
+            targetEl.type = "text";
+            btn.textContent = "🙈";
+          } else {
+            targetEl.type = "password";
+            btn.textContent = "👁️";
+          }
+          targetEl.focus();
+        };
+      });
 
       setTimeout(function () {
         if (userInput) userInput.focus();
@@ -387,13 +504,78 @@
         passInput.focus();
       };
 
-      function showGateError(msg) {
-        errEl.style.display = "block";
-        errEl.textContent = msg;
+      function shakeCard() {
         cardEl.classList.remove("asean-gate-shake");
         void cardEl.offsetWidth;
         cardEl.classList.add("asean-gate-shake");
       }
+
+      function showGateError(msg) {
+        okEl.style.display = "none";
+        errEl.style.display = "block";
+        errEl.textContent = msg;
+        shakeCard();
+      }
+
+      function showCpwError(msg) {
+        cpwErr.style.display = "block";
+        cpwErr.textContent = msg;
+        shakeCard();
+      }
+
+      changeFormEl.onsubmit = function (ev) {
+        ev.preventDefault();
+        var u = (cpwUser.value || "").trim();
+        var op = cpwOld.value || "";
+        var np = cpwNew.value || "";
+        var cf = cpwConfirm.value || "";
+
+        if (!u || !op || !np || !cf) {
+          showCpwError("Vui lòng nhập đầy đủ tất cả các ô thông tin.");
+          return;
+        }
+        if (np.length < 6) {
+          showCpwError("Mật khẩu mới phải có từ 6 ký tự trở lên.");
+          return;
+        }
+        if (np === op) {
+          showCpwError("Mật khẩu mới phải khác mật khẩu cũ.");
+          return;
+        }
+        if (np !== cf) {
+          showCpwError("Xác nhận mật khẩu mới không khớp.");
+          return;
+        }
+
+        cpwErr.style.display = "none";
+        cpwSubmit.disabled = true;
+        cpwSubmit.innerText = "⏳ ĐANG CẬP NHẬT...";
+
+        executeRpcRequest("changeUserPassword", [u, op, np], false)
+          .then(function (res) {
+            cpwSubmit.disabled = false;
+            cpwSubmit.innerText = "💾 CẬP NHẬT MẬT KHẨU";
+            if (res && res.success) {
+              userInput.value = u;
+              passInput.value = "";
+              errEl.style.display = "none";
+              okEl.style.display = "block";
+              okEl.textContent = "✅ Đổi mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.";
+              switchGateView("login");
+            } else {
+              showCpwError((res && res.message) || "Không thể đổi mật khẩu. Kiểm tra lại tên đăng nhập và mật khẩu cũ.");
+            }
+          })
+          .catch(function (err) {
+            cpwSubmit.disabled = false;
+            cpwSubmit.innerText = "💾 CẬP NHẬT MẬT KHẨU";
+            var msg = (err && err.message) ? err.message : String(err);
+            if (err && err.__auth_required) {
+              msg = "Máy chủ Google Apps Script chưa mở quyền đổi mật khẩu ngoài màn hình đăng nhập. Vui lòng cập nhật file Code.gs mới nhất và bấm Triển khai -> Phiên bản mới.";
+            }
+            showCpwError(msg);
+          });
+      };
 
       formEl.onsubmit = function (ev) {
         ev.preventDefault();
@@ -406,6 +588,7 @@
         }
 
         errEl.style.display = "none";
+        okEl.style.display = "none";
         submitBtn.disabled = true;
         submitBtn.innerText = "⏳ ĐANG XÁC THỰC...";
 
@@ -498,18 +681,28 @@
       window.handleNavbarLogin = function () {
         var curSess = getSavedOnlineSession();
         var displayName = (curSess && curSess.user) ? curSess.user : "Tài khoản hiện tại";
+        var curUsername = (curSess && curSess.username) ? curSess.username : "";
         if (typeof Swal !== "undefined") {
           Swal.fire({
             title: "Đang đăng nhập: " + displayName,
-            text: "Bạn có muốn đăng xuất và khóa màn hình truy cập không?",
+            text: "Bạn muốn đổi mật khẩu hay đăng xuất và khóa màn hình truy cập?",
             icon: "info",
+            showDenyButton: true,
             showCancelButton: true,
             confirmButtonText: "Đăng xuất & Khóa",
+            denyButtonText: "🔑 Đổi mật khẩu",
             cancelButtonText: "Đóng",
-            confirmButtonColor: "#dc3545"
+            confirmButtonColor: "#dc3545",
+            denyButtonColor: "#c5a059"
           }).then(function (result) {
             if (result.isConfirmed) {
               performOnlineLogout();
+            } else if (result.isDenied && typeof window.promptChangePassword === "function") {
+              window.promptChangePassword();
+              setTimeout(function () {
+                var uEl = document.getElementById("change-user");
+                if (uEl && curUsername) uEl.value = curUsername;
+              }, 80);
             }
           });
         } else {
