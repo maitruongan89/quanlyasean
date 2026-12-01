@@ -29,7 +29,7 @@
   // Có thể dán cố định link /exec vào DEFAULT_GAS_WEB_APP_URL bên dưới,
   // hoặc nhập trực tiếp trên giao diện Web (hệ thống sẽ tự động đồng bộ toàn hệ thống).
   // ==========================================================================
-  var DEFAULT_GAS_WEB_APP_URL = "";
+  var DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxXPCoZhgGIJUdlLJXJQ1pqSMy47vezSzehJOPEqXe-4bgY0NyWsU5IDf6ZObMJ09E39g/exec";
   var STORAGE_KEY_GAS_URL = "ASEAN_QLHV_GAS_EXEC_URL_V1";
   var CLOUD_CONFIG_TOPIC = "asean_tcn_qlhv_gas_endpoint_2026_v1";
   var CLOUD_CONFIG_URL = "https://ntfy.sh/" + CLOUD_CONFIG_TOPIC;
@@ -63,9 +63,9 @@
 
   function getLocalGasUrl() {
     if (resolvedGasUrl) return resolvedGasUrl;
-    var def = cleanGasUrl(window.ASEAN_GAS_WEB_APP_URL || DEFAULT_GAS_WEB_APP_URL);
-    if (def) {
-      resolvedGasUrl = def;
+    var winOverride = cleanGasUrl(window.ASEAN_GAS_WEB_APP_URL || "");
+    if (winOverride) {
+      resolvedGasUrl = winOverride;
       return resolvedGasUrl;
     }
     try {
@@ -75,6 +75,11 @@
         return resolvedGasUrl;
       }
     } catch (eS) {}
+    var def = cleanGasUrl(DEFAULT_GAS_WEB_APP_URL);
+    if (def) {
+      resolvedGasUrl = def;
+      return resolvedGasUrl;
+    }
     return "";
   }
 
@@ -455,10 +460,17 @@
               })
             })
               .then(function (proxyResp) {
-                if (!proxyResp.ok) throw directErr;
-                return proxyResp.json();
+                return proxyResp.json().then(function (jsonData) {
+                  if (!proxyResp.ok) {
+                    throw new Error((jsonData && jsonData.error) || ("HTTP " + proxyResp.status));
+                  }
+                  return jsonData;
+                });
               })
-              .catch(function () {
+              .catch(function (proxyErr) {
+                if (proxyErr && proxyErr.message && proxyErr.message !== "Failed to fetch") {
+                  throw proxyErr;
+                }
                 throw directErr;
               });
           });

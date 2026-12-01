@@ -1,6 +1,7 @@
 const fs = require("fs");
 
 const CONFIG_FILE = "/tmp/asean_qlhv_gas_config_v1.json";
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxXPCoZhgGIJUdlLJXJQ1pqSMy47vezSzehJOPEqXe-4bgY0NyWsU5IDf6ZObMJ09E39g/exec";
 
 function loadSavedGasUrl() {
   if (process.env.GAS_WEB_APP_URL && process.env.GAS_WEB_APP_URL.trim()) {
@@ -12,7 +13,7 @@ function loadSavedGasUrl() {
       if (parsed && parsed.gasUrl) return String(parsed.gasUrl).trim();
     }
   } catch (e) {}
-  return "";
+  return DEFAULT_GAS_URL;
 }
 
 function saveGasUrl(url) {
@@ -78,9 +79,15 @@ module.exports = async function handler(req, res) {
     try {
       parsed = JSON.parse(rawText);
     } catch (e) {
+      let hint = "Phản hồi từ Google Apps Script không phải JSON hợp lệ.";
+      if (rawText.indexOf("doPost") !== -1) {
+        hint = "Google Apps Script chưa có hàm doPost (vẫn đang chạy bản Code.gs cũ). Hãy copy file Code.gs mới nhất dán vào Google Apps Script, bấm Lưu -> Triển khai -> Quản lý các bản triển khai -> Chọn 'Phiên bản mới (New version)' -> Triển khai.";
+      } else if (rawText.indexOf("accounts.google.com") !== -1 || rawText.indexOf("ServiceLogin") !== -1) {
+        hint = "Web App Google Apps Script chưa mở quyền công khai. Hãy chỉnh mục 'Ai có quyền truy cập' thành 'Bất kỳ ai (Anyone)' khi Triển khai.";
+      }
       return res.status(502).json({
         __rpc_ok: false,
-        error: "Phản hồi từ Google Apps Script không phải JSON hợp lệ. Hãy kiểm tra đã cập nhật Code.gs và Deploy New Version chưa."
+        error: hint
       });
     }
 
