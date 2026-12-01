@@ -367,7 +367,7 @@
         '    <button id="asean-gate-submit" class="asean-gate-btn" type="submit" style="width:100%;padding:13px 18px;border:none;border-radius:12px;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);border-bottom:2px solid #c5a059;color:#fff;font-size:13.5px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 20px rgba(15,23,42,0.28);transition:all 0.2s;">🔐 ĐĂNG NHẬP HỆ THỐNG</button>',
         '    <div style="margin-top:16px;padding-top:12px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#94a3b8;">',
         '      <span>🕒 Lưu phiên 24 giờ</span>',
-        '      <span>📞 Hỗ trợ: <b style="color:#64748b;">0905.012.131</b></span>',
+        '      <span>📞 Hỗ trợ: <b style="color:#64748b;">0905 01 21 31</b></span>',
         '    </div>',
         '  </form>',
 
@@ -415,7 +415,7 @@
         '    </div>',
         '    <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:16px;">',
         '      <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.6px;">Quản trị viên hệ thống</div>',
-        '      <div style="font-size:22px;font-weight:900;color:#1d4ed8;letter-spacing:1px;margin:4px 0 12px;">0905.012.131</div>',
+        '      <div style="font-size:22px;font-weight:900;color:#1d4ed8;letter-spacing:1px;margin:4px 0 12px;">0905 01 21 31</div>',
         '      <div style="display:flex;gap:8px;justify-content:center;">',
         '        <a href="tel:0905012131" style="flex:1;text-decoration:none;padding:9px 12px;border-radius:10px;background:#16a34a;color:#fff;font-size:12.5px;font-weight:700;">📞 Gọi điện</a>',
         '        <a href="https://zalo.me/0905012131" target="_blank" rel="noopener" style="flex:1;text-decoration:none;padding:9px 12px;border-radius:10px;background:#0068ff;color:#fff;font-size:12.5px;font-weight:700;">💬 Nhắn Zalo</a>',
