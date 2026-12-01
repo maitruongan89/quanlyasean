@@ -169,6 +169,30 @@ var PUBLIC_RPC_METHODS_ = {
   getWebAppUrl: true
 };
 
+// Danh sách tài khoản CHỈ ĐƯỢC XEM (không được sửa, xóa, nhập, xuất, kế toán, in ấn...)
+var VIEW_ONLY_USERS_ = {
+  khanhbang: true,
+  vinhhien: true
+};
+
+var VIEW_ONLY_ALLOWED_RPC_METHODS_ = {
+  verifyOnlineAccess: true,
+  validateOnlineSession: true,
+  logoutOnlineSession: true,
+  getTableData: true,
+  getExtraInfo: true,
+  getExaminationData: true,
+  getStudentProfile: true,
+  getWebAppUrl: true
+};
+
+function isViewOnlyUser_(authUser) {
+  if (!authUser) return false;
+  var uname = (typeof authUser === "string" ? authUser : (authUser.username || "")).toLowerCase().trim();
+  var role = (typeof authUser === "object" && authUser.role) ? String(authUser.role).toUpperCase().trim() : "";
+  return Boolean(VIEW_ONLY_USERS_[uname] || role === "VIEWER" || role === "READONLY");
+}
+
 function createJsonOutput_(payload) {
   return ContentService
     .createTextOutput(JSON.stringify(payload))
@@ -252,6 +276,13 @@ function doPost(e) {
           error: "Phiên truy cập chưa được xác thực hoặc đã hết hạn. Vui lòng đăng nhập lại."
         });
       }
+      // ✅ Chặn mọi thao tác ngoài xem dữ liệu đối với tài khoản chỉ xem (khanhbang, vinhhien)
+      if (isViewOnlyUser_(sessCheck) && !VIEW_ONLY_ALLOWED_RPC_METHODS_[method]) {
+        return createJsonOutput_({
+          __rpc_ok: false,
+          error: "Tài khoản của bạn chỉ có quyền XEM dữ liệu, không có quyền thực hiện chức năng này."
+        });
+      }
     }
 
     var result = executeRpcMethod_(method, args);
@@ -294,6 +325,12 @@ function doGet(e) {
             __rpc_ok: false,
             __auth_required: true,
             error: "Phiên truy cập chưa được xác thực hoặc đã hết hạn."
+          });
+        }
+        if (isViewOnlyUser_(getSessCheck) && !VIEW_ONLY_ALLOWED_RPC_METHODS_[params.method]) {
+          return createJsonOutput_({
+            __rpc_ok: false,
+            error: "Tài khoản của bạn chỉ có quyền XEM dữ liệu, không có quyền thực hiện chức năng này."
           });
         }
       }
@@ -573,13 +610,15 @@ function verifyOnlineAccess(username, password) {
       "Đăng nhập mở khóa cổng web online (phiên 24h)"
     );
 
+    var isViewerAcc = isViewOnlyUser_(matched);
     return {
       success: true,
       token: token,
       expiresAt: expiresAt,
       user: matched.user,
       username: matched.username,
-      role: matched.role
+      role: isViewerAcc ? "VIEWER" : matched.role,
+      viewOnly: isViewerAcc
     };
   } catch (err) {
     return { success: false, message: "Lỗi xác thực máy chủ: " + err.toString() };
@@ -596,6 +635,11 @@ function checkUserAuth(u, p, actionType) {
     var pass = String(data[i][1]);
     var role = String(data[i][3]);
     if (user === String(u).toLowerCase().trim() && pass === String(p)) {
+      var isViewer = isViewOnlyUser_({ username: user, role: role });
+      if (isViewer && actionType && actionType !== "GENERAL" && actionType !== "VIEW") {
+        return { success: false, message: "Tài khoản '" + user + "' chỉ có quyền XEM dữ liệu, không có quyền thực hiện chức năng này." };
+      }
+
       // user = maitruongan có quyền truy cập full mọi chức năng của các user khác
       if (user !== "maitruongan") {
         if (actionType === "IMPORT") {
@@ -611,7 +655,7 @@ function checkUserAuth(u, p, actionType) {
       
       var fullName = safeTrim_(data[i][2]) || getUserFullName_({ username: user });
       addActivityLog(fullName + " (" + user + ")", "LOGIN", "Đăng nhập hệ thống thao tác: " + actionType);
-      return { success: true, user: fullName, username: user, role: role };
+      return { success: true, user: fullName, username: user, role: isViewer ? "VIEWER" : role, viewOnly: isViewer };
     }
   }
   return { success: false, message: "Sai tên đăng nhập hoặc mật khẩu." };
@@ -1192,6 +1236,7 @@ function ensureExaminationSheet_(ss) {
 
 function saveExaminationData(rows, examDate, authUser) {
   if (!authUser) return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  if (isViewOnlyUser_(authUser)) return { success: false, message: "Tài khoản chỉ có quyền XEM, không có quyền chỉnh sửa dữ liệu." };
 
   
   var lock = LockService.getScriptLock();
@@ -2611,6 +2656,9 @@ function saveStudentExtraInfo(maHV, sdt, dauMoi, isGraduated, ghiChu, authUser) 
   if (!authUser) {
     return { success: false, message: "Yêu cầu xác thực tài khoản." };
   }
+  if (isViewOnlyUser_(authUser)) {
+    return { success: false, message: "Tài khoản chỉ có quyền XEM, không có quyền chỉnh sửa dữ liệu." };
+  }
   
   var lock = LockService.getScriptLock();
   try {
@@ -2664,6 +2712,9 @@ function saveStudentAllInfo(maHV, mainInfo, extraInfo, photoBase64, authUser) {
   var userLog = authUser ? (getUserFullName_(authUser) + " (" + (authUser.username || "") + ")") : "Công khai";
   if (!authUser) {
     return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  }
+  if (isViewOnlyUser_(authUser)) {
+    return { success: false, message: "Tài khoản chỉ có quyền XEM, không có quyền chỉnh sửa dữ liệu." };
   }
   
   var lock = LockService.getScriptLock();
@@ -2795,6 +2846,9 @@ function saveStudentPhotoOnly(maHV, photoBase64, authUser) {
   if (!authUser) {
     return { success: false, message: "Yêu cầu xác thực tài khoản." };
   }
+  if (isViewOnlyUser_(authUser)) {
+    return { success: false, message: "Tài khoản chỉ có quyền XEM, không có quyền chỉnh sửa dữ liệu." };
+  }
   if (authUser.username !== "maitruongan") {
     return { success: false, message: "Chỉ tài khoản 'maitruongan' mới được quyền cập nhật ảnh học viên." };
   }
@@ -2870,6 +2924,9 @@ function saveBatchExtraInfo(updates, authUser) {
   var userLog = authUser ? (getUserFullName_(authUser) + " (" + (authUser.username || "") + ")") : "Công khai";
   if (!authUser) {
     return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  }
+  if (isViewOnlyUser_(authUser)) {
+    return { success: false, message: "Tài khoản chỉ có quyền XEM, không có quyền chỉnh sửa dữ liệu." };
   }
   var lock = LockService.getScriptLock();
   try {
@@ -2949,6 +3006,7 @@ function saveBatchExtraInfo(updates, authUser) {
 /** Lưu ngày tốt nghiệp của khóa học hoặc từ danh sách file Excel (nhiều khóa) */
 function saveCourseGradFull(maKhoa, dateStr, studentStatusList, authUser, courseCodesToUpdate) {
   if (!authUser) return { success: false, message: "Yêu cầu xác thực." };
+  if (isViewOnlyUser_(authUser)) return { success: false, message: "Tài khoản chỉ có quyền XEM, không có quyền chỉnh sửa dữ liệu." };
   var userLog = getUserFullName_(authUser) + " (" + (authUser.username || "") + ")";
   var lock = LockService.getScriptLock();
   try {
@@ -3264,6 +3322,7 @@ function getWebAppUrl() {
 }
 function updateShResultInSheet(cccd, status, authUser, examDate) {
   if (!authUser) return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  if (isViewOnlyUser_(authUser)) return { success: false, message: "Tài khoản chỉ có quyền XEM, không có quyền chỉnh sửa dữ liệu." };
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
@@ -3325,6 +3384,7 @@ function updateShResultInSheet(cccd, status, authUser, examDate) {
 
 function updateShNoteInSheet(cccd, date, note, authUser) {
   if (!authUser) return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  if (isViewOnlyUser_(authUser)) return { success: false, message: "Tài khoản chỉ có quyền XEM, không có quyền chỉnh sửa dữ liệu." };
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
@@ -3361,6 +3421,7 @@ function updateShNoteInSheet(cccd, date, note, authUser) {
 
 function batchUpdateShResultsAndNotes(updates, authUser) {
   if (!authUser) return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  if (isViewOnlyUser_(authUser)) return { success: false, message: "Tài khoản chỉ có quyền XEM, không có quyền chỉnh sửa dữ liệu." };
   var userLog = getUserFullName_(authUser) + " (" + (authUser.username || "") + ")";
   var lock = LockService.getScriptLock();
   try {

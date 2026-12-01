@@ -453,8 +453,18 @@
       document.getElementById("p-end").innerText = p.beGiang;
       
       const avatar = document.getElementById("p-avatar");
+      avatar.setAttribute("referrerpolicy", "no-referrer");
       if (p.driveId) {
-        avatar.src = "https://drive.google.com/thumbnail?id=" + p.driveId + "&sz=w400";
+        avatar.onerror = function() {
+          if (this.getAttribute("data-fb") !== "1") {
+            this.setAttribute("data-fb", "1");
+            this.src = "https://drive.google.com/thumbnail?id=" + p.driveId + "&sz=w400";
+          } else {
+            this.onerror = null;
+            this.src = "https://via.placeholder.com/150?text=NA";
+          }
+        };
+        avatar.src = "https://lh3.googleusercontent.com/d/" + p.driveId + "=w400";
       } else {
         avatar.src = "https://via.placeholder.com/150?text=NA";
       }

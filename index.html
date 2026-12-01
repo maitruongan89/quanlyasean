@@ -1706,6 +1706,179 @@
       padding: 6px 8px;
       font-size: 0.76rem;
     }
+
+    /* ==========================================================
+       MOBILE RESPONSIVE FIX (CHỐNG TRÀN NGANG & VỠ GIAO DIỆN)
+    ========================================================== */
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    .glass-card {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .course-pager {
+      flex-wrap: wrap;
+      max-width: 100%;
+      border-radius: 16px;
+      gap: 6px;
+    }
+
+    @media (max-width: 768px) {
+      .navbar {
+        padding: 0.55rem 0.65rem !important;
+      }
+
+      .navbar .container-fluid {
+        padding: 0 !important;
+      }
+
+      .navbar-brand {
+        max-width: 100%;
+        gap: 8px !important;
+      }
+
+      .navbar-brand div div:first-child {
+        white-space: normal !important;
+        line-height: 1.25 !important;
+        font-size: 0.74rem !important;
+      }
+
+      .navbar-brand div div:last-child {
+        font-size: 0.6rem !important;
+      }
+
+      .nav-actions {
+        gap: 6px !important;
+        justify-content: center !important;
+      }
+
+      .nav-actions .vr {
+        display: none !important;
+      }
+
+      .nav-btn {
+        padding: 7px 11px !important;
+        border-radius: 9px !important;
+      }
+
+      #btnNavLogin span {
+        display: inline !important;
+        font-size: 0.68rem !important;
+      }
+
+      .container-fluid.p-4 {
+        padding: 0.65rem !important;
+      }
+
+      .glass-card {
+        padding: 0.85rem !important;
+        border-radius: 14px !important;
+      }
+
+      #courseMenu {
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+
+      .meta-card {
+        min-width: 0 !important;
+        width: 100%;
+      }
+
+      .course-pager {
+        width: 100% !important;
+        padding: 8px !important;
+        border-radius: 14px !important;
+        gap: 6px !important;
+        justify-content: flex-start !important;
+      }
+
+      .course-pager .label {
+        flex: 1 1 auto;
+        text-align: center;
+        font-size: 0.8rem !important;
+        min-width: 120px;
+      }
+
+      .course-pager .vr {
+        display: none !important;
+      }
+
+      .course-pager > button.btn:not(.btn-outline-secondary) {
+        margin-left: 0 !important;
+        font-size: 0.68rem !important;
+        padding: 6px 10px !important;
+        border-radius: 10px !important;
+        white-space: nowrap !important;
+        flex: 1 1 calc(50% - 6px);
+        justify-content: center;
+      }
+
+      .course-pager > .btn-export-excel,
+      .course-pager > .btn-export-pdf {
+        padding: 6px 10px !important;
+        border-radius: 10px !important;
+        font-size: 0.68rem !important;
+      }
+
+      .search-result-info {
+        gap: 8px;
+      }
+    }
+
+    /* ==========================================================
+       CHẾ ĐỘ CHỈ XEM (VIEW-ONLY MODE: khanhbang, vinhhien)
+    ========================================================== */
+    body.view-only-mode #btnNavAccounting,
+    body.view-only-mode #btnNavImport,
+    body.view-only-mode #btnNavStats,
+    body.view-only-mode #btnNavFinancial,
+    body.view-only-mode #btnNavGrad,
+    body.view-only-mode #btnNavBatch,
+    body.view-only-mode #btnNavExamination,
+    body.view-only-mode #btnNavPrint,
+    body.view-only-mode #btnNavPrintDon,
+    body.view-only-mode .nav-actions .vr,
+    body.view-only-mode #coursePager > button:not(.btn-outline-secondary),
+    body.view-only-mode #coursePager > .vr,
+    body.view-only-mode #searchResultInfo button[onclick*="exportCurrent"],
+    body.view-only-mode #advFilterPanel button[onclick*="showPendingStudentsModal"],
+    body.view-only-mode #tableBody .fa-qrcode,
+    body.view-only-mode #updateInfoModal #btnSaveStudentInfo,
+    body.view-only-mode #updateInfoModal #btnDownloadProfileCard,
+    body.view-only-mode #updateInfoModal #btnDownloadStudentPhoto,
+    body.view-only-mode #updateInfoModal #btnDownloadProfileCardFooter,
+    body.view-only-mode #updateInfoModal #btnDownloadStudentPhotoFooter,
+    body.view-only-mode #updateInfoModal button[onclick*="showQrModalFromEdit"],
+    body.view-only-mode #updateInfoModal button[onclick*="printDonFromEdit"],
+    body.view-only-mode #updateInfoModal button[onclick*="downloadWordDonFromEdit"],
+    body.view-only-mode #updateInfoModal button[onclick*="downloadPdfDonFromEdit"],
+    body.view-only-mode #updateInfoModal button[onclick*="toggleFullEditNote"],
+    body.view-only-mode #updateInfoModal #uInfoNewGhiChu,
+    body.view-only-mode #updateInfoModal #uInfoFullNoteWrapper,
+    body.view-only-mode #updateInfoModal #uInfoPhotoOverlay,
+    body.view-only-mode #updateInfoModal .modal-footer > div:first-child {
+      display: none !important;
+    }
+
+    body.view-only-mode #updateInfoModal .input-group:has(#uInfoNewGhiChu) {
+      display: none !important;
+    }
+
+    body.view-only-mode #coursePager {
+      width: fit-content;
+      max-width: 100%;
+    }
   </style>
 </head>
 
@@ -3987,8 +4160,39 @@
       return null;
     };
 
+    var VIEW_ONLY_USERS_MAP = {
+      khanhbang: true,
+      vinhhien: true
+    };
+
+    window.isViewOnlyUser = function (userObj) {
+      var u = userObj;
+      if (!u) {
+        if (_loggedUser && Date.now() < _authExpiry) {
+          u = _loggedUser;
+        } else {
+          try {
+            var rawOnline = localStorage.getItem("ASEAN_ONLINE_AUTH_V1");
+            if (rawOnline) {
+              var parsedOnline = JSON.parse(rawOnline);
+              if (parsedOnline && parsedOnline.expiresAt && Date.now() < Number(parsedOnline.expiresAt)) {
+                u = parsedOnline;
+              }
+            }
+          } catch (e) {}
+        }
+      }
+      if (!u) return false;
+      var uname = String(u.username || "").toLowerCase().trim();
+      var role = String(u.role || "").toUpperCase().trim();
+      return Boolean(u.viewOnly || VIEW_ONLY_USERS_MAP[uname] || role === "VIEWER" || role === "READONLY");
+    };
+
     window.hasPermissionForAction_ = function (userObj, actionType) {
       if (!userObj || !userObj.username) return false;
+      if (window.isViewOnlyUser(userObj)) {
+        return actionType === "VIEW";
+      }
       var uname = String(userObj.username).toLowerCase().trim();
       // user = maitruongan có quyền truy cập full mọi chức năng của các user khác
       if (uname === "maitruongan") return true;
@@ -5592,13 +5796,26 @@
     // Helper to get Google Drive thumbnail URL
     function getGoogleDriveThumb_(driveId) {
       const defaultAvatar = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23cbd5e1'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
-      return driveId ? "https://drive.google.com/thumbnail?id=" + driveId + "&sz=w100" : defaultAvatar;
+      return driveId ? "https://lh3.googleusercontent.com/d/" + driveId + "=w120" : defaultAvatar;
     }
 
     // Helper to get Google Drive full image URL
     function getGoogleDriveFull_(driveId) {
-      return driveId ? "https://drive.google.com/thumbnail?id=" + driveId + "&sz=w1000" : "";
+      return driveId ? "https://lh3.googleusercontent.com/d/" + driveId + "=w1000" : "";
     }
+
+    window.handleAvatarImgError = function (imgEl, driveId) {
+      var fallbackSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23cbd5e1'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
+      if (!imgEl) return;
+      var tried = imgEl.getAttribute("data-fb") || "0";
+      if (driveId && tried === "0") {
+        imgEl.setAttribute("data-fb", "1");
+        imgEl.src = "https://drive.google.com/thumbnail?id=" + driveId + "&sz=w120";
+        return;
+      }
+      imgEl.onerror = null;
+      imgEl.src = fallbackSvg;
+    };
 
     function renderTable(rows, searchTerm) {
       var tb = document.getElementById("tableBody");
@@ -5697,7 +5914,7 @@
 
         h += '<tr class="table-click-row" onclick="window.showEditModal(\'' + escapeJs(r[1]) + '\', \'' + escapeJs(r[2]) + '\')">' +
           '<td class="stt-col">' + (i + 1) + '</td>' +
-          '<td><div class="avatar-wrap"><img src="' + thumb + '" class="avatar-img" onclick="event.stopPropagation(); window.showPhoto(\'' + full + '\', \'' + escapeJs(r[2] || "") + '\')" onerror="this.src=\'data:image/svg+xml,%3Csvg xmlns=\\\'http://www.w3.org/2000/svg\\\' viewBox=\\\'0 0 24 24\\\' fill=\\\'%23cbd5e1\\\'%3E%3Cpath d=\\\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\\\'/%3E%3C/svg\\\'"></div></td>' +
+          '<td><div class="avatar-wrap"><img src="' + thumb + '" class="avatar-img" referrerpolicy="no-referrer" loading="lazy" onclick="event.stopPropagation(); window.showPhoto(\'' + full + '\', \'' + escapeJs(r[2] || "") + '\')" onerror="window.handleAvatarImgError(this, \'' + escapeJs(r[30] || "") + '\')"></div></td>' +
           '<td class="mahv-col">' +
             '<div class="d-flex align-items-center gap-2">' +
               highlightText(r[1], hl) +
@@ -5871,6 +6088,8 @@
           "</div>";
       });
 
+      var isViewerMode = window.isViewOnlyUser && window.isViewOnlyUser();
+
       // ✅ NGÀY TỐT NGHIỆP Ô VÀNG (TRẤN TRƯỚC Ô TẢI ẢNH)
       if (!isAllCourses) {
         var mKhoa = r[16];
@@ -5883,7 +6102,7 @@
           '<div class="meta-value fw-bold text-dark">' + gDate + '</div>' +
           "</div>" +
           "</div>";
-      } else {
+      } else if (!isViewerMode) {
         html +=
           '<div class="meta-card" style="cursor:pointer; border: 1.5px solid #16a34a; background: linear-gradient(135deg, #fff 0%, #dcfce7 100%); transition: all 0.3s; position:relative; overflow:hidden" onclick="window.openGradUpdateModal()">' +
           '<div class="meta-icon" style="color: #16a34a"><i class="fas fa-user-graduate"></i></div>' +
@@ -5895,8 +6114,8 @@
           "</div>";
       }
 
-      // ✅ Nút Tải ảnh khóa học (Đã đồng bộ giao diện)
-      if (!isAllCourses) {
+      // ✅ Nút Tải ảnh khóa học & Xuất file (Ẩn hoàn toàn ở chế độ Chỉ xem)
+      if (!isAllCourses && !isViewerMode) {
         html +=
           '<div class="meta-card" style="cursor:pointer; border: 1px dashed var(--primary); background: rgba(37, 99, 235, 0.05)" onclick="window.downloadCourseImages()">' +
           '<div class="meta-icon text-primary"><i class="fas fa-cloud-download-alt"></i></div>' +
@@ -5944,14 +6163,17 @@
       grid.innerHTML = html;
 
       // ✅ CẬP NHẬT TRẠNG THÁI INPUT NGÀY TỐT NGHIỆP
-      if (!isAllCourses) {
-        var mKhoa = r[16];
-        var gDate = (window.getEffectiveCourseGradDate ? window.getEffectiveCourseGradDate(mKhoa) : _extraData.courseGrad[mKhoa]) || "";
-        if (gDate) {
-          var p = gDate.split("/");
-          if (p.length === 3) document.getElementById("courseGradDate").value = p[2] + "-" + p[1] + "-" + p[0];
-        } else {
-          document.getElementById("courseGradDate").value = "";
+      if (!isAllCourses && !isViewerMode) {
+        var gradInputEl = document.getElementById("courseGradDate");
+        if (gradInputEl) {
+          var mKhoa = r[16];
+          var gDate = (window.getEffectiveCourseGradDate ? window.getEffectiveCourseGradDate(mKhoa) : _extraData.courseGrad[mKhoa]) || "";
+          if (gDate) {
+            var p = gDate.split("/");
+            if (p.length === 3) gradInputEl.value = p[2] + "-" + p[1] + "-" + p[0];
+          } else {
+            gradInputEl.value = "";
+          }
         }
       }
     }
@@ -7077,16 +7299,27 @@
         // Render lịch sử ghi chú
         window.renderNoteHistoryUI(items.note || "");
 
-        // Cho phép tất cả user đã đăng nhập chỉnh sửa SĐT, Đầu mối, Ghi chú (Tốt nghiệp đã phân quyền riêng ở trên)
-        document.getElementById("uInfoSdt").disabled = false;
-        document.getElementById("uInfoDauMoi").disabled = false;
-        document.getElementById("uInfoNewGhiChu").disabled = false;
-        document.getElementById("uInfoGhiChu").disabled = false;
+        // Khóa toàn bộ chỉnh sửa đối với tài khoản chỉ xem (khanhbang, vinhhien)
+        var isViewOnly = window.isViewOnlyUser && window.isViewOnlyUser();
+        document.getElementById("uInfoSdt").disabled = isViewOnly;
+        document.getElementById("uInfoDauMoi").disabled = isViewOnly;
+        document.getElementById("uInfoNewGhiChu").disabled = isViewOnly;
+        document.getElementById("uInfoGhiChu").disabled = isViewOnly;
 
         var btnSave = document.getElementById("btnSaveStudentInfo");
         if (btnSave) {
-          btnSave.disabled = false;
-          btnSave.removeAttribute("title");
+          btnSave.disabled = isViewOnly;
+          btnSave.style.display = isViewOnly ? "none" : "";
+          if (!isViewOnly) btnSave.removeAttribute("title");
+        }
+        var cancelBtnSpan = document.querySelector("#updateInfoModal .modal-footer button[data-bs-dismiss='modal'] span");
+        if (cancelBtnSpan) {
+          cancelBtnSpan.innerText = isViewOnly ? "ĐÓNG" : "HỦY";
+        }
+        var previewImg = document.getElementById("uInfoPhotoPreview");
+        if (previewImg) {
+          previewImg.setAttribute("referrerpolicy", "no-referrer");
+          previewImg.onerror = function () { window.handleAvatarImgError(previewImg, _curDriveId); };
         }
 
         if (typeof window.snapshotUpdateInfoModal === "function") window.snapshotUpdateInfoModal();
@@ -13819,11 +14052,20 @@
 
     window.updateNavbarUserStatus = function () {
       window.restoreAuthCookie();
+      var isViewer = window.isViewOnlyUser && window.isViewOnlyUser();
+      if (document.body) {
+        document.body.classList.toggle("view-only-mode", !!isViewer);
+      }
+
+      if (isViewer && _isAccountingMode) {
+        _isAccountingMode = false;
+      }
+
       var btn = document.getElementById("btnNavLogin");
       var txt = document.getElementById("navLoginText");
       if (btn && txt) {
         if (_loggedUser && Date.now() < _authExpiry) {
-          txt.innerText = _loggedUser.user.toUpperCase();
+          txt.innerText = _loggedUser.user.toUpperCase() + (isViewer ? " (CHỈ XEM)" : "");
           btn.classList.add("active");
         } else {
           txt.innerText = "ĐĂNG NHẬP";
@@ -13834,10 +14076,62 @@
       // Nút XÓA KHÓA chỉ hiện lên khi đăng nhập user = maitruongan
       var btnDel = document.getElementById("btnDeleteCourse");
       if (btnDel) {
-        var isMTA = Boolean(_loggedUser && Date.now() < _authExpiry && String(_loggedUser.username || "").toLowerCase().trim() === "maitruongan");
+        var isMTA = Boolean(!isViewer && _loggedUser && Date.now() < _authExpiry && String(_loggedUser.username || "").toLowerCase().trim() === "maitruongan");
         btnDel.style.display = isMTA ? "inline-flex" : "none";
       }
     };
+
+    // Chặn cứng toàn bộ hàm chức năng ngoài xem dữ liệu cho tài khoản Chỉ xem (khanhbang, vinhhien)
+    (function installViewOnlyActionGuards() {
+      var restrictedFns = [
+        "toggleAccountingMode",
+        "showImportModal",
+        "showStatistics",
+        "showFinancialStats",
+        "showGradStatistics",
+        "openBatchUpdateModal",
+        "showExaminationManagement",
+        "openPrintModal",
+        "openPrintDonModal",
+        "openGradUpdateModal",
+        "saveStudentInfo",
+        "saveCourseGrad",
+        "exportCurrentToExcel",
+        "exportCurrentToPdf",
+        "exportCourseStudents",
+        "exportCourseStudentsPdf",
+        "downloadCourseImages",
+        "downloadCourseQrs",
+        "downloadCourseProfileCards",
+        "showUploadCoursePhotosModal",
+        "deleteCurrentCourse",
+        "downloadSingleProfileCard",
+        "downloadCurrentStudentPhoto",
+        "printDonFromEdit",
+        "downloadWordDonFromEdit",
+        "downloadPdfDonFromEdit",
+        "showPendingStudentsModal"
+      ];
+      restrictedFns.forEach(function (fnName) {
+        var orig = window[fnName];
+        if (typeof orig === "function") {
+          window[fnName] = function () {
+            if (window.isViewOnlyUser && window.isViewOnlyUser()) {
+              if (typeof Swal !== "undefined") {
+                Swal.fire({
+                  icon: "info",
+                  title: "Tài khoản chỉ xem",
+                  text: "Tài khoản của bạn chỉ được phép xem danh sách học viên, không có quyền sử dụng chức năng này.",
+                  confirmButtonColor: "#0f172a"
+                });
+              }
+              return;
+            }
+            return orig.apply(this, arguments);
+          };
+        }
+      });
+    })();
 
     window.updateNavbarUserStatus();
     window.refreshData();

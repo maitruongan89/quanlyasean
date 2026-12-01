@@ -201,15 +201,29 @@
     return null;
   }
 
+  var VIEW_ONLY_USERS = {
+    khanhbang: true,
+    vinhhien: true
+  };
+
+  function isSessionViewOnly(sess) {
+    if (!sess) return false;
+    var uname = String(sess.username || "").toLowerCase().trim();
+    var role = String(sess.role || "").toUpperCase().trim();
+    return Boolean(sess.viewOnly || VIEW_ONLY_USERS[uname] || role === "VIEWER" || role === "READONLY");
+  }
+
   function saveOnlineSession(sess) {
     if (!sess || !sess.token) return;
+    var isViewer = isSessionViewOnly(sess);
     try {
       localStorage.setItem(STORAGE_KEY_ONLINE_AUTH, JSON.stringify({
         token: sess.token,
         expiresAt: sess.expiresAt,
         user: sess.user,
         username: sess.username,
-        role: sess.role
+        role: isViewer ? "VIEWER" : sess.role,
+        viewOnly: isViewer
       }));
     } catch (e) {}
     syncSessionToAppNavbar(sess);
@@ -223,12 +237,17 @@
 
   function syncSessionToAppNavbar(sess) {
     if (!sess || !sess.username) return;
+    var isViewer = isSessionViewOnly(sess);
+    if (document.body) {
+      document.body.classList.toggle("view-only-mode", isViewer);
+    }
     var remainingMs = Math.max(60000, (Number(sess.expiresAt) || (Date.now() + 86400000)) - Date.now());
     var userObj = {
       success: true,
       user: sess.user || sess.username,
       username: sess.username,
-      role: sess.role || "USER"
+      role: isViewer ? "VIEWER" : (sess.role || "USER"),
+      viewOnly: isViewer
     };
     if (typeof window.saveAuthCookie === "function") {
       try {
