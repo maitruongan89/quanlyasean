@@ -69,7 +69,8 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify({
         action: "rpc",
         method: body.method || "",
-        args: Array.isArray(body.args) ? body.args : []
+        args: Array.isArray(body.args) ? body.args : [],
+        sessionToken: body.sessionToken || ""
       }),
       redirect: "follow"
     });

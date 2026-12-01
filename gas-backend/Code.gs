@@ -158,6 +158,17 @@ var SH_HEADERS = [
   "Ghi Chú"
 ];
 
+var ONLINE_SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 giờ
+var ONLINE_SESSION_PREFIX = "ONLINE_SESS_";
+
+var PUBLIC_RPC_METHODS_ = {
+  verifyOnlineAccess: true,
+  validateOnlineSession: true,
+  logoutOnlineSession: true,
+  getStudentProfile: true,
+  getWebAppUrl: true
+};
+
 function createJsonOutput_(payload) {
   return ContentService
     .createTextOutput(JSON.stringify(payload))
@@ -167,6 +178,9 @@ function createJsonOutput_(payload) {
 function executeRpcMethod_(method, args) {
   var safeArgs = Array.isArray(args) ? args : [];
   var handlers = {
+    verifyOnlineAccess: verifyOnlineAccess,
+    validateOnlineSession: validateOnlineSession,
+    logoutOnlineSession: logoutOnlineSession,
     checkUserAuth: checkUserAuth,
     changeUserPassword: changeUserPassword,
     addActivityLog: addActivityLog,
@@ -219,12 +233,27 @@ function doPost(e) {
         __rpc_ok: true,
         status: "online",
         unit: CONFIG.HARDCODED_UNIT,
-        webAppUrl: ScriptApp.getService().getUrl()
+        webAppUrl: ScriptApp.getService().getUrl(),
+        authRequired: true
       });
     }
 
     var method = body.method || (e && e.parameter && e.parameter.method) || "";
     var args = Array.isArray(body.args) ? body.args : [];
+
+    // ✅ Bảo vệ tầng Backend: Mọi hàm dữ liệu online bắt buộc phải có sessionToken hợp lệ (24h)
+    if (!PUBLIC_RPC_METHODS_[method]) {
+      var sessionToken = body.sessionToken || (e && e.parameter && e.parameter.sessionToken) || "";
+      var sessCheck = validateOnlineSession(sessionToken);
+      if (!sessCheck || !sessCheck.valid) {
+        return createJsonOutput_({
+          __rpc_ok: false,
+          __auth_required: true,
+          error: "Phiên truy cập chưa được xác thực hoặc đã hết hạn. Vui lòng đăng nhập lại."
+        });
+      }
+    }
+
     var result = executeRpcMethod_(method, args);
 
     return createJsonOutput_({
@@ -251,12 +280,23 @@ function doGet(e) {
       __rpc_ok: true,
       status: "online",
       unit: CONFIG.HARDCODED_UNIT,
-      webAppUrl: ScriptApp.getService().getUrl()
+      webAppUrl: ScriptApp.getService().getUrl(),
+      authRequired: true
     });
   }
 
   if (params.action === "rpc" && params.method) {
     try {
+      if (!PUBLIC_RPC_METHODS_[params.method]) {
+        var getSessCheck = validateOnlineSession(params.sessionToken || "");
+        if (!getSessCheck || !getSessCheck.valid) {
+          return createJsonOutput_({
+            __rpc_ok: false,
+            __auth_required: true,
+            error: "Phiên truy cập chưa được xác thực hoặc đã hết hạn."
+          });
+        }
+      }
       var parsedArgs = params.args ? JSON.parse(params.args) : [];
       var rpcResult = executeRpcMethod_(params.method, parsedArgs);
       return createJsonOutput_({
@@ -368,11 +408,9 @@ function getUserFullName_(authUser) {
   return full || uname || "Người dùng";
 }
 
-function checkUserAuth(u, p, actionType) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+function ensureUsersSheet_(ss) {
   var sh = ss.getSheetByName(SH_USERS);
   if (!sh) {
-    // Tự động tạo nếu chưa có
     sh = ss.insertSheet(SH_USERS);
     sh.appendRow(["Username", "Password", "FullName", "Role"]);
     sh.appendRow(["thaonguyen", "123456", "Thảo Nguyên", "EDITOR"]);
@@ -381,8 +419,178 @@ function checkUserAuth(u, p, actionType) {
     sh.appendRow(["hathanh", "123456", "Hà Thanh", "ACCOUNTANT"]);
     sh.getRange("A1:D1").setFontWeight("bold").setBackground("#e2e8f0");
   }
+  return sh;
+}
+
+function generateOnlineToken_(username) {
+  var seed = Utilities.getUuid() + "|" + String(username || "") + "|" + Date.now() + "|" + Math.random();
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, seed, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) {
+    var v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? "0" + v : v;
+  }).join("");
+}
+
+function cleanupExpiredOnlineSessions_(props) {
+  try {
+    var all = props.getProperties();
+    var now = Date.now();
+    Object.keys(all).forEach(function (k) {
+      if (k.indexOf(ONLINE_SESSION_PREFIX) === 0) {
+        try {
+          var parsed = JSON.parse(all[k]);
+          if (!parsed || !parsed.expiresAt || now >= parsed.expiresAt) {
+            props.deleteProperty(k);
+          }
+        } catch (eParse) {
+          props.deleteProperty(k);
+        }
+      }
+    });
+  } catch (eClean) {}
+}
+
+function validateOnlineSession(token) {
+  try {
+    var cleanToken = safeTrim_(token);
+    if (!cleanToken || cleanToken.length < 16) return { valid: false };
+    var props = PropertiesService.getScriptProperties();
+    var raw = props.getProperty(ONLINE_SESSION_PREFIX + cleanToken);
+    if (!raw) return { valid: false };
+    var sess = JSON.parse(raw);
+    if (!sess || !sess.expiresAt || Date.now() >= sess.expiresAt) {
+      props.deleteProperty(ONLINE_SESSION_PREFIX + cleanToken);
+      return { valid: false };
+    }
+    return {
+      valid: true,
+      username: sess.username,
+      user: sess.user,
+      role: sess.role,
+      expiresAt: sess.expiresAt
+    };
+  } catch (e) {
+    return { valid: false };
+  }
+}
+
+function logoutOnlineSession(token) {
+  try {
+    var cleanToken = safeTrim_(token);
+    if (cleanToken) {
+      var props = PropertiesService.getScriptProperties();
+      var key = ONLINE_SESSION_PREFIX + cleanToken;
+      var raw = props.getProperty(key);
+      if (raw) {
+        try {
+          var sess = JSON.parse(raw);
+          if (sess && sess.username) {
+            addActivityLog((sess.user || sess.username) + " (" + sess.username + ")", "ONLINE_LOGOUT", "Đăng xuất & khóa truy cập web online");
+          }
+        } catch (eL) {}
+      }
+      props.deleteProperty(key);
+    }
+    return { success: true };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  }
+}
+
+function verifyOnlineAccess(username, password) {
+  try {
+    var userIn = safeTrim_(username).toLowerCase();
+    var passIn = String(password === null || password === undefined ? "" : password);
+
+    if (!userIn || !passIn) {
+      return { success: false, message: "Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu." };
+    }
+
+    // Chống dò mật khẩu: tối đa 8 lần sai / 10 phút cho mỗi tài khoản
+    var cache = CacheService.getScriptCache();
+    var rlKey = "ONLINE_RL_" + userIn.replace(/[^a-z0-9_.-]/g, "_");
+    var failCount = parseInt(cache.get(rlKey) || "0", 10) || 0;
+    if (failCount >= 8) {
+      return {
+        success: false,
+        message: "Nhập sai quá nhiều lần. Vui lòng thử lại sau 10 phút."
+      };
+    }
+
+    var ss = getSS_();
+    var sh = ensureUsersSheet_(ss);
+    var lastRow = sh.getLastRow();
+    var lastCol = Math.max(4, sh.getLastColumn());
+    var data = lastRow >= 2 ? sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues() : [];
+
+    var matched = null;
+    for (var i = 0; i < data.length; i++) {
+      var rowUser = safeTrim_(data[i][0]).toLowerCase();
+      if (!rowUser) continue;
+      var rowPass = String(data[i][1] || "");
+      var rowName = safeTrim_(data[i][2]) || getUserFullName_({ username: rowUser });
+      var rowRole = safeTrim_(data[i][3]) || "USER";
+
+      if (rowUser === userIn && rowPass === passIn) {
+        matched = {
+          username: rowUser,
+          user: rowName,
+          role: rowRole
+        };
+        break;
+      }
+    }
+
+    if (!matched) {
+      cache.put(rlKey, String(failCount + 1), 600);
+      addActivityLog(userIn, "ONLINE_LOGIN_FAIL", "Đăng nhập cổng web online thất bại");
+      return {
+        success: false,
+        message: "Sai tên đăng nhập hoặc mật khẩu."
+      };
+    }
+
+    cache.remove(rlKey);
+
+    var token = generateOnlineToken_(matched.username);
+    var expiresAt = Date.now() + ONLINE_SESSION_TTL_MS;
+    var props = PropertiesService.getScriptProperties();
+    cleanupExpiredOnlineSessions_(props);
+    props.setProperty(
+      ONLINE_SESSION_PREFIX + token,
+      JSON.stringify({
+        username: matched.username,
+        user: matched.user,
+        role: matched.role,
+        createdAt: Date.now(),
+        expiresAt: expiresAt
+      })
+    );
+
+    addActivityLog(
+      matched.user + " (" + matched.username + ")",
+      "ONLINE_LOGIN",
+      "Đăng nhập mở khóa cổng web online (phiên 24h)"
+    );
+
+    return {
+      success: true,
+      token: token,
+      expiresAt: expiresAt,
+      user: matched.user,
+      username: matched.username,
+      role: matched.role
+    };
+  } catch (err) {
+    return { success: false, message: "Lỗi xác thực máy chủ: " + err.toString() };
+  }
+}
+
+function checkUserAuth(u, p, actionType) {
+  var ss = getSS_();
+  var sh = ensureUsersSheet_(ss);
   
-  var data = sh.getDataRange().getValues();
+  var data = sh.getDataRange().getDisplayValues();
   for (var i = 1; i < data.length; i++) {
     var user = String(data[i][0]).toLowerCase().trim();
     var pass = String(data[i][1]);
@@ -410,16 +618,16 @@ function checkUserAuth(u, p, actionType) {
 }
 
 function changeUserPassword(u, oldP, newP) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSS_();
   var sh = ss.getSheetByName(SH_USERS);
   if (!sh) return { success: false, message: "Hệ thống tài khoản chưa được thiết lập." };
   
-  var data = sh.getDataRange().getValues();
+  var data = sh.getDataRange().getDisplayValues();
   for (var i = 1; i < data.length; i++) {
-    var user = String(data[i][0]).toLowerCase();
+    var user = String(data[i][0]).toLowerCase().trim();
     var pass = String(data[i][1]);
-    if (user === String(u).toLowerCase() && pass === String(oldP)) {
-      sh.getRange(i + 1, 2).setValue(newP);
+    if (user === String(u).toLowerCase().trim() && pass === String(oldP)) {
+      sh.getRange(i + 1, 2).setNumberFormat("@").setValue(String(newP));
       addActivityLog(u, "CHANGE_PASSWORD", "Đổi mật khẩu thành công");
       return { success: true };
     }

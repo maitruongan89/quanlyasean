@@ -1,9 +1,14 @@
 /**
  * ============================================================================
- * TRƯỜNG TCN TH ASEAN - GOOGLE APPS SCRIPT BRIDGE (gas-shim.js)
+ * TRƯỜNG TCN TH ASEAN - GOOGLE APPS SCRIPT BRIDGE & SECURITY GATE (gas-shim.js)
  * ============================================================================
- * Cầu nối giúp toàn bộ giao diện Index.html & StudentProfile.html chạy trực tiếp
- * trên GitHub Pages / Vercel mà vẫn đọc/ghi dữ liệu thật trên Google Sheets & Drive.
+ * 1. Cầu nối giả lập google.script.run giúp toàn bộ giao diện Index.html &
+ *    StudentProfile.html chạy trực tiếp trên GitHub Pages / Vercel.
+ * 2. Cổng bảo mật bắt buộc đăng nhập (Username + Password từ Sheet USERS,
+ *    giữ phiên 24 giờ, xác thực bằng Session Token phía Backend Code.gs).
+ * 3. Tự động ẩn nút API khi tải dữ liệu thành công (vẫn mở được bằng Alt+Shift+G).
+ * 4. Trang quét mã QR Hồ sơ học viên (student.html / ?view=student&id=...)
+ *    vẫn hoạt động công khai không bị chặn bởi cổng bảo mật.
  */
 (function () {
   // Nếu đang chạy bên trong iframe gốc của Google Apps Script thì giữ nguyên runtime gốc
@@ -24,28 +29,46 @@
     }
   } catch (eRedirect) {}
 
+  function isStudentPublicPage() {
+    var p = window.location.pathname || "";
+    var q = window.location.search || "";
+    return /student(\.html)?$/i.test(p) || q.indexOf("view=student") !== -1;
+  }
+
+  var IS_PUBLIC_STUDENT_VIEW = isStudentPublicPage();
+
   // ==========================================================================
   // CẤU HÌNH URL GOOGLE APPS SCRIPT WEB APP (/exec)
-  // Có thể dán cố định link /exec vào DEFAULT_GAS_WEB_APP_URL bên dưới,
-  // hoặc nhập trực tiếp trên giao diện Web (hệ thống sẽ tự động đồng bộ toàn hệ thống).
   // ==========================================================================
   var DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxXPCoZhgGIJUdlLJXJQ1pqSMy47vezSzehJOPEqXe-4bgY0NyWsU5IDf6ZObMJ09E39g/exec";
   var STORAGE_KEY_GAS_URL = "ASEAN_QLHV_GAS_EXEC_URL_V1";
+  var STORAGE_KEY_ONLINE_AUTH = "ASEAN_ONLINE_AUTH_V1";
   var CLOUD_CONFIG_TOPIC = "asean_tcn_qlhv_gas_endpoint_2026_v1";
   var CLOUD_CONFIG_URL = "https://ntfy.sh/" + CLOUD_CONFIG_TOPIC;
+
+  var PUBLIC_METHODS = {
+    verifyOnlineAccess: true,
+    validateOnlineSession: true,
+    logoutOnlineSession: true,
+    getStudentProfile: true,
+    getWebAppUrl: true
+  };
 
   var resolvedGasUrl = "";
   var configDiscoveryPromise = null;
   var pendingModalCallbacks = [];
-  var isModalOpen = false;
+  var isConfigModalOpen = false;
+  var hasLoadedDataSuccessfully = false;
+
+  // Trạng thái cổng bảo mật Online (24h)
+  var isSecurityGateOpen = false;
+  var authWaitQueue = [];
 
   function cleanGasUrl(raw) {
     if (!raw || typeof raw !== "string") return "";
     var u = raw.trim();
     if (!u) return "";
-    // Chỉ chấp nhận URL hợp lệ của Google Apps Script
     if (u.indexOf("https://script.google.com/macros/s/") === 0) {
-      // Nếu người dùng dán link /dev hoặc thiếu /exec thì chuẩn hóa
       u = u.split("?")[0].split("#")[0];
       return u;
     }
@@ -94,14 +117,12 @@
     updateFloatingBadgeStatus(true);
 
     if (broadcastCloud) {
-      // 1. Lưu lên Vercel Serverless /api/rpc (nếu chạy trên Vercel)
       fetch("/api/rpc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "set_config", gasUrl: clean })
       }).catch(function () {});
 
-      // 2. Lưu lên kênh Cloud Config để mọi máy tính / điện thoại khác tự nhận
       fetch(CLOUD_CONFIG_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -111,14 +132,12 @@
     return clean;
   }
 
-  // Tự động tìm URL đã cấu hình từ Vercel /api/rpc hoặc Cloud Config
   function discoverGasUrlAsync() {
     var existing = getLocalGasUrl();
     if (existing) return Promise.resolve(existing);
     if (configDiscoveryPromise) return configDiscoveryPromise;
 
     configDiscoveryPromise = new Promise(function (resolve) {
-      // Bước 1: Thử hỏi /api/rpc?action=config (trên Vercel)
       fetch("/api/rpc?action=config", { method: "GET", cache: "no-store" })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (data) {
@@ -131,7 +150,6 @@
         .catch(function () { return false; })
         .then(function (foundOnVercel) {
           if (foundOnVercel) return;
-          // Bước 2: Thử lấy bản ghi cấu hình gần nhất từ Cloud Config
           return fetch(CLOUD_CONFIG_URL + "/json?poll=1&since=all", { method: "GET", cache: "no-store" })
             .then(function (r) { return r.ok ? r.text() : ""; })
             .then(function (text) {
@@ -168,7 +186,324 @@
   }
 
   // ==========================================================================
-  // GIAO DIỆN CẤU HÌNH KẾT NỐI GOOGLE APPS SCRIPT (HIỆN KHI CHƯA CÓ URL)
+  // QUẢN LÝ PHIÊN ĐĂNG NHẬP ONLINE 24 GIỜ
+  // ==========================================================================
+  function getSavedOnlineSession() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY_ONLINE_AUTH);
+      if (!raw) return null;
+      var sess = JSON.parse(raw);
+      if (sess && sess.token && sess.expiresAt && Date.now() < Number(sess.expiresAt)) {
+        return sess;
+      }
+      localStorage.removeItem(STORAGE_KEY_ONLINE_AUTH);
+    } catch (e) {}
+    return null;
+  }
+
+  function saveOnlineSession(sess) {
+    if (!sess || !sess.token) return;
+    try {
+      localStorage.setItem(STORAGE_KEY_ONLINE_AUTH, JSON.stringify({
+        token: sess.token,
+        expiresAt: sess.expiresAt,
+        user: sess.user,
+        username: sess.username,
+        role: sess.role
+      }));
+    } catch (e) {}
+    syncSessionToAppNavbar(sess);
+  }
+
+  function clearOnlineSession() {
+    try {
+      localStorage.removeItem(STORAGE_KEY_ONLINE_AUTH);
+    } catch (e) {}
+  }
+
+  function syncSessionToAppNavbar(sess) {
+    if (!sess || !sess.username) return;
+    var remainingMs = Math.max(60000, (Number(sess.expiresAt) || (Date.now() + 86400000)) - Date.now());
+    var userObj = {
+      success: true,
+      user: sess.user || sess.username,
+      username: sess.username,
+      role: sess.role || "USER"
+    };
+    if (typeof window.saveAuthCookie === "function") {
+      try {
+        window.saveAuthCookie(userObj, remainingMs);
+        if (typeof window.updateNavbarUserStatus === "function") {
+          window.updateNavbarUserStatus();
+        }
+        if (typeof window.applyStudentModalPermissions === "function") {
+          window.applyStudentModalPermissions();
+        }
+      } catch (e) {}
+    }
+  }
+
+  // Che kín giao diện nền ngay trong <head> nếu chưa đăng nhập (chống lộ giao diện khi tải trang)
+  function applyPageCloak() {
+    if (IS_PUBLIC_STUDENT_VIEW) return;
+    if (document.getElementById("asean-gate-cloak")) return;
+    var style = document.createElement("style");
+    style.id = "asean-gate-cloak";
+    style.textContent = [
+      "html, body { overflow: hidden !important; background: #0b1324 !important; }",
+      "body > *:not(#asean-security-gate):not(#asean-gas-config-overlay) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function removePageCloak() {
+    var cloak = document.getElementById("asean-gate-cloak");
+    if (cloak && cloak.parentNode) {
+      cloak.parentNode.removeChild(cloak);
+    }
+  }
+
+  if (!IS_PUBLIC_STUDENT_VIEW && !getSavedOnlineSession()) {
+    applyPageCloak();
+  }
+
+  // ==========================================================================
+  // BẢNG BẢO MẬT ĐĂNG NHẬP (USERNAME + PASSWORD TỪ SHEET USERS)
+  // ==========================================================================
+  function showSecurityGateModal(initialErrorMsg) {
+    if (IS_PUBLIC_STUDENT_VIEW) return;
+    applyPageCloak();
+
+    if (isSecurityGateOpen) {
+      var errBox = document.getElementById("asean-gate-err");
+      if (errBox && initialErrorMsg) {
+        errBox.style.display = "block";
+        errBox.textContent = initialErrorMsg;
+      }
+      return;
+    }
+    isSecurityGateOpen = true;
+
+    function mountGate() {
+      var old = document.getElementById("asean-security-gate");
+      if (old) old.remove();
+
+      var gate = document.createElement("div");
+      gate.id = "asean-security-gate";
+      gate.style.cssText = [
+        "position:fixed",
+        "inset:0",
+        "z-index:2147483645",
+        "display:flex",
+        "align-items:center",
+        "justify-content:center",
+        "padding:20px",
+        "background:radial-gradient(circle at 20% 20%, rgba(37,99,235,0.22) 0%, rgba(15,23,42,0.97) 55%, #070d1a 100%)",
+        "font-family:'Be Vietnam Pro',system-ui,-apple-system,sans-serif",
+        "opacity:1",
+        "transition:opacity 0.28s ease"
+      ].join(";");
+
+      gate.innerHTML = [
+        '<style>',
+        '  @keyframes aseanGateShake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-7px)} 40%,80%{transform:translateX(7px)} }',
+        '  .asean-gate-shake { animation: aseanGateShake 0.36s ease; }',
+        '  .asean-gate-input:focus { border-color:#c5a059 !important; box-shadow:0 0 0 3px rgba(197,160,89,0.2) !important; background:#fff !important; }',
+        '  .asean-gate-btn:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 10px 24px rgba(197,160,89,0.35) !important; }',
+        '  .asean-gate-btn:active:not(:disabled) { transform:translateY(0); }',
+        '</style>',
+        '<div id="asean-gate-card" style="width:100%;max-width:430px;background:#ffffff;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(197,160,89,0.35);">',
+        '  <div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 65%,#0f172a 100%);padding:26px 26px 22px;text-align:center;border-bottom:3px solid #c5a059;position:relative;">',
+        '    <div style="width:62px;height:62px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#c5a059 0%,#9a742f 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 25px rgba(197,160,89,0.35);font-size:28px;color:#fff;">🛡️</div>',
+        '    <div style="color:#f8fafc;font-weight:800;font-size:15.5px;letter-spacing:0.6px;text-transform:uppercase;line-height:1.35;">TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN</div>',
+        '    <div style="color:#e2c686;font-size:11.5px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;margin-top:5px;">CỔNG XÁC THỰC TRUY CẬP HỆ THỐNG</div>',
+        '  </div>',
+        '  <form id="asean-gate-form" autocomplete="on" style="padding:26px 26px 22px;">',
+        '    <div style="font-size:12.5px;color:#475569;text-align:center;margin-bottom:18px;line-height:1.5;">',
+        '      Vui lòng đăng nhập bằng tài khoản nội bộ được cấp trên hệ thống để tiếp tục làm việc.',
+        '    </div>',
+        '    <div style="margin-bottom:14px;">',
+        '      <label for="asean-gate-user" style="display:block;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;">Tên đăng nhập (Username)</label>',
+        '      <input id="asean-gate-user" class="asean-gate-input" type="text" name="username" autocomplete="username" placeholder="Nhập tên đăng nhập..." required style="width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;transition:all 0.2s;" />',
+        '    </div>',
+        '    <div style="margin-bottom:14px;">',
+        '      <label for="asean-gate-pass" style="display:block;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;">Mật khẩu</label>',
+        '      <div style="position:relative;">',
+        '        <input id="asean-gate-pass" class="asean-gate-input" type="password" name="password" autocomplete="current-password" placeholder="••••••••" required style="width:100%;box-sizing:border-box;padding:12px 44px 12px 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;transition:all 0.2s;" />',
+        '        <button id="asean-gate-toggle-pass" type="button" title="Hiện / ẩn mật khẩu" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:#64748b;cursor:pointer;font-size:16px;padding:4px 6px;">👁️</button>',
+        '      </div>',
+        '    </div>',
+        '    <div id="asean-gate-err" style="display:' + (initialErrorMsg ? 'block' : 'none') + ';background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:600;margin-bottom:14px;line-height:1.45;">' + (initialErrorMsg || '') + '</div>',
+        '    <button id="asean-gate-submit" class="asean-gate-btn" type="submit" style="width:100%;padding:13px 18px;border:none;border-radius:12px;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);border-bottom:2px solid #c5a059;color:#fff;font-size:13.5px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 20px rgba(15,23,42,0.28);transition:all 0.2s;">🔐 ĐĂNG NHẬP HỆ THỐNG</button>',
+        '    <div style="margin-top:16px;padding-top:12px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#94a3b8;">',
+        '      <span>🕒 Lưu phiên 24 giờ</span>',
+        '      <span>📞 Hỗ trợ: <b style="color:#64748b;">0905.012.131</b></span>',
+        '    </div>',
+        '  </form>',
+        '</div>'
+      ].join("");
+
+      document.body.appendChild(gate);
+
+      var cardEl = document.getElementById("asean-gate-card");
+      var formEl = document.getElementById("asean-gate-form");
+      var userInput = document.getElementById("asean-gate-user");
+      var passInput = document.getElementById("asean-gate-pass");
+      var toggleBtn = document.getElementById("asean-gate-toggle-pass");
+      var errEl = document.getElementById("asean-gate-err");
+      var submitBtn = document.getElementById("asean-gate-submit");
+
+      setTimeout(function () {
+        if (userInput) userInput.focus();
+      }, 60);
+
+      toggleBtn.onclick = function () {
+        if (passInput.type === "password") {
+          passInput.type = "text";
+          toggleBtn.textContent = "🙈";
+        } else {
+          passInput.type = "password";
+          toggleBtn.textContent = "👁️";
+        }
+        passInput.focus();
+      };
+
+      function showGateError(msg) {
+        errEl.style.display = "block";
+        errEl.textContent = msg;
+        cardEl.classList.remove("asean-gate-shake");
+        void cardEl.offsetWidth;
+        cardEl.classList.add("asean-gate-shake");
+      }
+
+      formEl.onsubmit = function (ev) {
+        ev.preventDefault();
+        var u = (userInput.value || "").trim();
+        var p = passInput.value || "";
+
+        if (!u || !p) {
+          showGateError("Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu.");
+          return;
+        }
+
+        errEl.style.display = "none";
+        submitBtn.disabled = true;
+        submitBtn.innerText = "⏳ ĐANG XÁC THỰC...";
+
+        executeRpcRequest("verifyOnlineAccess", [u, p], false)
+          .then(function (res) {
+            if (res && res.success && res.token) {
+              saveOnlineSession(res);
+              submitBtn.innerText = "✅ ĐĂNG NHẬP THÀNH CÔNG!";
+              submitBtn.style.background = "linear-gradient(135deg,#15803d 0%,#16a34a 100%)";
+
+              setTimeout(function () {
+                isSecurityGateOpen = false;
+                removePageCloak();
+                gate.style.opacity = "0";
+                setTimeout(function () {
+                  if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
+                }, 260);
+                flushAuthWaitQueue();
+              }, 220);
+            } else {
+              submitBtn.disabled = false;
+              submitBtn.innerText = "🔐 ĐĂNG NHẬP HỆ THỐNG";
+              showGateError((res && res.message) || "Sai tên đăng nhập hoặc mật khẩu.");
+              passInput.select();
+            }
+          })
+          .catch(function (err) {
+            submitBtn.disabled = false;
+            submitBtn.innerText = "🔐 ĐĂNG NHẬP HỆ THỐNG";
+            var msg = (err && err.message) ? err.message : String(err);
+            if (msg.indexOf("verifyOnlineAccess") !== -1) {
+              msg = "Máy chủ Google Apps Script chưa cập nhật Code.gs mới nhất (thiếu hàm verifyOnlineAccess). Vui lòng copy Code.gs lên Google Apps Script và bấm Triển khai -> Phiên bản mới.";
+            }
+            showGateError(msg);
+          });
+      };
+    }
+
+    if (document.body) {
+      mountGate();
+    } else {
+      window.addEventListener("DOMContentLoaded", mountGate, { once: true });
+    }
+  }
+
+  function flushAuthWaitQueue() {
+    var pending = authWaitQueue.slice();
+    authWaitQueue = [];
+    if (pending.length === 0) {
+      if (typeof window.refreshData === "function") {
+        window.refreshData();
+      }
+      return;
+    }
+    pending.forEach(function (job) {
+      invokeRemoteGasMethod(job.method, job.args, job.successHandler, job.failureHandler, job.userObject);
+    });
+  }
+
+  function performOnlineLogout() {
+    var sess = getSavedOnlineSession();
+    var tok = sess && sess.token ? sess.token : "";
+    clearOnlineSession();
+    if (typeof window.clearAuthCookie === "function") {
+      try { window.clearAuthCookie(); } catch (e) {}
+    }
+    var finalize = function () {
+      window.location.reload();
+    };
+    if (tok) {
+      executeRpcRequest("logoutOnlineSession", [tok], false)
+        .then(finalize)
+        .catch(finalize);
+    } else {
+      finalize();
+    }
+  }
+
+  // Bọc nút Đăng nhập/Đăng xuất trên Navbar để khi đăng xuất sẽ khóa luôn cổng bảo mật Online
+  function hookNavbarAuthIntegration() {
+    if (IS_PUBLIC_STUDENT_VIEW) return;
+
+    var sess = getSavedOnlineSession();
+    if (sess) {
+      syncSessionToAppNavbar(sess);
+    }
+
+    if (typeof window.handleNavbarLogin === "function" && !window.__aseanNavbarHooked) {
+      window.__aseanNavbarHooked = true;
+      window.handleNavbarLogin = function () {
+        var curSess = getSavedOnlineSession();
+        var displayName = (curSess && curSess.user) ? curSess.user : "Tài khoản hiện tại";
+        if (typeof Swal !== "undefined") {
+          Swal.fire({
+            title: "Đang đăng nhập: " + displayName,
+            text: "Bạn có muốn đăng xuất và khóa màn hình truy cập không?",
+            icon: "info",
+            showCancelButton: true,
+            confirmButtonText: "Đăng xuất & Khóa",
+            cancelButtonText: "Đóng",
+            confirmButtonColor: "#dc3545"
+          }).then(function (result) {
+            if (result.isConfirmed) {
+              performOnlineLogout();
+            }
+          });
+        } else {
+          if (confirm("Đăng xuất khỏi tài khoản " + displayName + " và khóa màn hình?")) {
+            performOnlineLogout();
+          }
+        }
+      };
+    }
+  }
+
+  // ==========================================================================
+  // GIAO DIỆN CẤU HÌNH KẾT NỐI GOOGLE APPS SCRIPT (Alt + Shift + G)
   // ==========================================================================
   function promptForGasUrlModal(forceOpen) {
     return new Promise(function (resolve) {
@@ -179,8 +514,8 @@
       }
 
       pendingModalCallbacks.push(resolve);
-      if (isModalOpen) return;
-      isModalOpen = true;
+      if (isConfigModalOpen) return;
+      isConfigModalOpen = true;
 
       function mountModal() {
         var old = document.getElementById("asean-gas-config-overlay");
@@ -217,18 +552,12 @@
           '  </div>',
           '  <div style="padding:22px;">',
           '    <div style="font-size:13px;color:#334155;line-height:1.55;margin-bottom:14px;">',
-          '      Để ứng dụng trên <b>GitHub / Vercel</b> đồng bộ dữ liệu trực tiếp với Google Sheets và Google Drive của trường, vui lòng dán đường dẫn <b>Web App URL (<code>/exec</code>)</b> từ Google Apps Script vào ô bên dưới:',
+          '      Dán đường dẫn <b>Web App URL (<code>/exec</code>)</b> từ Google Apps Script vào ô bên dưới:',
           '    </div>',
           '    <label style="display:block;font-size:11px;font-weight:700;color:#0f172a;text-transform:uppercase;margin-bottom:6px;">Google Apps Script Web App URL (/exec):</label>',
           '    <input id="asean-gas-url-input" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" value="' + (currentVal || "") + '" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:13px;color:#0f172a;outline:none;margin-bottom:10px;" />',
           '    <div id="asean-gas-status-msg" style="font-size:12px;min-height:18px;margin-bottom:12px;color:#64748b;">',
           '      💡 <i>Chỉ cần dán 1 lần duy nhất — hệ thống sẽ tự động lưu và đồng bộ cho các thiết bị khác.</i>',
-          '    </div>',
-          '    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:11.5px;color:#475569;margin-bottom:16px;line-height:1.5;">',
-          '      <b>Cách lấy link trên Google Apps Script:</b><br/>',
-          '      1. Cập nhật file <code>Code.gs</code> mới nhất lên Google Apps Script.<br/>',
-          '      2. Bấm <b>Triển khai (Deploy)</b> &rarr; <b>Triển khai mới (New deployment)</b> (hoặc <i>Quản lý các bản triển khai &rarr; Phiên bản mới</i>).<br/>',
-          '      3. Chọn <b>Ứng dụng web (Web app)</b>, quyền truy cập: <b>Bất kỳ ai (Anyone)</b> &rarr; Copy đường dẫn <code>https://script.google.com/macros/s/.../exec</code>.',
           '    </div>',
           '    <div style="display:flex;justify-content:flex-end;gap:10px;">',
           currentVal ? '<button id="asean-gas-cancel-btn" type="button" style="padding:10px 16px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer;">Đóng</button>' : '',
@@ -247,7 +576,7 @@
         var cancelBtn = document.getElementById("asean-gas-cancel-btn");
 
         function finishModal(finalUrl) {
-          isModalOpen = false;
+          isConfigModalOpen = false;
           if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
           var cbs = pendingModalCallbacks.slice();
           pendingModalCallbacks = [];
@@ -263,38 +592,36 @@
           var candidate = cleanGasUrl(inputEl.value);
           if (!candidate) {
             statusEl.style.color = "#dc2626";
-            statusEl.innerHTML = "❌ Đường dẫn không hợp lệ! Đường dẫn phải bắt đầu bằng <code>https://script.google.com/macros/s/...</code>";
+            statusEl.innerHTML = "❌ Đường dẫn không hợp lệ! Phải bắt đầu bằng <code>https://script.google.com/macros/s/...</code>";
             return;
           }
 
           saveBtn.disabled = true;
-          saveBtn.innerText = "⏳ ĐANG KIỂM TRA KẾT NỐI...";
+          saveBtn.innerText = "⏳ ĐANG KIỂM TRA...";
           statusEl.style.color = "#2563eb";
           statusEl.innerText = "Đang kiểm tra kết nối tới Google Apps Script...";
 
-          // Thử ping tới GAS Web App
           fetch(candidate, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({ action: "ping" })
           })
             .then(function (r) { return r.json(); })
-            .then(function (res) {
+            .then(function () {
               var saved = saveGasUrlEverywhere(candidate, true);
               statusEl.style.color = "#16a34a";
-              statusEl.innerText = "✅ Kết nối thành công! Đang tải dữ liệu...";
+              statusEl.innerText = "✅ Kết nối thành công!";
               setTimeout(function () {
                 finishModal(saved);
-                if (forceOpen && typeof window.refreshData === "function") {
+                if (forceOpen && !isSecurityGateOpen && typeof window.refreshData === "function") {
                   window.refreshData();
                 }
-              }, 350);
+              }, 300);
             })
             .catch(function () {
-              // Ngay cả khi bản GAS cũ chưa có action ping hoặc mạng chậm, vẫn lưu và cho phép thử gọi hàm
               var saved = saveGasUrlEverywhere(candidate, true);
               finishModal(saved);
-              if (forceOpen && typeof window.refreshData === "function") {
+              if (forceOpen && !isSecurityGateOpen && typeof window.refreshData === "function") {
                 window.refreshData();
               }
             });
@@ -318,10 +645,7 @@
     });
   }
 
-  // Nút nhỏ góc dưới bên trái: TỰ ĐỘNG ẨN khi đã kết nối và tải dữ liệu thành công.
-  // Chỉ hiển thị lại khi gặp lỗi kết nối API. Admin vẫn có thể nhấn Alt + Shift + G bất kỳ lúc nào.
-  var hasLoadedDataSuccessfully = false;
-
+  // Nút nhỏ góc dưới bên trái: TỰ ĐỘNG ẨN khi đã tải dữ liệu thành công.
   function setFloatingBadgeVisible(visible, isConnected) {
     var badge = document.getElementById("asean-api-cfg-btn");
     if (!badge) {
@@ -352,10 +676,7 @@
 
   function injectConfigButton() {
     if (document.getElementById("asean-api-cfg-btn")) return;
-    // Không hiện nút cấu hình trên trang StudentProfile công khai của học viên nếu đã có kết nối
-    var isStudentView = /student(\.html)?$/i.test(window.location.pathname || "") ||
-      (window.location.search || "").indexOf("view=student") !== -1;
-    if (isStudentView && getLocalGasUrl()) return;
+    if (IS_PUBLIC_STUDENT_VIEW && getLocalGasUrl()) return;
 
     var btn = document.createElement("button");
     btn.id = "asean-api-cfg-btn";
@@ -393,6 +714,16 @@
   window.addEventListener("DOMContentLoaded", function () {
     injectConfigButton();
     discoverGasUrlAsync();
+
+    if (!IS_PUBLIC_STUDENT_VIEW && !getSavedOnlineSession()) {
+      showSecurityGateModal("");
+    }
+    // Chờ script inline của Index.html khai báo xong rồi đồng bộ nút Đăng nhập/Đăng xuất
+    setTimeout(hookNavbarAuthIntegration, 0);
+  });
+
+  window.addEventListener("load", function () {
+    hookNavbarAuthIntegration();
   });
 
   window.addEventListener("keydown", function (e) {
@@ -413,11 +744,95 @@
     return promptForGasUrlModal(true);
   };
 
+  window.logoutAseanOnline = performOnlineLogout;
+
   // ==========================================================================
   // HÀM GỌI RPC TỚI GOOGLE APPS SCRIPT (TRỰC TIẾP HOẶC QUA VERCEL PROXY)
   // ==========================================================================
+  function executeRpcRequest(method, args, includeToken) {
+    return ensureGasUrl().then(function (gasUrl) {
+      if (!gasUrl) {
+        throw new Error("Chưa cấu hình đường dẫn Google Apps Script Web App (/exec).");
+      }
+
+      var sess = includeToken ? getSavedOnlineSession() : null;
+      var sessionToken = (sess && sess.token) ? sess.token : "";
+
+      var payloadObj = {
+        action: "rpc",
+        method: method,
+        args: args || [],
+        sessionToken: sessionToken
+      };
+
+      return fetch(gasUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(payloadObj),
+        redirect: "follow"
+      })
+        .then(function (resp) {
+          if (!resp.ok) {
+            throw new Error("HTTP " + resp.status);
+          }
+          return resp.text();
+        })
+        .then(function (rawText) {
+          var data;
+          try {
+            data = JSON.parse(rawText);
+          } catch (eJson) {
+            throw new Error(
+              "Máy chủ Google Apps Script chưa phản hồi định dạng JSON. " +
+              "Vui lòng đảm bảo bạn đã copy bản Code.gs mới nhất lên Google Apps Script và bấm Triển khai (Deploy) -> Phiên bản mới (New version)."
+            );
+          }
+          return data;
+        })
+        .catch(function (directErr) {
+          return fetch("/api/rpc", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "rpc",
+              gasUrl: gasUrl,
+              method: method,
+              args: args || [],
+              sessionToken: sessionToken
+            })
+          })
+            .then(function (proxyResp) {
+              return proxyResp.json().then(function (jsonData) {
+                if (!proxyResp.ok) {
+                  throw new Error((jsonData && jsonData.error) || ("HTTP " + proxyResp.status));
+                }
+                return jsonData;
+              });
+            })
+            .catch(function (proxyErr) {
+              if (proxyErr && proxyErr.message && proxyErr.message !== "Failed to fetch") {
+                throw proxyErr;
+              }
+              throw directErr;
+            });
+        })
+        .then(function (data) {
+          if (data && data.__auth_required === true) {
+            var authErr = new Error(data.error || "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+            authErr.__auth_required = true;
+            throw authErr;
+          }
+          if (data && data.__rpc_ok === false) {
+            throw new Error(data.error || "Lỗi thực thi hàm trên Google Apps Script.");
+          }
+          return (data && data.__rpc_ok === true) ? data.result : data;
+        });
+    });
+  }
+
   function invokeRemoteGasMethod(method, args, successHandler, failureHandler, userObject) {
-    // Hàm getWebAppUrl trả về ngay địa chỉ web online để mã QR trỏ thẳng về trang web
     if (method === "getWebAppUrl") {
       setTimeout(function () {
         if (typeof successHandler === "function") {
@@ -427,82 +842,26 @@
       return;
     }
 
-    ensureGasUrl()
-      .then(function (gasUrl) {
-        if (!gasUrl) {
-          throw new Error("Chưa cấu hình đường dẫn Google Apps Script Web App (/exec).");
-        }
+    var isPublic = !!PUBLIC_METHODS[method];
 
-        var payloadStr = JSON.stringify({
-          action: "rpc",
+    // Nếu không phải trang QR công khai và chưa có phiên 24h -> chặn lại vào hàng đợi & mở Bảng Bảo Mật
+    if (!IS_PUBLIC_STUDENT_VIEW && !isPublic) {
+      var curSess = getSavedOnlineSession();
+      if (!curSess || !curSess.token) {
+        authWaitQueue.push({
           method: method,
-          args: args || []
+          args: args,
+          successHandler: successHandler,
+          failureHandler: failureHandler,
+          userObject: userObject
         });
+        showSecurityGateModal("");
+        return;
+      }
+    }
 
-        // Ưu tiên gọi trực tiếp từ trình duyệt tới Google Apps Script bằng text/plain
-        // (Không bị giới hạn 4.5MB payload của Vercel khi Import XML hoặc tải ZIP ảnh,
-        // và không bị lỗi CORS Preflight OPTIONS)
-        return fetch(gasUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-          },
-          body: payloadStr,
-          redirect: "follow"
-        })
-          .then(function (resp) {
-            if (!resp.ok) {
-              throw new Error("HTTP " + resp.status);
-            }
-            return resp.text();
-          })
-          .then(function (rawText) {
-            var data;
-            try {
-              data = JSON.parse(rawText);
-            } catch (eJson) {
-              // Nếu người dùng chưa cập nhật Code.gs có hàm doPost(e), GAS có thể trả về trang HTML
-              throw new Error(
-                "Máy chủ Google Apps Script chưa phản hồi định dạng JSON. " +
-                "Vui lòng đảm bảo bạn đã copy bản Code.gs mới nhất lên Google Apps Script và bấm Triển khai (Deploy) -> Phiên bản mới (New version)."
-              );
-            }
-            return data;
-          })
-          .catch(function (directErr) {
-            // Fallback: Thử gọi qua Vercel Serverless Proxy /api/rpc nếu có
-            return fetch("/api/rpc", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                action: "rpc",
-                gasUrl: gasUrl,
-                method: method,
-                args: args || []
-              })
-            })
-              .then(function (proxyResp) {
-                return proxyResp.json().then(function (jsonData) {
-                  if (!proxyResp.ok) {
-                    throw new Error((jsonData && jsonData.error) || ("HTTP " + proxyResp.status));
-                  }
-                  return jsonData;
-                });
-              })
-              .catch(function (proxyErr) {
-                if (proxyErr && proxyErr.message && proxyErr.message !== "Failed to fetch") {
-                  throw proxyErr;
-                }
-                throw directErr;
-              });
-          });
-      })
-      .then(function (data) {
-        if (data && data.__rpc_ok === false) {
-          throw new Error(data.error || "Lỗi thực thi hàm trên Google Apps Script.");
-        }
-        var result = (data && data.__rpc_ok === true) ? data.result : data;
-        // ✅ Tải dữ liệu thành công -> ẩn hẳn nút API góc dưới bên trái
+    executeRpcRequest(method, args, !isPublic)
+      .then(function (result) {
         hasLoadedDataSuccessfully = true;
         setFloatingBadgeVisible(false, true);
         if (typeof successHandler === "function") {
@@ -510,6 +869,23 @@
         }
       })
       .catch(function (err) {
+        // Nếu Backend từ chối do phiên hết hạn / chưa hợp lệ -> xóa token cũ, mở lại Bảng Bảo Mật và giữ lệnh chờ
+        if (err && err.__auth_required && !IS_PUBLIC_STUDENT_VIEW) {
+          clearOnlineSession();
+          if (typeof window.clearAuthCookie === "function") {
+            try { window.clearAuthCookie(); } catch (eC) {}
+          }
+          authWaitQueue.push({
+            method: method,
+            args: args,
+            successHandler: successHandler,
+            failureHandler: failureHandler,
+            userObject: userObject
+          });
+          showSecurityGateModal("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.");
+          return;
+        }
+
         console.error("[GAS-SHIM] Lỗi khi gọi " + method + ":", err);
         if (!hasLoadedDataSuccessfully) {
           setFloatingBadgeVisible(true, false);
