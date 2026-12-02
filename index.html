@@ -209,6 +209,21 @@
       transform: translateY(-2px);
       border-radius: 16px;
     }
+    .ps-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+    @media (min-width: 768px) {
+      .ps-kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+    @media (min-width: 1200px) {
+      .ps-kpi-grid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+      }
+    }
     .ps-kpi-card {
       background: #fff;
       border: 1.5px solid #e2e8f0;
@@ -2733,8 +2748,8 @@
         </div>
 
         <div class="modal-body p-3 bg-light" style="max-height: 82vh; overflow-y: auto; -webkit-overflow-scrolling: touch;">
-          <!-- 6 THẺ KPI TƯƠNG TÁC NHANH -->
-          <div class="row g-2 mb-3" id="psKpiRow"></div>
+          <!-- 7 THẺ KPI TƯƠNG TÁC NHANH -->
+          <div class="ps-kpi-grid mb-3" id="psKpiRow"></div>
 
           <!-- BỘ LỌC ĐA CHIỀU -->
           <div class="card border-0 shadow-sm p-3 mb-2.5 bg-white" style="border-radius: 16px; border-left: 4px solid #ea580c !important;">
@@ -5755,6 +5770,7 @@
         if (summaryBadgesEl) {
           summaryBadgesEl.innerHTML =
             '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning rounded-pill">Chưa TN: ' + fChuaTN + '</span>' +
+            '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Đạt SH: ' + fDatSH + '</span>' +
             '<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">Chưa đạt SH: ' + fChuaSH + '</span>' +
             '<span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">Đã TN chưa SH: ' + fDaTnChuaSH + '</span>';
         }
@@ -11870,8 +11886,9 @@
 
       _psBaseItems = baseItems;
 
-      // 2. Thống kê số lượng cho 6 nhóm trọng tâm
+      // 2. Thống kê số lượng cho 7 nhóm trọng tâm
       var cNotGrad = 0;
+      var cPassedSh = 0;
       var cNotPassedSh = 0;
       var cGradNoSh = 0;
       var cNeverSh = 0;
@@ -11881,7 +11898,8 @@
 
       baseItems.forEach(function (it) {
         if (!it.isGraduated) cNotGrad++;
-        if (!it.isDatSH) cNotPassedSh++;
+        if (it.isDatSH) cPassedSh++;
+        else cNotPassedSh++;
         if (it.isGraduated && !it.isDatSH) cGradNoSh++;
         if (it.shStatus === "CHUA_THI") cNeverSh++;
         if (it.shStatus === "TRUOT" || it.shStatus === "VANG") cFailedAbsent++;
@@ -11891,7 +11909,7 @@
 
       var totalScope = baseItems.length;
 
-      // 3. Render 6 KPI cards tương tác
+      // 3. Render 7 KPI cards tương tác
       var kpiRow = document.getElementById("psKpiRow");
       if (kpiRow) {
         var cards = [
@@ -11904,6 +11922,16 @@
             color: '#b45309',
             bg: 'linear-gradient(135deg, #fffbeb, #fef3c7)',
             border: '#f59e0b'
+          },
+          {
+            mode: 'PASSED_SH',
+            title: 'ĐÃ ĐẠT SÁT HẠCH',
+            sub: 'Hoàn thành sát hạch',
+            val: cPassedSh,
+            icon: 'fa-award',
+            color: '#047857',
+            bg: 'linear-gradient(135deg, #ecfdf5, #d1fae5)',
+            border: '#10b981'
           },
           {
             mode: 'NOT_PASSED_SH',
@@ -11960,17 +11988,17 @@
         kpiRow.innerHTML = cards.map(function (c) {
           var isAct = _psState.mode === c.mode;
           var pct = totalScope > 0 ? ((c.val / totalScope) * 100).toFixed(1) : '0.0';
-          return '<div class="col-6 col-md-4 col-xl-2 d-flex">' +
+          return '<div class="d-flex">' +
             '<div class="ps-kpi-card w-100' + (isAct ? ' active' : '') + '" style="background:' + c.bg + ';border-color:' + c.border + ';" onclick="window.setPendingFilterMode(\'' + c.mode + '\')" title="Nhấp để lọc: ' + escapeHtml(c.title) + '">' +
-              '<div class="d-flex justify-content-between align-items-start">' +
-                '<span class="fw-bold" style="font-size:0.65rem;color:' + c.color + ';letter-spacing:0.4px;line-height:1.25;">' + c.title + '</span>' +
-                '<i class="fas ' + c.icon + '" style="color:' + c.color + ';font-size:1rem;opacity:0.9;"></i>' +
+              '<div class="d-flex justify-content-between align-items-start gap-1">' +
+                '<span class="fw-bold" style="font-size:0.64rem;color:' + c.color + ';letter-spacing:0.3px;line-height:1.25;">' + c.title + '</span>' +
+                '<i class="fas ' + c.icon + '" style="color:' + c.color + ';font-size:0.95rem;opacity:0.9;"></i>' +
               '</div>' +
-              '<div class="my-1 d-flex align-items-baseline justify-content-between">' +
-                '<span style="font-size:1.55rem;font-weight:900;color:' + c.color + ';line-height:1;">' + c.val.toLocaleString('vi-VN') + '</span>' +
-                '<span class="badge bg-white fw-bold" style="color:' + c.color + ';font-size:0.66rem;border:1px solid ' + c.border + ';">' + pct + '%</span>' +
+              '<div class="my-1 d-flex align-items-baseline justify-content-between gap-1">' +
+                '<span style="font-size:1.45rem;font-weight:900;color:' + c.color + ';line-height:1;">' + c.val.toLocaleString('vi-VN') + '</span>' +
+                '<span class="badge bg-white fw-bold" style="color:' + c.color + ';font-size:0.64rem;border:1px solid ' + c.border + ';">' + pct + '%</span>' +
               '</div>' +
-              '<div class="text-muted fw-semibold" style="font-size:0.66rem;">' + c.sub + '</div>' +
+              '<div class="text-muted fw-semibold" style="font-size:0.64rem;">' + c.sub + '</div>' +
             '</div>' +
           '</div>';
         }).join('');
