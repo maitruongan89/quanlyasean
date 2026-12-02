@@ -241,6 +241,7 @@ function executeRpcMethod_(method, args) {
     updateShResultInSheet: updateShResultInSheet,
     updateShNoteInSheet: updateShNoteInSheet,
     batchUpdateShResultsAndNotes: batchUpdateShResultsAndNotes,
+    batchMarkStudentsPassedSatHach: batchMarkStudentsPassedSatHach,
     deleteCourse: deleteCourse,
     getDriveImagesBase64Map: getDriveImagesBase64Map,
     getStudentPhotoBase64: getStudentPhotoBase64
@@ -3666,6 +3667,188 @@ function batchUpdateShResultsAndNotes(updates, authUser) {
     return { success: false, message: e.toString() };
   } finally {
     lock.releaseLock();
+  }
+}
+
+/**
+ * CẬP NHẬT HÀNG LOẠT HỌC VIÊN ĐẠT SÁT HẠCH TỪ FILE WORD (.doc/.docx) HOẶC EXCEL (.xls/.xlsx)
+ * - Khớp theo CCCD (từ đối chiếu Họ tên + Ngày sinh với DATA_BC1) và Ngày sát hạch trích trong file.
+ * - Nếu đã có dòng trong DATA_BC2 cùng CCCD & Ngày sát hạch -> cập nhật Kết quả = "Đạt".
+ * - Nếu học viên có dòng trống kết quả / ngày thi trống -> cập nhật luôn dòng đó.
+ * - Nếu học viên chưa có dòng trong DATA_BC2 (hoặc dòng cũ thuộc đợt thi ngày khác) -> thêm dòng mới chuẩn SH_HEADERS.
+ */
+function batchMarkStudentsPassedSatHach(items, authUser) {
+  if (!authUser) return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  if (isViewOnlyUser_(authUser)) return { success: false, message: "Tài khoản chỉ có quyền XEM, không có quyền chỉnh sửa dữ liệu." };
+  if (!Array.isArray(items) || items.length === 0) {
+    return { success: false, message: "Không có học viên nào được chọn để cập nhật." };
+  }
+
+  var userLog = getUserFullName_(authUser) + " (" + (authUser.username || "") + ")";
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(60000);
+    var ss = getSS_();
+    var sh = ensureExaminationSheet_(ss);
+
+    function normCccd_(val) {
+      var c = safeTrim_(val).replace(/\D/g, "");
+      if (!c) return "";
+      return c.length < 12 ? ("000000000000" + c).slice(-12) : c;
+    }
+
+    var lastRow = sh.getLastRow();
+    var existingRows = lastRow >= 2
+      ? sh.getRange(2, 1, lastRow - 1, SH_HEADERS.length).getDisplayValues()
+      : [];
+
+    // Bản đồ tra cứu dòng hiện có trong DATA_BC2
+    var exactCccdDateMap = {};   // normCccd|dd/MM/yyyy -> index trong existingRows
+    var exactNameDobDateMap = {}; // normName|dob|dd/MM/yyyy -> index
+    var blankResultCccdMap = {}; // normCccd -> index (dòng chưa có kết quả để cập nhật tại chỗ)
+    var existingPassKeySet = {}; // Chống thêm trùng trong cùng 1 lần chạy
+
+    for (var i = 0; i < existingRows.length; i++) {
+      var r = existingRows[i];
+      var rCccdNorm = normCccd_(r[SH_COL.CCCD]);
+      var rDate = formatDateDMY_(r[SH_COL.NGAY_SAT_HACH]) || safeTrim_(r[SH_COL.NGAY_SAT_HACH]);
+      var rNameNorm = normalizeTextForSearch_(r[SH_COL.HO_TEN]);
+      var rDob = formatDateDMY_(r[SH_COL.NGAY_SINH]) || safeTrim_(r[SH_COL.NGAY_SINH]);
+      var rKq = safeTrim_(r[SH_COL.KET_QUA]);
+
+      if (rCccdNorm && rDate) {
+        exactCccdDateMap[rCccdNorm + "|" + rDate] = i;
+      }
+      if (rNameNorm && rDob && rDate) {
+        exactNameDobDateMap[rNameNorm + "|" + rDob + "|" + rDate] = i;
+      }
+      if (rCccdNorm && !rKq) {
+        blankResultCccdMap[rCccdNorm] = i;
+      }
+    }
+
+    var nowImportStr = Utilities.formatDate(new Date(), TZ, "dd/MM/yyyy HH:mm");
+    var updatedCount = 0;
+    var insertedCount = 0;
+    var skippedCount = 0;
+    var dirtyExisting = false;
+    var newRows = [];
+    var nextStt = existingRows.length + 1;
+
+    for (var idx = 0; idx < items.length; idx++) {
+      var it = items[idx] || {};
+      var hoTen = safeTrim_(it.hoTen);
+      var ngaySinh = formatDateDMY_(it.ngaySinh) || safeTrim_(it.ngaySinh);
+      var cccdRaw = safeTrim_(it.cccd);
+      var cccdNorm = normCccd_(cccdRaw);
+      var noiCuTru = safeTrim_(it.noiCuTru);
+      var bangLai = safeTrim_(it.bangLai);
+      var maKhoa = safeTrim_(it.maKhoa);
+      var loaiGplx = safeTrim_(it.loaiGplx);
+      var ngaySH = formatDateDMY_(it.ngaySH) || safeTrim_(it.ngaySH);
+      var nameNorm = normalizeTextForSearch_(hoTen);
+
+      if (!hoTen && !cccdNorm) {
+        skippedCount++;
+        continue;
+      }
+
+      var dedupKey = (cccdNorm || (nameNorm + "|" + ngaySinh)) + "|" + ngaySH;
+      if (existingPassKeySet[dedupKey]) {
+        skippedCount++;
+        continue;
+      }
+      existingPassKeySet[dedupKey] = true;
+
+      // 1. Kiểm tra đã có đúng dòng trong DATA_BC2 cùng CCCD (hoặc Họ tên + Ngày sinh) và cùng Ngày sát hạch chưa
+      var targetIdx = -1;
+      if (cccdNorm && ngaySH && exactCccdDateMap[cccdNorm + "|" + ngaySH] !== undefined) {
+        targetIdx = exactCccdDateMap[cccdNorm + "|" + ngaySH];
+      } else if (nameNorm && ngaySinh && ngaySH && exactNameDobDateMap[nameNorm + "|" + ngaySinh + "|" + ngaySH] !== undefined) {
+        targetIdx = exactNameDobDateMap[nameNorm + "|" + ngaySinh + "|" + ngaySH];
+      } else if (cccdNorm && blankResultCccdMap[cccdNorm] !== undefined) {
+        targetIdx = blankResultCccdMap[cccdNorm];
+      }
+
+      if (targetIdx > -1) {
+        var curRow = existingRows[targetIdx];
+        var curKqLow = safeTrim_(curRow[SH_COL.KET_QUA]).toLowerCase();
+        var curDateStr = formatDateDMY_(curRow[SH_COL.NGAY_SAT_HACH]) || safeTrim_(curRow[SH_COL.NGAY_SAT_HACH]);
+        var alreadyExactPass = (curKqLow === "đạt" || curKqLow === "dat") && (!ngaySH || curDateStr === ngaySH);
+
+        curRow[SH_COL.KET_QUA] = "Đạt";
+        if (ngaySH) curRow[SH_COL.NGAY_SAT_HACH] = ngaySH;
+        if (!safeTrim_(curRow[SH_COL.MA_KHOA]) && maKhoa) curRow[SH_COL.MA_KHOA] = maKhoa;
+        if (!safeTrim_(curRow[SH_COL.LOAI_GPLX]) && loaiGplx) curRow[SH_COL.LOAI_GPLX] = loaiGplx;
+        if (!safeTrim_(curRow[SH_COL.CCCD]) && cccdRaw) curRow[SH_COL.CCCD] = cccdRaw;
+        dirtyExisting = true;
+
+        if (cccdNorm && blankResultCccdMap[cccdNorm] === targetIdx) {
+          delete blankResultCccdMap[cccdNorm];
+        }
+        if (cccdNorm && ngaySH) exactCccdDateMap[cccdNorm + "|" + ngaySH] = targetIdx;
+
+        if (alreadyExactPass) {
+          skippedCount++;
+        } else {
+          updatedCount++;
+        }
+      } else {
+        // 2. Chưa có dòng tương ứng -> Thêm dòng mới chuẩn 15 cột vào DATA_BC2
+        var newRow = [
+          String(nextStt++),
+          hoTen,
+          ngaySinh,
+          cccdRaw || cccdNorm,
+          noiCuTru,
+          "",
+          bangLai,
+          "",
+          "",
+          maKhoa,
+          loaiGplx,
+          ngaySH,
+          nowImportStr,
+          "Đạt",
+          ""
+        ];
+        newRows.push(newRow);
+        insertedCount++;
+      }
+    }
+
+    // Batch write: ghi gộp 1 lần cho hiệu năng cực nhanh
+    if (dirtyExisting && existingRows.length > 0) {
+      sh.getRange(2, 1, existingRows.length, SH_HEADERS.length)
+        .setNumberFormat("@")
+        .setValues(existingRows);
+    }
+    if (newRows.length > 0) {
+      var appendStartRow = existingRows.length + 2;
+      sh.getRange(appendStartRow, 1, newRows.length, SH_HEADERS.length)
+        .setNumberFormat("@")
+        .setValues(newRows);
+    }
+
+    var totalChanged = updatedCount + insertedCount;
+    addActivityLog(
+      userLog,
+      "SH_PASS_FILE_IMPORT",
+      "Cập nhật " + totalChanged + " HV đạt sát hạch từ file (" + updatedCount + " cập nhật, " + insertedCount + " thêm mới, " + skippedCount + " giữ nguyên)."
+    );
+
+    return {
+      success: true,
+      updatedCount: updatedCount,
+      insertedCount: insertedCount,
+      skippedCount: skippedCount,
+      totalCount: totalChanged
+    };
+  } catch (e) {
+    Logger.log("batchMarkStudentsPassedSatHach error: " + e);
+    return { success: false, message: e.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (eL) {}
   }
 }
 
