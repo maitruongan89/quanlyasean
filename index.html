@@ -5083,6 +5083,11 @@
       return isNaN(dt.getTime()) ? 0 : dt.getTime();
     };
 
+    window.isSatHachPassedResult = function (ketQua) {
+      var low = String(ketQua || "").normalize("NFC").trim().toLowerCase();
+      return low === "đạt" || low === "dat" || low.indexOf("đạt") === 0;
+    };
+
     window.hasSatHachResult = function (ketQua, ghiChu) {
       var kq = String(ketQua || "").trim();
       if (kq) return true;
@@ -5092,6 +5097,13 @@
 
     window.shouldReplaceSatHachRecord = function (prev, cur) {
       if (!prev) return true;
+      var prevPassed = window.isSatHachPassedResult(prev.ketQua);
+      var curPassed = window.isSatHachPassedResult(cur.ketQua);
+      // Học viên đã có kết quả ĐẠT sát hạch -> luôn ưu tiên hiển thị ĐẠT hơn các dòng Chưa đạt/Vắng
+      // (tránh dòng Chưa đạt cũ bị đảo MM/DD lớn hơn ngày Đạt đè mất kết quả Đạt)
+      if (curPassed && !prevPassed) return true;
+      if (!curPassed && prevPassed) return false;
+
       var prevHasRes = window.hasSatHachResult(prev.ketQua, prev.ghiChu);
       var curHasRes = window.hasSatHachResult(cur.ketQua, cur.ghiChu);
       var prevTs = (typeof prev._examTs === "number") ? prev._examTs : window.parseSatHachDateMs(prev.ngaySH);
@@ -18115,25 +18127,96 @@
               confirmButtonColor: "#10b981"
             });
 
-            // Đồng bộ lại ngay dữ liệu Sát hạch & ExtraInfo cho toàn hệ thống
+            // Cập nhật TỨC THÌ vào bộ nhớ cục bộ (_shData & _extraData) để giao diện phản hồi ngay lập tức
+            if (!_extraData) _extraData = {};
+            if (!_extraData.satHachDetails) _extraData.satHachDetails = {};
+            if (!_extraData.examPassed) _extraData.examPassed = {};
+
+            payload.forEach(function (st) {
+              var rawC = String(st.cccd || "").trim();
+              var digitsC = rawC.replace(/\D/g, "");
+              var normC = digitsC ? (digitsC.length < 12 ? ("000000000000" + digitsC).slice(-12) : digitsC) : "";
+              var sNameN = window.normalizeTextForSearch ? window.normalizeTextForSearch(st.hoTen || "") : "";
+              var dobS = String(st.ngaySinh || "").trim();
+              var nameDob = (sNameN && dobS) ? (sNameN + "|" + dobS) : "";
+              var det = {
+                ketQua: "Đạt",
+                monThi: "",
+                ngaySH: st.ngaySH || "",
+                ghiChu: "",
+                _examTs: window.parseSatHachDateMs ? window.parseSatHachDateMs(st.ngaySH) : 0,
+                _importTs: Date.now()
+              };
+
+              if (Array.isArray(window._shData)) {
+                var foundRow = null;
+                for (var ri = 0; ri < window._shData.length; ri++) {
+                  var exR = window._shData[ri];
+                  if (!exR) continue;
+                  var exC = String(exR[3] || "").replace(/\D/g, "");
+                  if (exC && exC.length < 12) exC = ("000000000000" + exC).slice(-12);
+                  var exDate = String(exR[11] || "").trim();
+                  if (normC && exC === normC && exDate === (st.ngaySH || "")) {
+                    foundRow = exR;
+                    break;
+                  }
+                }
+                if (foundRow) {
+                  foundRow[13] = "Đạt";
+                  if (st.ngaySH) foundRow[11] = st.ngaySH;
+                } else {
+                  window._shData.unshift([
+                    "", st.hoTen || "", dobS, normC || rawC, st.noiCuTru || "", "",
+                    st.bangLai || "", "", "", st.maKhoa || "", st.loaiGplx || "",
+                    st.ngaySH || "", "", "Đạt", ""
+                  ]);
+                }
+              }
+
+              var syncKeys = [];
+              if (rawC) syncKeys.push(rawC);
+              if (normC && normC !== rawC) syncKeys.push(normC);
+              if (nameDob) syncKeys.push(nameDob);
+              syncKeys.forEach(function (k) {
+                if (!window.shouldReplaceSatHachRecord || window.shouldReplaceSatHachRecord(_extraData.satHachDetails[k], det)) {
+                  _extraData.satHachDetails[k] = {
+                    ketQua: "Đạt",
+                    monThi: "",
+                    ngaySH: st.ngaySH || "",
+                    ghiChu: ""
+                  };
+                  _extraData.examPassed[k] = true;
+                }
+              });
+            });
+
+            if (window._shData && window._shData.length > 0 && typeof window.syncExtraSatHachFromShData === "function") {
+              window.syncExtraSatHachFromShData();
+            }
+            window.updateUiOnFilter();
+            var psModNow = document.getElementById("pendingStudentsModal");
+            if (psModNow && psModNow.classList.contains("show") && window.renderPendingStudentsView) window.renderPendingStudentsView();
+            var csmModNow = document.getElementById("courseStudentsModal");
+            if (csmModNow && csmModNow.classList.contains("show") && window.renderCsmTable) window.renderCsmTable();
+            var stModNow = document.getElementById("statisticsModal");
+            if (stModNow && stModNow.classList.contains("show") && typeof _buildTrainingDataset === "function" && window.renderTrainingStatsTableAndKPIs) {
+              _buildTrainingDataset();
+              window.renderTrainingStatsTableAndKPIs();
+            }
+
+            // Đồng bộ ngầm từ Google Sheets (refreshShData tự gọi lại syncExtraSatHachFromShData & updateUiOnFilter)
+            window.refreshShData();
             if (google.script && google.script.run && google.script.run.getExtraInfo) {
               google.script.run.withSuccessHandler(function (ex) {
                 if (ex) {
                   _extraData = ex;
-                  window.updateUiOnFilter();
-                  var psMod = document.getElementById("pendingStudentsModal");
-                  if (psMod && psMod.classList.contains("show") && window.renderPendingStudentsView) window.renderPendingStudentsView();
-                  var csmMod = document.getElementById("courseStudentsModal");
-                  if (csmMod && csmMod.classList.contains("show") && window.renderCsmTable) window.renderCsmTable();
-                  var stMod = document.getElementById("statisticsModal");
-                  if (stMod && stMod.classList.contains("show") && typeof _buildTrainingDataset === "function" && window.renderTrainingStatsTableAndKPIs) {
-                    _buildTrainingDataset();
-                    window.renderTrainingStatsTableAndKPIs();
+                  if (window._shData && window._shData.length > 0 && typeof window.syncExtraSatHachFromShData === "function") {
+                    window.syncExtraSatHachFromShData();
                   }
+                  window.updateUiOnFilter();
                 }
               }).getExtraInfo();
             }
-            window.refreshShData();
           } else {
             Swal.fire("Lỗi", (res && res.message) || "Không thể cập nhật dữ liệu sát hạch.", "error");
           }

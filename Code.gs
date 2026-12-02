@@ -1492,12 +1492,31 @@ function getExaminationData() {
         }
       }
 
-      var key = rawCccd + "|" + String(r[SH_COL.NGAY_SAT_HACH] || "").trim();
-      if (!seenKeys[key]) {
-        seenKeys[key] = true;
+      if (r[SH_COL.NGAY_SAT_HACH] instanceof Date) {
+        r[SH_COL.NGAY_SAT_HACH] = formatDateDMY_(r[SH_COL.NGAY_SAT_HACH]);
+        hasDuplicates = true;
+      }
+      if (r[SH_COL.NGAY_SINH] instanceof Date) {
+        r[SH_COL.NGAY_SINH] = formatDateDMY_(r[SH_COL.NGAY_SINH]);
+        hasDuplicates = true;
+      }
+
+      var key = (rawCccd || (normalizeTextForSearch_(String(r[SH_COL.HO_TEN] || "")) + "|" + String(r[SH_COL.NGAY_SINH] || "").trim())) + "|" + String(r[SH_COL.NGAY_SAT_HACH] || "").trim();
+      if (seenKeys[key] === undefined) {
+        seenKeys[key] = uniqueData.length;
         uniqueData.push(r);
       } else {
         hasDuplicates = true;
+        // Nếu có 2 dòng trùng cùng CCCD + Ngày sát hạch -> ưu tiên giữ dòng "Đạt", sau đó dòng có kết quả / import mới hơn
+        var prevIdx = seenKeys[key];
+        var prevR = uniqueData[prevIdx];
+        var prevKqLow = safeTrim_(String(prevR[SH_COL.KET_QUA] || "")).normalize("NFC").toLowerCase();
+        var curKqLow = safeTrim_(String(r[SH_COL.KET_QUA] || "")).normalize("NFC").toLowerCase();
+        var prevIsDat = prevKqLow === "đạt" || prevKqLow === "dat" || prevKqLow.indexOf("đạt") === 0;
+        var curIsDat = curKqLow === "đạt" || curKqLow === "dat" || curKqLow.indexOf("đạt") === 0;
+        if ((curIsDat && !prevIsDat) || (curIsDat === prevIsDat && curKqLow && !prevKqLow)) {
+          uniqueData[prevIdx] = r;
+        }
       }
     }
     
@@ -2505,6 +2524,11 @@ function getExtraInfoInternal_(ss) {
   var satHachDetails = {}; // { [cccd]: { ketQua, monThi, ngaySH, ghiChu, _examTs, _importTs } }
   var satHachSummaryByDate = {}; // { [date]: { date, candidates, passed, failed, absent, courses: [] } }
 
+  function isSatHachPassedResult_(ketQuaStr) {
+    var low = safeTrim_(String(ketQuaStr || "")).normalize("NFC").toLowerCase();
+    return low === "đạt" || low === "dat" || low.indexOf("đạt") === 0;
+  }
+
   function hasSatHachResult_(ketQuaStr, ghiChuStr) {
     var kqClean = safeTrim_(String(ketQuaStr || ""));
     if (kqClean) return true;
@@ -2514,6 +2538,13 @@ function getExtraInfoInternal_(ss) {
 
   function shouldReplaceSatHachDetail_(prev, cur) {
     if (!prev) return true;
+    var prevPassed = isSatHachPassedResult_(prev.ketQua);
+    var curPassed  = isSatHachPassedResult_(cur.ketQua);
+    // Học viên đã có kết quả ĐẠT sát hạch -> luôn ưu tiên hiển thị ĐẠT hơn các dòng Chưa đạt/Vắng
+    // (tránh dòng Chưa đạt cũ bị đảo MM/DD lớn hơn ngày Đạt đè mất kết quả Đạt)
+    if (curPassed && !prevPassed) return true;
+    if (!curPassed && prevPassed) return false;
+
     var prevHasRes = hasSatHachResult_(prev.ketQua, prev.ghiChu);
     var curHasRes  = hasSatHachResult_(cur.ketQua, cur.ghiChu);
     var prevTs = prev._examTs || parseDateTimeToMs_(prev.ngaySH);
@@ -2531,8 +2562,11 @@ function getExtraInfoInternal_(ss) {
     var v4 = sh4.getRange(2, 1, sh4.getLastRow() - 1, SH_HEADERS.length).getValues();
     for (var m = 0; m < v4.length; m++) {
       var rawCccd4 = safeTrim_(String(v4[m][SH_COL.CCCD] || ""));
-      if (!rawCccd4) continue;
-      var cccd4 = (/^\d+$/.test(rawCccd4) && rawCccd4.length < 12) ? ("000000000000" + rawCccd4).slice(-12) : rawCccd4;
+      var sName4   = normalizeTextForSearch_(String(v4[m][SH_COL.HO_TEN] || ""));
+      if (!rawCccd4 && !sName4) continue;
+      var cccd4 = rawCccd4
+        ? ((/^\d+$/.test(rawCccd4) && rawCccd4.length < 12) ? ("000000000000" + rawCccd4).slice(-12) : rawCccd4)
+        : "";
       
       var kq4     = safeTrim_(String(v4[m][SH_COL.KET_QUA] || "")).normalize("NFC");
       var mon4    = safeTrim_(String(v4[m][SH_COL.MON_THI] || ""));
@@ -2541,8 +2575,8 @@ function getExtraInfoInternal_(ss) {
       var examTs4 = parseDateTimeToMs_(rawNgaySH instanceof Date ? rawNgaySH : ngaySH4);
       var importTs4 = parseDateTimeToMs_(v4[m][SH_COL.NGAY_IMPORT]);
       var gc4     = safeTrim_(String(v4[m][SH_COL.GHI_CHU] || ""));
-      var sName4  = normalizeTextForSearch_(String(v4[m][SH_COL.HO_TEN] || ""));
-      var sDob4   = safeTrim_(String(v4[m][SH_COL.NGAY_SINH] || ""));
+      var rawDob4 = v4[m][SH_COL.NGAY_SINH];
+      var sDob4   = safeTrim_(rawDob4 instanceof Date ? formatDateDMY_(rawDob4) : (formatDateDMY_(rawDob4) || String(rawDob4 || "")));
       var mk4     = safeTrim_(String(v4[m][SH_COL.MA_KHOA] || ""));
 
       // Tổng hợp chi tiết thí sinh theo từng ngày sát hạch
@@ -2582,10 +2616,10 @@ function getExtraInfoInternal_(ss) {
         _importTs: importTs4
       };
 
-      if (shouldReplaceSatHachDetail_(satHachDetails[cccd4], det)) {
+      if (cccd4 && shouldReplaceSatHachDetail_(satHachDetails[cccd4], det)) {
         satHachDetails[cccd4] = det;
       }
-      if (rawCccd4 !== cccd4 && shouldReplaceSatHachDetail_(satHachDetails[rawCccd4], det)) {
+      if (rawCccd4 && rawCccd4 !== cccd4 && shouldReplaceSatHachDetail_(satHachDetails[rawCccd4], det)) {
         satHachDetails[rawCccd4] = det;
       }
       if (sName4 && sDob4) {
@@ -2948,12 +2982,21 @@ function saveStudentAllInfo(maHV, mainInfo, extraInfo, photoBase64, authUser) {
       var targetKetQua = targetPassed ? "Đạt" : "Chưa đạt";
       var latestIdx = -1;
       if (matchedIndices.length > 0) {
-        // Chọn dòng sát hạch có NGÀY SÁT HẠCH mới nhất (nếu cùng ngày chọn dòng sau cùng)
+        // Nếu đang cập nhật Đạt -> ưu tiên chỉnh sửa chính dòng đã Đạt (nếu có), tránh bỏ sót dòng Đạt cũ
         var bestTs = -1;
+        var bestIsDat = false;
         for (var m = 0; m < matchedIndices.length; m++) {
           var idxK = matchedIndices[m];
+          var kqLowM = safeTrim_(bc2Values[idxK][SH_COL.KET_QUA]).normalize("NFC").toLowerCase();
+          var isDatM = kqLowM === "đạt" || kqLowM === "dat" || kqLowM.indexOf("đạt") === 0;
           var ts = parseDateTimeToMs_(bc2Values[idxK][SH_COL.NGAY_SAT_HACH]) || 0;
-          if (ts >= bestTs) {
+          if (targetPassed) {
+            if ((isDatM && !bestIsDat) || (isDatM === bestIsDat && ts >= bestTs)) {
+              bestIsDat = isDatM;
+              bestTs = ts;
+              latestIdx = idxK;
+            }
+          } else if (ts >= bestTs) {
             bestTs = ts;
             latestIdx = idxK;
           }
