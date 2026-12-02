@@ -2023,7 +2023,7 @@
               <button type="button" class="adv-quick-pill" data-preset="FAILED_ABSENT" onclick="window.applyQuickAdvFilter('FAILED_ABSENT')"><i class="fas fa-redo-alt text-danger"></i>Trượt / Vắng SH</button>
               <button type="button" class="adv-quick-pill" data-preset="NOT_GRAD_NO_SH" onclick="window.applyQuickAdvFilter('NOT_GRAD_NO_SH')"><i class="fas fa-tasks text-warning"></i>Chưa TN & Chưa SH</button>
             </div>
-            <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold text-white shadow-sm" style="font-size:0.72rem;background:linear-gradient(135deg,#ea580c,#dc2626);border:none;" onclick="window.showPendingStudentsModal({ resetAll: true, mode: 'PENDING_ANY' })" title="Mở bảng lọc chuyên sâu toàn trường với thống kê KPI, nhóm khóa và xuất Excel 2 sheet">
+            <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold text-white shadow-sm" style="font-size:0.72rem;background:linear-gradient(135deg,#ea580c,#dc2626);border:none;" onclick="window.showPendingStudentsModal({ resetAll: true, mode: 'ALL' })" title="Mở bảng lọc chuyên sâu toàn trường với thống kê KPI, nhóm khóa và xuất Excel 2 sheet">
               <i class="fas fa-filter me-1"></i>Bảng lọc chuyên sâu (Chưa TN / SH)
             </button>
           </div>
@@ -2741,6 +2741,7 @@
               <div class="col-12 col-md-4 col-xl-3">
                 <label class="form-label small fw-bold text-secondary mb-1 text-uppercase" style="font-size:0.68rem;"><i class="fas fa-filter text-danger me-1"></i>Nhóm đối tượng lọc</label>
                 <select id="psFilterMode" class="form-select form-select-sm border-danger fw-bold" onchange="window.onPendingFilterChange()">
+                  <option value="ALL" selected>Tất cả học viên</option>
                   <option value="NOT_GRAD">Chưa tốt nghiệp (Đang đào tạo)</option>
                   <option value="NOT_PASSED_SH">Chưa đạt sát hạch (Tất cả chưa đạt)</option>
                   <option value="GRAD_NO_SH">★ Đã tốt nghiệp - Chưa đạt sát hạch</option>
@@ -2751,7 +2752,6 @@
                   <option value="NOT_GRAD_NO_SH">Chưa tốt nghiệp & Chưa đạt SH</option>
                   <option value="PENDING_ANY">Chưa hoàn thành (Chưa TN hoặc Chưa SH)</option>
                   <option value="PASSED_SH">Đã đạt sát hạch</option>
-                  <option value="ALL">Tất cả học viên</option>
                 </select>
               </div>
               <div class="col-6 col-md-2 col-xl-1">
@@ -3919,7 +3919,7 @@
               if (csmModal && csmModal.classList.contains("show") && window.renderCsmTable) {
                 window.renderCsmTable();
               }
-              if (_advFilters && _advFilters.shStatus && window.updateUiOnFilter) {
+              if (window.updateUiOnFilter) {
                 window.updateUiOnFilter();
               }
             }
@@ -5865,7 +5865,7 @@
           '<th>ĐẦU MỐI</th>' +
           '<th>GHI CHÚ</th>' +
           '<th>TÌNH TRẠNG</th>' +
-          '<th class="text-warning-emphasis"><i class="fas fa-award me-1"></i>ĐÃ ĐẠT SH</th>' +
+          '<th class="text-warning-emphasis text-center"><i class="fas fa-award me-1"></i>SÁT HẠCH</th>' +
           '<th class="text-success">HP LẦN 1</th>' +
           '<th class="text-success">HP LẦN 2</th>' +
           '<th class="text-danger">SÁT HẠCH</th>' +
@@ -5889,7 +5889,7 @@
           '<th>ĐẦU MỐI</th>' +
           '<th>GHI CHÚ</th>' +
           '<th>TÌNH TRẠNG</th>' +
-          '<th class="text-warning-emphasis"><i class="fas fa-award me-1"></i>ĐÃ ĐẠT SH</th>' +
+          '<th class="text-warning-emphasis text-center"><i class="fas fa-award me-1"></i>SÁT HẠCH</th>' +
           '<th>GPLX ĐÃ CÓ</th>' +
           '<th>HẠNG</th>' +
           '<th>NƠI CẤP</th>' +
@@ -5926,16 +5926,10 @@
              '</div>')
           : '<span class="tn-badge tn-pending">Chưa TN</span>';
 
-        // ✅ Tra cứu thông minh theo kết quả NGÀY SÁT HẠCH MỚI NHẤT
+        // ✅ Tra cứu thông minh theo kết quả NGÀY SÁT HẠCH MỚI NHẤT & hiển thị đầy đủ cả Đạt / Chưa đạt / Vắng / Chưa thi SH
         var _stProg = window.getStudentProgressInfo(r, _shLookupCache);
-        var isDatSH = _stProg.isDatSH;
-        var shDate = _stProg.shDate;
-
-        var datSHHtml = isDatSH
-          ? ('<div class="d-inline-flex flex-column align-items-center">' +
-             '<span style="display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#d1fae5,#a7f3d0);color:#065f46;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:700;border:1px solid #6ee7b7;box-shadow:0 1px 4px rgba(16,185,129,0.18);"><i class="fas fa-check-circle"></i>Đạt SH</span>' +
-             (shDate ? '<span style="font-size:0.65rem;color:#047857;font-weight:700;margin-top:2px;white-space:nowrap;" title="Ngày đạt sát hạch: ' + escapeHtml(shDate) + '"><i class="far fa-calendar-check me-1"></i>' + escapeHtml(shDate) + '</span>' : '') +
-             '</div>')
+        var datSHHtml = window.renderSatHachBadgeHtml
+          ? window.renderSatHachBadgeHtml(_stProg)
           : '<span style="color:#94a3b8;font-size:0.8rem;">---</span>';
 
         h += '<tr class="table-click-row" onclick="window.showEditModal(\'' + escapeJs(r[1]) + '\', \'' + escapeJs(r[2]) + '\')">' +
@@ -11501,7 +11495,7 @@
        MODAL: LỌC HỌC VIÊN CHƯA TỐT NGHIỆP & CHƯA SÁT HẠCH (VIP)
     ========================================================================== */
     var _psState = {
-      mode: 'PENDING_ANY',
+      mode: 'ALL',
       grade: '',
       year: '',
       course: '',
@@ -11557,9 +11551,10 @@
         }
         _psState.dauMoi = "";
         _psState.search = "";
-        _psState.mode = opts.mode || "PENDING_ANY";
+        _psState.mode = opts.mode || "ALL";
       } else {
         if (opts.resetAll) {
+          _psState.mode = "ALL";
           _psState.grade = "";
           _psState.year = "";
           _psState.course = "";
@@ -11748,7 +11743,7 @@
       var sortEl = document.getElementById("psFilterSort");
       var qEl = document.getElementById("psSearchInput");
 
-      if (modeEl) _psState.mode = modeEl.value || "PENDING_ANY";
+      if (modeEl) _psState.mode = modeEl.value || "ALL";
       if (gEl) _psState.grade = gEl.value || "";
       if (yEl) _psState.year = yEl.value || "";
       if (cEl) _psState.course = cEl.value || "";
@@ -11773,7 +11768,8 @@
     };
 
     window.setPendingFilterMode = function (mode) {
-      _psState.mode = mode || "PENDING_ANY";
+      var target = mode || "ALL";
+      _psState.mode = (_psState.mode === target && target !== "ALL") ? "ALL" : target;
       _psState.page = 1;
       var modeEl = document.getElementById("psFilterMode");
       if (modeEl) modeEl.value = _psState.mode;
@@ -11789,7 +11785,7 @@
     };
 
     window.resetPendingFilters = function () {
-      _psState.mode = "PENDING_ANY";
+      _psState.mode = "ALL";
       _psState.grade = "";
       _psState.year = "";
       _psState.course = "";
