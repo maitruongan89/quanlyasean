@@ -17431,7 +17431,19 @@
     var _shPassUnmatchedList = [];
     var _shPassDetectedDate = "";
     var _shPassDetectedDateSource = "";
+    var _shPassFilterSummaryHtml = "";
     var _shPassActiveTab = "matched";
+
+    function _isStrictPassedResultCell(val) {
+      var raw = String(val == null ? "" : val).normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+      if (!raw) return false;
+      var noAcc = normalizeTextForSearch(raw);
+      // Loại bỏ tuyệt đối mọi dòng Không đạt / K ĐẠT / Chưa đạt / Trượt / Vắng / Hỏng
+      if (/(^|[\s\.\-\/])(k|ko|kh|khong|chua|truot|rot|vang|hong|fail|failed)([\s\.\-\/]|$)/.test(noAcc)) {
+        return false;
+      }
+      return noAcc === "dat" || noAcc === "da dat" || noAcc === "dat sh" || noAcc === "dat sat hach" || noAcc === "dau" || noAcc === "pass" || noAcc === "passed" || noAcc.indexOf("dat ") === 0;
+    }
 
     function _extractExamDateFromTextLines(lines, fileName) {
       var safeLines = Array.isArray(lines) ? lines : [];
@@ -17544,7 +17556,15 @@
             reader.onload = function (e) {
               try {
                 var data = new Uint8Array(e.target.result);
-                var wb = XLSX.read(data, { type: "array" });
+                // Tắt cellStyles/HTML/formula giúp đọc nhanh mượt kể cả file .xls dung lượng lớn (~35MB)
+                var wb = XLSX.read(data, {
+                  type: "array",
+                  cellStyles: false,
+                  cellHTML: false,
+                  cellNF: false,
+                  cellFormula: false,
+                  sheetStubs: false
+                });
 
                 var bestSheetName = wb.SheetNames[0];
                 var bestScore = -1;
@@ -17560,7 +17580,9 @@
                       var n = normalizeTextForSearch(String(cell));
                       if (n.indexOf("ho va ten") !== -1 || n.indexOf("ho ten") !== -1) scRow += 2;
                       if (n.indexOf("ngay") !== -1 && n.indexOf("sinh") !== -1) scRow += 2;
-                      if (n.indexOf("cccd") !== -1 || n.indexOf("dinh danh") !== -1 || n.indexOf("so cmt") !== -1) scRow += 1;
+                      if (n === "ket qua" || n === "kq" || n.indexOf("ket qua") !== -1 || n.indexOf("kq ") === 0) scRow += 5;
+                      if (n.indexOf("cccd") !== -1 || n.indexOf("dinh danh") !== -1 || n.indexOf("so cmt") !== -1 || n.indexOf("chung minh") !== -1 || n.indexOf("cmnd") !== -1) scRow += 1;
+                      if (n.indexOf("ma dang ky") !== -1 || n.indexOf("ma hv") !== -1) scRow += 1;
                       if (n.indexOf("lop") !== -1 || n.indexOf("khoa") !== -1) scRow += 1;
                     });
                     if (scRow > score) score = scRow;
@@ -17588,7 +17610,7 @@
 
                 // Tìm dòng header
                 var headerRowIdx = -1;
-                var colName = -1, colHo = -1, colTen = -1, colDob = -1, colCccd = -1, colCourse = -1, colExamDate = -1, colHang = -1;
+                var colMaHv = -1, colName = -1, colHo = -1, colTen = -1, colDob = -1, colCccd = -1, colCourse = -1, colExamDate = -1, colHang = -1, colKetQua = -1;
                 for (var rIdx = 0; rIdx < Math.min(jsonRows.length, 25); rIdx++) {
                   var row = jsonRows[rIdx] || [];
                   var hasName = false, hasHo = false, hasTen = false;
@@ -17607,8 +17629,10 @@
                       if (s.indexOf("ho va ten") !== -1 || s.indexOf("ho ten") !== -1) colName = idx;
                       else if (s === "ho" || s.indexOf("ho dem") !== -1 || s.indexOf("ho lot") !== -1) colHo = idx;
                       else if (s === "ten" || s === "ten hv" || s === "ten hoc vien") colTen = idx;
+                      else if (s.indexOf("ma dang ky") !== -1 || s.indexOf("ma hv") !== -1 || s.indexOf("ma hoc vien") !== -1 || s === "ma dk") colMaHv = idx;
                       else if (s.indexOf("ngay") !== -1 && s.indexOf("sinh") !== -1) colDob = idx;
-                      else if (s.indexOf("cccd") !== -1 || s.indexOf("so cmt") !== -1 || s.indexOf("dinh danh") !== -1) colCccd = idx;
+                      else if (s.indexOf("cccd") !== -1 || s.indexOf("so cmt") !== -1 || s.indexOf("dinh danh") !== -1 || s.indexOf("chung minh") !== -1 || s.indexOf("cmnd") !== -1 || s === "cmt") colCccd = idx;
+                      else if (s === "ket qua" || s === "kq" || s.indexOf("ket qua") !== -1 || s.indexOf("kq ") === 0 || s === "danh gia" || s === "xep loai") colKetQua = idx;
                       else if (s.indexOf("ngay sat hach") !== -1 || s.indexOf("ngay dat") !== -1 || s.indexOf("ngay thi") !== -1) colExamDate = idx;
                       else if (s.indexOf("lop") !== -1 || s.indexOf("ma khoa") !== -1 || s.indexOf("khoa hoc") !== -1 || s === "khoa") colCourse = idx;
                       else if (s.indexOf("hang") !== -1 && s.length < 22) colHang = idx;
@@ -17618,6 +17642,8 @@
                 }
 
                 var students = [];
+                var totalDataRows = 0;
+                var filteredOutCount = 0;
                 var startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 0;
                 for (var j = startRow; j < jsonRows.length; j++) {
                   var rowD = jsonRows[j];
@@ -17634,7 +17660,7 @@
                   if (!dobVal) {
                     // Fallback: tìm ô ngày sinh trong hàng nếu header không rõ
                     for (var cc = 0; cc < rowD.length; cc++) {
-                      if (cc === colName || cc === colExamDate) continue;
+                      if (cc === colName || cc === colExamDate || cc === colKetQua) continue;
                       var candD = normalizeExcelDobJS(rowD[cc]);
                       if (/^\d{2}\/\d{2}\/\d{4}$/.test(candD)) {
                         var yrNum = parseInt(candD.split("/")[2], 10);
@@ -17644,6 +17670,17 @@
                   }
                   if (!dobVal) continue;
 
+                  totalDataRows++;
+                  // Nếu file Excel có cột "Kết quả" (vd mẫu 02.DS KẾT QUẢ THI SÁT HẠCH gồm ĐẠT / K ĐẠT / VẮNG)
+                  // -> CHỈ giữ lại các dòng có kết quả ĐẠT
+                  if (colKetQua !== -1) {
+                    if (!_isStrictPassedResultCell(rowD[colKetQua])) {
+                      filteredOutCount++;
+                      continue;
+                    }
+                  }
+
+                  var maHvVal = (colMaHv !== -1 && rowD[colMaHv] !== undefined) ? String(rowD[colMaHv]).trim() : "";
                   var cccdVal = "";
                   if (colCccd !== -1 && rowD[colCccd] !== undefined) {
                     if (typeof rowD[colCccd] === "number") {
@@ -17661,6 +17698,7 @@
                   }
 
                   students.push({
+                    maHV: maHvVal,
                     name: nameVal.normalize("NFC").replace(/\s+/g, " ").toUpperCase(),
                     dob: dobVal,
                     course: courseVal,
@@ -17671,7 +17709,15 @@
                   });
                 }
 
-                resolve({ students: students, detectedDate: dateFound.date, dateSource: dateFound.source, fileName: fileName });
+                resolve({
+                  students: students,
+                  detectedDate: dateFound.date,
+                  dateSource: dateFound.source,
+                  fileName: fileName,
+                  hasResultColumn: colKetQua !== -1,
+                  totalDataRows: totalDataRows,
+                  filteredOutCount: filteredOutCount
+                });
               } catch (err) {
                 reject(err);
               }
@@ -17751,18 +17797,19 @@
         _shPassUnmatchedList = [];
         _shPassDetectedDate = "";
         _shPassDetectedDateSource = "";
+        _shPassFilterSummaryHtml = "";
         _shPassActiveTab = "matched";
 
         var fileInp = document.getElementById("shPassedQuickFileInput");
         if (fileInp) fileInp.value = "";
         var lblFile = document.getElementById("shPassSelectedFileLabel");
-        if (lblFile) lblFile.innerText = "Nhấp để chọn file DS ĐẠT (.doc, .docx, .xls, .xlsx) — có thể chọn nhiều file";
+        if (lblFile) lblFile.innerText = "Nhấp để chọn file DS ĐẠT / DS KẾT QUẢ SH (.doc, .docx, .xls, .xlsx) — có thể chọn nhiều file";
         var dateInp = document.getElementById("shPassExamDate");
         if (dateInp) dateInp.value = "";
         var dateBadge = document.getElementById("shPassDateSourceBadge");
         if (dateBadge) {
           dateBadge.className = "small text-muted mt-1";
-          dateBadge.innerHTML = '<i class="fas fa-magic me-1"></i>Hệ thống sẽ tự động lấy ngày đạt sát hạch có trong file.';
+          dateBadge.innerHTML = '<i class="fas fa-magic me-1"></i>Hệ thống tự động lấy ngày trong file (hoặc bạn có thể chọn/nhập tay ngày đạt SH ở ô trên). File có cột Kết quả sẽ tự lọc riêng HV ĐẠT.';
         }
         var prevArea = document.getElementById("shPassPreviewArea");
         if (prevArea) prevArea.classList.add("d-none");
@@ -17799,16 +17846,24 @@
           _shPassParsedRows = [];
           var uniqueDates = [];
           var firstSource = "";
+          var totalFilteredOut = 0;
+          var anyResultColFile = false;
 
           results.forEach(function (res) {
             if (res.detectedDate && uniqueDates.indexOf(res.detectedDate) === -1) {
               uniqueDates.push(res.detectedDate);
               if (!firstSource) firstSource = res.dateSource || "";
             }
+            if (res.hasResultColumn) anyResultColFile = true;
+            if (res.filteredOutCount) totalFilteredOut += res.filteredOutCount;
             (res.students || []).forEach(function (st) {
               _shPassParsedRows.push(st);
             });
           });
+
+          _shPassFilterSummaryHtml = anyResultColFile
+            ? ('<div class="mt-1 text-primary fw-semibold"><i class="fas fa-filter me-1"></i>Phát hiện cột <b>Kết quả</b> trong file Excel: đã tự động lọc riêng <b>' + _shPassParsedRows.length + ' HV có kết quả ĐẠT</b>' + (totalFilteredOut > 0 ? (' (loại bỏ ' + totalFilteredOut + ' dòng K ĐẠT / VẮNG / TRƯỢT)') : '') + '.</div>')
+            : "";
 
           _shPassDetectedDate = uniqueDates.length === 1 ? uniqueDates[0] : (uniqueDates[0] || "");
           _shPassDetectedDateSource = firstSource;
@@ -17819,24 +17874,30 @@
             if (dateInp) dateInp.value = window.dmyToIsoDate_(uniqueDates[0]);
             if (dateBadge) {
               dateBadge.className = "small text-success fw-bold mt-1";
-              dateBadge.innerHTML = '<i class="fas fa-check-circle me-1"></i>Đã tự động nhận diện ngày đạt SH trong file: <span class="badge bg-success-subtle text-success border border-success-subtle">' + escapeHtml(uniqueDates[0]) + '</span>' + (firstSource ? (' <span class="fw-normal text-muted">(' + escapeHtml(firstSource) + ')</span>') : '');
+              var editHint = (firstSource && firstSource.indexOf("tên file") !== -1)
+                ? ' — bạn có thể sửa lại trực tiếp ở ô ngày bên trên'
+                : '';
+              dateBadge.innerHTML = '<i class="fas fa-check-circle me-1"></i>Đã tự động nhận diện ngày đạt SH: <span class="badge bg-success-subtle text-success border border-success-subtle">' + escapeHtml(uniqueDates[0]) + '</span>' + (firstSource ? (' <span class="fw-normal text-muted">(' + escapeHtml(firstSource) + editHint + ')</span>') : '') + _shPassFilterSummaryHtml;
             }
           } else if (uniqueDates.length > 1) {
             if (dateInp) dateInp.value = window.dmyToIsoDate_(uniqueDates[0]);
             if (dateBadge) {
               dateBadge.className = "small text-primary fw-bold mt-1";
-              dateBadge.innerHTML = '<i class="fas fa-calendar-alt me-1"></i>Phát hiện ' + uniqueDates.length + ' ngày sát hạch từ nhiều file (' + escapeHtml(uniqueDates.join(", ")) + ') — mỗi học viên giữ đúng ngày của file tương ứng.';
+              dateBadge.innerHTML = '<i class="fas fa-calendar-alt me-1"></i>Phát hiện ' + uniqueDates.length + ' ngày sát hạch từ nhiều file (' + escapeHtml(uniqueDates.join(", ")) + ') — mỗi học viên giữ đúng ngày của file tương ứng.' + _shPassFilterSummaryHtml;
             }
           } else {
             if (dateInp) dateInp.value = "";
             if (dateBadge) {
               dateBadge.className = "small text-warning-emphasis fw-bold mt-1";
-              dateBadge.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Không tìm thấy ngày sát hạch trong file. Vui lòng chọn ngày ở ô trên!';
+              dateBadge.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Không tìm thấy ngày sát hạch trong file. Vui lòng chọn/nhập tay ngày ở ô bên trên!' + _shPassFilterSummaryHtml;
             }
           }
 
           if (_shPassParsedRows.length === 0) {
-            Swal.fire("Không tìm thấy dữ liệu", "Không bóc tách được học viên nào (Họ tên + Ngày sinh) từ file đã chọn. Hãy kiểm tra lại định dạng file mẫu.", "warning");
+            var emptyMsg = anyResultColFile
+              ? "Đã đọc file nhưng không tìm thấy học viên nào có kết quả ĐẠT."
+              : "Không bóc tách được học viên nào (Họ tên + Ngày sinh) từ file đã chọn. Hãy kiểm tra lại định dạng file mẫu.";
+            Swal.fire("Không tìm thấy học viên ĐẠT", emptyMsg, "warning");
             return;
           }
 
@@ -17852,6 +17913,11 @@
     window.onShPassExamDateManualChange = function () {
       var dateInp = document.getElementById("shPassExamDate");
       var manualDmy = (dateInp && dateInp.value) ? window.isoToDmyDate_(dateInp.value) : "";
+      var dateBadge = document.getElementById("shPassDateSourceBadge");
+      if (dateBadge && manualDmy) {
+        dateBadge.className = "small text-success fw-bold mt-1";
+        dateBadge.innerHTML = '<i class="fas fa-calendar-check me-1"></i>Đang áp dụng ngày đạt SH nhập tay: <span class="badge bg-success-subtle text-success border border-success-subtle">' + escapeHtml(manualDmy) + '</span>' + (_shPassFilterSummaryHtml || '');
+      }
       if (_shPassParsedRows.length > 0) {
         _shPassParsedRows.forEach(function (st) {
           st.examDate = manualDmy;
@@ -17863,7 +17929,7 @@
     window.rematchShPassedWithDb = function (preserveCheckState) {
       var prevCheckedMap = {};
       if (preserveCheckState) {
-        _shPassMatchedList.forEach(function (m) { prevCheckedMap[m.key] = m.checked; });
+        _shPassMatchedList.forEach(function (m) { prevCheckedMap[m.maHV] = m.checked; });
       }
 
       var dateInp = document.getElementById("shPassExamDate");
@@ -17887,15 +17953,21 @@
       // Lập chỉ mục CSDL _fullData (DATA_BC1)
       var exactIdxMap = {};   // EXACT_NAME|DOB -> [row, ...]
       var noAccIdxMap = {};   // NO_ACCENT_NAME|DOB -> [row, ...]
+      var maHvIdxMap = {};    // MA_HV -> [row, ...]
       var cccdIdxMap = {};    // CCCD12 -> [row, ...]
       var shLk = window.buildSatHachLookupCache ? window.buildSatHachLookupCache() : null;
 
       (_fullData || []).forEach(function (r) {
         if (!r || !r[1]) return;
+        var maHvR = String(r[1] || "").trim().toUpperCase();
         var eName = normExactName_(r[2]);
         var nName = normalizeTextForSearch(r[2] || "");
         var dob = normDob_(r[3]);
         var c12 = normCccd12_(r[4]);
+        if (maHvR) {
+          if (!maHvIdxMap[maHvR]) maHvIdxMap[maHvR] = [];
+          maHvIdxMap[maHvR].push(r);
+        }
         if (eName && dob) {
           var k1 = eName + "|" + dob;
           if (!exactIdxMap[k1]) exactIdxMap[k1] = [];
@@ -17917,6 +17989,7 @@
       var seenMatchedKeys = {};
 
       _shPassParsedRows.forEach(function (item) {
+        var maHvFile = String(item.maHV || "").trim().toUpperCase();
         var eName = normExactName_(item.name);
         var nName = normalizeTextForSearch(item.name || "");
         var dob = normDob_(item.dob);
@@ -17931,9 +18004,12 @@
         } else if (nName && dob && noAccIdxMap[nName + "|" + dob]) {
           candidates = noAccIdxMap[nName + "|" + dob];
           matchMethod = "Tên không dấu + Ngày sinh";
+        } else if (maHvFile && maHvIdxMap[maHvFile]) {
+          candidates = maHvIdxMap[maHvFile];
+          matchMethod = "Mã HV / Đăng ký";
         } else if (c12 && cccdIdxMap[c12]) {
           candidates = cccdIdxMap[c12];
-          matchMethod = "Số CCCD";
+          matchMethod = "Số CCCD / CMND";
         }
 
         if (!candidates || candidates.length === 0) {
@@ -17947,7 +18023,7 @@
           return;
         }
 
-        // Nếu có nhiều khóa trùng tên + ngày sinh: ưu tiên khớp mã khóa trong file -> chưa Đạt SH -> khóa mới nhất
+        // Nếu có nhiều khóa trùng tên + ngày sinh: ưu tiên khớp mã khóa / tên khóa trong file -> chưa Đạt SH -> khóa mới nhất
         var chosen = candidates[0];
         if (candidates.length > 1) {
           var fileCourseUp = String(item.course || "").trim().toUpperCase();
@@ -17956,10 +18032,12 @@
           candidates.forEach(function (cand) {
             var sc = 0;
             var candCourseUp = String(cand[16] || "").trim().toUpperCase();
+            var candCourseNameUp = String((_courseNamesMap && _courseNamesMap[cand[16]]) || "").trim().toUpperCase();
             var candHangUp = String(cand[17] || "").trim().toUpperCase();
-            if (fileCourseUp && candCourseUp) {
-              if (candCourseUp === fileCourseUp) sc += 100;
-              else if (candCourseUp.slice(-6) === fileCourseUp.slice(-6)) sc += 60;
+            if (fileCourseUp && (candCourseUp || candCourseNameUp)) {
+              if (candCourseUp === fileCourseUp || candCourseNameUp === fileCourseUp) sc += 100;
+              else if (candCourseUp && candCourseUp.slice(-6) === fileCourseUp.slice(-6)) sc += 60;
+              else if (candCourseNameUp && (candCourseNameUp.indexOf(fileCourseUp) !== -1 || fileCourseUp.indexOf(candCourseNameUp) !== -1)) sc += 60;
             }
             if (fileHangUp && candHangUp && candHangUp === fileHangUp) sc += 30;
             var progC = window.getStudentProgressInfo ? window.getStudentProgressInfo(cand, shLk) : null;
@@ -17981,7 +18059,7 @@
 
         _shPassMatchedList.push({
           key: dedupKey,
-          checked: (preserveCheckState && prevCheckedMap[dedupKey] !== undefined) ? prevCheckedMap[dedupKey] : true,
+          checked: (preserveCheckState && prevCheckedMap[maHV] !== undefined) ? prevCheckedMap[maHV] : true,
           maHV: maHV,
           hoTen: String(chosen[2] || item.name).trim(),
           ngaySinh: String(chosen[3] || dob).trim(),
@@ -20119,23 +20197,23 @@
             <div class="row g-3 align-items-center">
               <div class="col-lg-8">
                 <label class="fw-bold small text-secondary text-uppercase mb-1 d-block" style="font-size: 0.7rem;">
-                  <i class="fas fa-file-alt text-success me-1"></i>Chọn file Danh sách Đạt sát hạch (.doc, .docx, .xls, .xlsx) — Mẫu: DS ĐẠT A.doc
+                  <i class="fas fa-file-alt text-success me-1"></i>Chọn file DS ĐẠT / DS KẾT QUẢ SÁT HẠCH (.doc, .docx, .xls, .xlsx)
                 </label>
                 <input type="file" id="shPassedQuickFileInput" class="d-none" accept=".doc,.docx,.xls,.xlsx" multiple onchange="window.onShPassedFileChange(this)">
                 <label for="shPassedQuickFileInput" class="btn btn-outline-success w-100 fw-bold d-flex align-items-center justify-content-center py-2.5 cursor-pointer" style="border-style: dashed; border-width: 2px; border-radius: 12px; font-size: 0.82rem;">
                   <i class="fas fa-cloud-upload-alt me-2 fs-5"></i>
-                  <span id="shPassSelectedFileLabel">Nhấp để chọn file DS ĐẠT (.doc, .docx, .xls, .xlsx) — có thể chọn nhiều file</span>
+                  <span id="shPassSelectedFileLabel">Nhấp để chọn file DS ĐẠT / DS KẾT QUẢ SH (.doc, .docx, .xls, .xlsx) — có thể chọn nhiều file</span>
                 </label>
               </div>
               <div class="col-lg-4">
                 <label for="shPassExamDate" class="fw-bold small text-secondary text-uppercase mb-1 d-block" style="font-size: 0.7rem;">
-                  <i class="far fa-calendar-check text-success me-1"></i>Ngày đạt sát hạch (tự lấy từ file)
+                  <i class="far fa-calendar-check text-success me-1"></i>Ngày đạt sát hạch (tự lấy hoặc nhập tay)
                 </label>
                 <input type="date" id="shPassExamDate" class="form-control form-control-sm fw-bold border-success" style="height: 42px; border-radius: 10px;" onchange="window.onShPassExamDateManualChange()">
               </div>
             </div>
             <div id="shPassDateSourceBadge" class="small text-muted mt-1.5">
-              <i class="fas fa-magic me-1"></i>Hệ thống sẽ tự động lấy ngày đạt sát hạch có trong file và đối khớp Họ tên + Ngày sinh với CSDL.
+              <i class="fas fa-magic me-1"></i>Hệ thống tự động lấy ngày trong file (hoặc chọn/nhập tay ở ô trên). File có cột Kết quả sẽ tự lọc riêng HV ĐẠT.
             </div>
           </div>
 
