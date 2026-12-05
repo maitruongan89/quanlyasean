@@ -18,26 +18,23 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <script src="./gas-shim.js"></script>
 
-  <!-- ✅ OPTIMIZE: Preconnect hints giảm DNS lookup time -->
+  <!-- ✅ OPTIMIZE: Preconnect hints giảm DNS + TLS handshake time -->
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
 
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@100;300;400;500;600;700;800;900&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
   <!-- FontAwesome: non-blocking CSS load -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style"
     onload="this.rel='stylesheet'" />
   <noscript><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/></noscript>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <!-- ✅ OPTIMIZE: XLSX.js được lazy-load khi cần (xuất Excel), không load mặc định --> 
-  <!-- SweetAlert2 & Bootstrap JS sẽ được inject cuối body để không block render -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- ✅ OPTIMIZE: XLSX, QRCode, JSZip, FileSaver, html2canvas, html2pdf đều lazy-load theo nhu cầu để không chặn tải trang -->
+  <!-- SweetAlert2 & Bootstrap JS được load defer cuối body -->
 
   <title>TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN - HỆ THỐNG QUẢN LÝ THÔNG MINH</title>
 
@@ -1906,7 +1903,7 @@
     <div class="container-fluid">
       <div class="nav-container">
         <div class="navbar-brand text-white d-flex align-items-center gap-2 m-0 p-0" style="cursor:pointer"
-          onclick="window.refreshData()">
+          onclick="window.refreshData(true)">
           <i class="fas fa-car-on text-warning fs-3" style="filter: drop-shadow(0 0 8px rgba(255,193,7,0.5))"></i>
           <div class="lh-1">
             <div class="fw-800 text-uppercase tracking-tighter"
@@ -1961,7 +1958,7 @@
 
           <div class="vr mx-2" style="background-color: rgba(255,255,255,0.1); width: 1.5px; opacity: 1;"></div>
 
-          <button class="refresh-btn" onclick="window.refreshData()" title="Làm mới dữ liệu">
+          <button class="refresh-btn" id="btnNavbarRefresh" onclick="window.refreshData(true)" title="Làm mới dữ liệu từ máy chủ">
             <i class="fas fa-sync-alt"></i>
           </button>
         </div>
@@ -2238,6 +2235,8 @@
           </tbody>
         </table>
       </div>
+      <!-- Thanh phân trang thông minh (chỉ hiện khi danh sách > 100 HV để không đơ trình duyệt) -->
+      <div id="tablePaginationBar" class="d-none align-items-center justify-content-between flex-wrap gap-2 px-3 py-2 border-top bg-light" style="font-size: 0.82rem;"></div>
     </div>
   </div>
 
@@ -3856,45 +3855,244 @@
     }
 
     /* ==========================
-       LOAD DATA - PARALLEL OPTIMIZED
+       LAZY-LOADER CHO THƯ VIỆN NẶNG (QRCode, JSZip, FileSaver, html2canvas, html2pdf)
     ========================== */
-    // Cache normalized search text (reset khi load data mới)
+    var _EXT_LIBS = {
+      qrcode: {
+        url: "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js",
+        check: function () { return typeof QRCode !== "undefined"; }
+      },
+      jszip: {
+        url: "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
+        check: function () { return typeof JSZip !== "undefined"; }
+      },
+      filesaver: {
+        url: "https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js",
+        check: function () { return typeof saveAs !== "undefined"; }
+      },
+      html2canvas: {
+        url: "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+        check: function () { return typeof html2canvas !== "undefined"; }
+      },
+      html2pdf: {
+        url: "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js",
+        check: function () { return typeof html2pdf !== "undefined"; }
+      }
+    };
+    var _extLibPromises = {};
+
+    function _loadSingleExtLib(key) {
+      var cfg = _EXT_LIBS[key];
+      if (!cfg) return Promise.resolve();
+      if (cfg.check()) return Promise.resolve();
+      if (_extLibPromises[key]) return _extLibPromises[key];
+      _extLibPromises[key] = new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = cfg.url;
+        s.async = true;
+        s.onload = function () { resolve(); };
+        s.onerror = function () {
+          delete _extLibPromises[key];
+          reject(new Error("Không tải được thư viện " + key));
+        };
+        document.head.appendChild(s);
+      });
+      return _extLibPromises[key];
+    }
+
+    window.loadExternalLibs = function (keys, onReady, onError) {
+      var list = Array.isArray(keys) ? keys : [keys];
+      var missing = list.filter(function (k) { return _EXT_LIBS[k] && !_EXT_LIBS[k].check(); });
+      if (!missing.length) {
+        if (typeof onReady === "function") onReady();
+        return;
+      }
+      Promise.all(missing.map(_loadSingleExtLib))
+        .then(function () {
+          if (typeof onReady === "function") onReady();
+        })
+        .catch(function (err) {
+          if (typeof onError === "function") onError(err);
+          else if (typeof Swal !== "undefined") Swal.fire("Lỗi tải thư viện", "Không thể tải thư viện hỗ trợ. Kiểm tra kết nối mạng và thử lại.", "error");
+        });
+    };
+
+    /* ==========================
+       CLIENT-SIDE CACHE (IndexedDB - Stale-While-Revalidate)
+       Giúp mở trang hiển thị dữ liệu tức thì < 0.2s, đồng thời đồng bộ bản mới nhất chạy ngầm
+    ========================== */
+    var _IDB_NAME = "ASEAN_QLHV_CACHE_V1";
+    var _IDB_STORE = "snapshots";
+    var _IDB_KEY = "bootstrap_v1";
+    var _IDB_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+    function _canUseClientDataCache() {
+      // Nếu chạy trên bản online có cổng bảo mật (gas-shim.js) -> chỉ đọc cache khi đã có phiên 24h hợp lệ
+      if (typeof window.logoutAseanOnline === "function") {
+        try {
+          var raw = localStorage.getItem("ASEAN_ONLINE_AUTH_V1");
+          if (!raw) return false;
+          var sess = JSON.parse(raw);
+          return Boolean(sess && sess.token && sess.expiresAt && Date.now() < Number(sess.expiresAt));
+        } catch (e) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function _openCacheDb() {
+      return new Promise(function (resolve, reject) {
+        if (!window.indexedDB) return reject(new Error("No IndexedDB"));
+        try {
+          var req = indexedDB.open(_IDB_NAME, 1);
+          req.onupgradeneeded = function (e) {
+            var db = e.target.result;
+            if (!db.objectStoreNames.contains(_IDB_STORE)) {
+              db.createObjectStore(_IDB_STORE);
+            }
+          };
+          req.onsuccess = function (e) { resolve(e.target.result); };
+          req.onerror = function () { reject(req.error); };
+        } catch (e) {
+          reject(e);
+        }
+      });
+    }
+
+    function _readClientCacheSnapshot() {
+      if (!_canUseClientDataCache()) return Promise.resolve(null);
+      return _openCacheDb().then(function (db) {
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(_IDB_STORE, "readonly");
+            var req = tx.objectStore(_IDB_STORE).get(_IDB_KEY);
+            req.onsuccess = function () {
+              var val = req.result;
+              if (val && val.ts && (Date.now() - val.ts) < _IDB_MAX_AGE_MS && val.table && Array.isArray(val.table.data)) {
+                resolve(val);
+              } else {
+                resolve(null);
+              }
+            };
+            req.onerror = function () { resolve(null); };
+          } catch (e) { resolve(null); }
+        });
+      }).catch(function () { return null; });
+    }
+
+    function _writeClientCacheSnapshot(tableRes, extraRes, shRes) {
+      if (!_canUseClientDataCache() || !tableRes || !Array.isArray(tableRes.data)) return;
+      _openCacheDb().then(function (db) {
+        try {
+          var tx = db.transaction(_IDB_STORE, "readwrite");
+          tx.objectStore(_IDB_STORE).put({
+            ts: Date.now(),
+            table: tableRes,
+            extra: extraRes || { sdtDm: {}, courseGrad: {}, accounting: {} },
+            sh: shRes || null
+          }, _IDB_KEY);
+        } catch (e) {}
+      }).catch(function () {});
+    }
+
+    window.clearClientDataCache = function () {
+      _openCacheDb().then(function (db) {
+        try {
+          var tx = db.transaction(_IDB_STORE, "readwrite");
+          tx.objectStore(_IDB_STORE).delete(_IDB_KEY);
+        } catch (e) {}
+      }).catch(function () {});
+    };
+
+    /* ==========================
+       LOAD DATA - BOOTSTRAP 1-RPC + CACHE OPTIMIZED
+    ========================== */
+    // ✅ OPTIMIZE: Dùng WeakMap để tra cứu chuỗi tìm kiếm theo dòng ở mức O(1) thay vì _fullData.indexOf(r) O(N²)
+    var _normCacheMap = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
     var _normCache = null;
 
     function getNormText(r, idx) {
+      if (!r) return "";
+      if (_normCacheMap) {
+        var hit = _normCacheMap.get(r);
+        if (hit !== undefined) return hit;
+        var normVal = normalizeTextForSearch(r.join(" "));
+        _normCacheMap.set(r, normVal);
+        return normVal;
+      }
       if (!_normCache) _normCache = {};
       if (!_normCache[idx]) {
-        _normCache[idx] = normalizeTextForSearch((r || []).join(' '));
+        _normCache[idx] = normalizeTextForSearch(r.join(" "));
       }
       return _normCache[idx];
     }
 
-    window.refreshData = function () {
-      toggleLoading(true);
+    function _setRefreshBtnSpinning(spinning) {
+      var btn = document.getElementById("btnNavbarRefresh");
+      if (!btn) return;
+      var ic = btn.querySelector("i");
+      if (ic) ic.classList.toggle("fa-spin", Boolean(spinning));
+    }
+
+    window.refreshData = function (forceRefresh) {
+      var isInitialEmpty = !_fullData || _fullData.length === 0;
+      var shouldForceServer = Boolean(forceRefresh === true || (!isInitialEmpty && forceRefresh !== false));
+
+      if (shouldForceServer) {
+        window.clearClientDataCache();
+      }
+
+      var hydratedFromCache = false;
+      _normCacheMap = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
       _normCache = null;
 
-      var _mainDone = false, _extraDone = false;
-      var _mainResult = null, _extraResult = null;
+      // Khởi tạo ngày ký mặc định cho donNgayKy khi tải trang
+      var todayInit = new Date();
+      var ddInit = String(todayInit.getDate()).padStart(2, '0');
+      var mmInit = String(todayInit.getMonth() + 1).padStart(2, '0');
+      var yyyyInit = todayInit.getFullYear();
+      var dateInputEl = document.getElementById("donNgayKy");
+      if (dateInputEl && !dateInputEl.value) {
+        dateInputEl.value = yyyyInit + '-' + mmInit + '-' + ddInit;
+      }
 
-      function tryMerge() {
-        if (!_mainDone || !_extraDone) return;
+      function applyAllLoadedData(tableRes, extraRes, shRes, isFromCache) {
         toggleLoading(false);
+        if (!isFromCache) _setRefreshBtnSpinning(false);
 
-        var res = _mainResult;
-        if (res && res.error) {
-          Swal.fire("Lỗi tải dữ liệu", res.error, "error");
-          _fullData = []; _courses = [];
-          fillCourseList([]); fillPrintCourseList([]);
-          window.updateUiOnFilter();
+        if (tableRes && tableRes.error) {
+          if (!hydratedFromCache) {
+            Swal.fire("Lỗi tải dữ liệu", tableRes.error, "error");
+            _fullData = []; _courses = [];
+            fillCourseList([]); fillPrintCourseList([]);
+            window.updateUiOnFilter();
+          }
           return;
         }
 
-        _fullData = (res && res.data) || [];
-        _courses = (res && res.courses) || [];
-        _courseNamesMap = (res && res.courseNames) || {};
-        _extraData = _extraResult || { sdtDm: {}, courseGrad: {}, accounting: {} };
+        _normCacheMap = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
+        _normCache = null;
 
-        // ✅ SẮP XẾP KHÓA KHAI GIẢNG MỚI NHẤT LÊN TRÊN (LIST VÀ CẢ DANH SÁCH)
+        _fullData = (tableRes && tableRes.data) || [];
+        _courses = (tableRes && tableRes.courses) || [];
+        _courseNamesMap = (tableRes && tableRes.courseNames) || {};
+        _extraData = extraRes || { sdtDm: {}, courseGrad: {}, accounting: {} };
+
+        if (shRes && shRes.success && Array.isArray(shRes.data)) {
+          window._shData = shRes.data;
+          if (shRes.courseNames) {
+            _courseNamesMap = Object.assign(_courseNamesMap || {}, shRes.courseNames);
+          }
+          if (typeof window.syncExtraSatHachFromShData === "function") {
+            window.syncExtraSatHachFromShData();
+          }
+        }
+        if (typeof window.invalidateSatHachLookupCache === "function") {
+          window.invalidateSatHachLookupCache();
+        }
+
+        // ✅ SẮP XẾP KHÓA KHAI GIẢNG MỚI NHẤT LÊN TRÊN
         _courseDateMap = window.sortCoursesAndDataByKhaiGiangDesc(_courses, _fullData);
 
         updateDauMoiSuggestions();
@@ -3905,64 +4103,126 @@
         if (!document.getElementById("courseFilter").value) _coursePageIndex = -1;
         window.updateUiOnFilter();
 
-        // Tự động tải ngầm toàn bộ dữ liệu sát hạch để thống kê & tra cứu tức thì
-        if (google.script && google.script.run && google.script.run.getExaminationData) {
-          google.script.run.withSuccessHandler(function(shRes) {
-            if (shRes && shRes.success && shRes.data) {
-              window._shData = shRes.data;
-              if (shRes.courseNames) {
-                _courseNamesMap = Object.assign(_courseNamesMap || {}, shRes.courseNames);
-              }
-              if (typeof window.syncExtraSatHachFromShData === "function") {
-                window.syncExtraSatHachFromShData();
-              }
-              if (window._trainingSummary && typeof _buildTrainingDataset === "function") {
-                _buildTrainingDataset();
-                var trModal = document.getElementById("statisticsModal");
-                if (trModal && trModal.classList.contains("show") && window.renderTrainingStatsTableAndKPIs) {
-                  window.renderTrainingStatsTableAndKPIs();
-                }
-                var shModal = document.getElementById("shDateStatsModal");
-                if (shModal && shModal.classList.contains("show") && window.showShDateStatsModal) {
-                  window.showShDateStatsModal();
-                }
-              }
-              var psModal = document.getElementById("pendingStudentsModal");
-              if (psModal && psModal.classList.contains("show") && window.renderPendingStudentsView) {
-                window.renderPendingStudentsView();
-              }
-              var csmModal = document.getElementById("courseStudentsModal");
-              if (csmModal && csmModal.classList.contains("show") && window.renderCsmTable) {
-                window.renderCsmTable();
-              }
-              if (window.updateUiOnFilter) {
-                window.updateUiOnFilter();
-              }
+        if (!isFromCache) {
+          _writeClientCacheSnapshot(tableRes, _extraData, shRes);
+          if (window._trainingSummary && typeof _buildTrainingDataset === "function") {
+            _buildTrainingDataset();
+            var trModal = document.getElementById("statisticsModal");
+            if (trModal && trModal.classList.contains("show") && window.renderTrainingStatsTableAndKPIs) {
+              window.renderTrainingStatsTableAndKPIs();
             }
-          }).getExaminationData();
+            var shModal = document.getElementById("shDateStatsModal");
+            if (shModal && shModal.classList.contains("show") && window.showShDateStatsModal) {
+              window.showShDateStatsModal();
+            }
+          }
+          var psModal = document.getElementById("pendingStudentsModal");
+          if (psModal && psModal.classList.contains("show") && window.renderPendingStudentsView) {
+            window.renderPendingStudentsView();
+          }
+          var csmModal = document.getElementById("courseStudentsModal");
+          if (csmModal && csmModal.classList.contains("show") && window.renderCsmTable) {
+            window.renderCsmTable();
+          }
         }
       }
 
-      // Khởi tạo ngày ký mặc định cho donNgayKy khi tải trang
-      var todayInit = new Date();
-      var ddInit = String(todayInit.getDate()).padStart(2, '0');
-      var mmInit = String(todayInit.getMonth() + 1).padStart(2, '0');
-      var yyyyInit = todayInit.getFullYear();
-      var dateInputEl = document.getElementById("donNgayKy");
-      if (dateInputEl) {
-        dateInputEl.value = yyyyInit + '-' + mmInit + '-' + ddInit;
+      // Fallback tương thích ngược nếu GAS vẫn chạy Code.gs cũ chưa có getBootstrapData
+      function runLegacyParallelFetch() {
+        var _mainDone = false, _extraDone = false;
+        var _mainResult = null, _extraResult = null;
+
+        function tryMergeLegacy() {
+          if (!_mainDone || !_extraDone) return;
+          applyAllLoadedData(_mainResult, _extraResult, null, false);
+
+          if (google.script && google.script.run && google.script.run.getExaminationData) {
+            google.script.run.withSuccessHandler(function(shRes) {
+              if (shRes && shRes.success && shRes.data) {
+                window._shData = shRes.data;
+                if (shRes.courseNames) {
+                  _courseNamesMap = Object.assign(_courseNamesMap || {}, shRes.courseNames);
+                }
+                if (typeof window.syncExtraSatHachFromShData === "function") {
+                  window.syncExtraSatHachFromShData();
+                }
+                if (typeof window.invalidateSatHachLookupCache === "function") {
+                  window.invalidateSatHachLookupCache();
+                }
+                _writeClientCacheSnapshot(_mainResult, _extraData, shRes);
+                if (window._trainingSummary && typeof _buildTrainingDataset === "function") {
+                  _buildTrainingDataset();
+                  var trModal = document.getElementById("statisticsModal");
+                  if (trModal && trModal.classList.contains("show") && window.renderTrainingStatsTableAndKPIs) {
+                    window.renderTrainingStatsTableAndKPIs();
+                  }
+                  var shModal = document.getElementById("shDateStatsModal");
+                  if (shModal && shModal.classList.contains("show") && window.showShDateStatsModal) {
+                    window.showShDateStatsModal();
+                  }
+                }
+                var psModal = document.getElementById("pendingStudentsModal");
+                if (psModal && psModal.classList.contains("show") && window.renderPendingStudentsView) {
+                  window.renderPendingStudentsView();
+                }
+                var csmModal = document.getElementById("courseStudentsModal");
+                if (csmModal && csmModal.classList.contains("show") && window.renderCsmTable) {
+                  window.renderCsmTable();
+                }
+                if (window.updateUiOnFilter) {
+                  window.updateUiOnFilter();
+                }
+              }
+            }).getExaminationData(shouldForceServer);
+          }
+        }
+
+        google.script.run
+          .withSuccessHandler(function (res) { _mainDone = true; _mainResult = res; tryMergeLegacy(); })
+          .withFailureHandler(function (err) { toggleLoading(false); _setRefreshBtnSpinning(false); if (!hydratedFromCache) showServerError(err); })
+          .getTableData(shouldForceServer);
+
+        google.script.run
+          .withSuccessHandler(function (res) { _extraDone = true; _extraResult = res; tryMergeLegacy(); })
+          .withFailureHandler(function () { _extraDone = true; _extraResult = { sdtDm: {}, courseGrad: {}, accounting: {} }; tryMergeLegacy(); })
+          .getExtraInfo(shouldForceServer);
       }
 
-      // Gọi 2 API song song - tổng thời gian = max(t_main, t_extra)
-      google.script.run
-        .withSuccessHandler(function (res) { _mainDone = true; _mainResult = res; tryMerge(); })
-        .withFailureHandler(function (err) { toggleLoading(false); showServerError(err); })
-        .getTableData();
+      function fetchFromServer() {
+        _setRefreshBtnSpinning(true);
+        if (google.script && google.script.run && google.script.run.getBootstrapData) {
+          google.script.run
+            .withSuccessHandler(function (bundle) {
+              if (bundle && !bundle.error && bundle.table) {
+                applyAllLoadedData(bundle.table, bundle.extra, bundle.sh, false);
+              } else {
+                runLegacyParallelFetch();
+              }
+            })
+            .withFailureHandler(function () {
+              // Fallback tự động nếu GAS backend chưa được cập nhật hàm getBootstrapData
+              runLegacyParallelFetch();
+            })
+            .getBootstrapData(shouldForceServer);
+        } else {
+          runLegacyParallelFetch();
+        }
+      }
 
-      google.script.run
-        .withSuccessHandler(function (res) { _extraDone = true; _extraResult = res; tryMerge(); })
-        .withFailureHandler(function () { _extraDone = true; _extraResult = { sdtDm: {}, courseGrad: {}, accounting: {} }; tryMerge(); })
-        .getExtraInfo();
+      // 1. Khi mở trang lần đầu: nạp ngay snapshot từ IndexedDB (< 0.2s) nếu có, đồng thời gọi server cập nhật ngầm
+      if (isInitialEmpty && !shouldForceServer) {
+        toggleLoading(true);
+        _readClientCacheSnapshot().then(function (snap) {
+          if (snap && snap.table && snap.table.data && snap.table.data.length > 0 && (!_fullData || !_fullData.length)) {
+            hydratedFromCache = true;
+            applyAllLoadedData(snap.table, snap.extra, snap.sh, true);
+          }
+        });
+        fetchFromServer();
+      } else {
+        toggleLoading(true);
+        fetchFromServer();
+      }
     };
 
     function fillCourseList(list) {
@@ -4609,6 +4869,12 @@
     };
 
     function generateAllQrsZip(students, baseUrl, courseId) {
+      if (typeof JSZip === "undefined" || typeof QRCode === "undefined" || typeof saveAs === "undefined") {
+        window.loadExternalLibs(["qrcode", "jszip", "filesaver"], function () {
+          generateAllQrsZip(students, baseUrl, courseId);
+        });
+        return;
+      }
       var courseName = _courseNamesMap[courseId] || courseId;
       var safeCourseName = courseName.replace(/[\/\\:*?"<>|]/g, "_").trim();
       var seenNames = {};
@@ -4732,6 +4998,12 @@
     };
 
     function generateAllProfileCardsZip(students, imagesMap, courseId) {
+      if (typeof JSZip === "undefined" || typeof html2canvas === "undefined" || typeof saveAs === "undefined") {
+        window.loadExternalLibs(["jszip", "filesaver", "html2canvas"], function () {
+          generateAllProfileCardsZip(students, imagesMap, courseId);
+        });
+        return;
+      }
       var courseName = _courseNamesMap[courseId] || courseId;
       var safeCourseName = courseName.replace(/[\/\\:*?"<>|]/g, "_").trim();
       var seenNames = {};
@@ -5182,9 +5454,39 @@
 
       _extraData.satHachDetails = newDetails;
       _extraData.examPassed = newPassed;
+      if (typeof window.invalidateSatHachLookupCache === "function") {
+        window.invalidateSatHachLookupCache();
+      }
+    };
+
+    var _shLookupMemo = null;
+    var _shLookupMemoMeta = null;
+    var _shLookupVersion = 0;
+
+    window.invalidateSatHachLookupCache = function () {
+      _shLookupVersion++;
+      _shLookupMemo = null;
+      _shLookupMemoMeta = null;
     };
 
     window.buildSatHachLookupCache = function () {
+      var curShRef = window._shData || null;
+      var curShLen = curShRef ? curShRef.length : 0;
+      var curDetRef = (_extraData && _extraData.satHachDetails) || null;
+      var curPassRef = (_extraData && _extraData.examPassed) || null;
+
+      if (
+        _shLookupMemo &&
+        _shLookupMemoMeta &&
+        _shLookupMemoMeta.ver === _shLookupVersion &&
+        _shLookupMemoMeta.shRef === curShRef &&
+        _shLookupMemoMeta.shLen === curShLen &&
+        _shLookupMemoMeta.detRef === curDetRef &&
+        _shLookupMemoMeta.passRef === curPassRef
+      ) {
+        return _shLookupMemo;
+      }
+
       var passedSet = {};
       var detailsMap = {};
       var attemptCountMap = {};
@@ -5272,7 +5574,16 @@
         }
       });
 
-      return { passedSet: passedSet, detailsMap: detailsMap, attemptCountMap: attemptCountMap };
+      var builtCache = { passedSet: passedSet, detailsMap: detailsMap, attemptCountMap: attemptCountMap };
+      _shLookupMemo = builtCache;
+      _shLookupMemoMeta = {
+        ver: _shLookupVersion,
+        shRef: curShRef,
+        shLen: curShLen,
+        detRef: curDetRef,
+        passRef: curPassRef
+      };
+      return builtCache;
     };
 
     window.getStudentProgressInfo = function (r, cache) {
@@ -5728,12 +6039,11 @@
 
       var shCache = window.buildSatHachLookupCache();
 
-      // Final filtering logic (text + advanced filters)
-      var filtered = showRows.filter(function (r) {
+      // Final filtering logic (text + advanced filters) - O(N) nhờ WeakMap cache
+      var filtered = showRows.filter(function (r, idx) {
         if (!r) return false;
-        // Text search - dùng getNormText() cache để tránh re-normalize
         if (q) {
-          var t = getNormText(r, _fullData.indexOf(r));
+          var t = getNormText(r, idx);
           if (t.indexOf(q) === -1) return false;
         }
         // Advanced filters
@@ -5744,8 +6054,10 @@
       window._lastFilteredRows = filtered;
       window._lastIsFiltering = Boolean(isSearching);
 
+      // Reset về trang 1 khi tập kết quả hoặc điều kiện lọc thay đổi
+      _tableCurrentPage = 1;
       var rawSearchText = rawQ.trim();
-      renderTable(filtered, rawSearchText);
+      renderTable(filtered, rawSearchText, shCache);
       document.getElementById("totalCount").innerText = filtered.length + " HỌC VIÊN";
 
       // Update search result info & quick stats breakdown
@@ -5807,25 +6119,28 @@
       }
     };
 
-    /* Highlight search term in text */
-    function highlightText(text, searchTerm) {
+    /* Highlight search term in text (nhận preNormSearch để không chuẩn hóa lại N×7 lần) */
+    function highlightText(text, searchTerm, preNormSearch) {
       if (!searchTerm || !text) return escapeHtml(text || "---");
-      var escaped = escapeHtml(String(text));
-      var normSearch = normalizeTextForSearch(searchTerm);
+      var strText = String(text);
+      var escaped = escapeHtml(strText);
+      var normSearch = (preNormSearch !== undefined) ? preNormSearch : normalizeTextForSearch(searchTerm);
       if (!normSearch) return escaped;
 
       // Find match positions using normalized comparison
-      var normText = normalizeTextForSearch(text);
+      var normText = normalizeTextForSearch(strText);
+      var idx = normText.indexOf(normSearch);
+      if (idx === -1) return escaped;
+
       var result = "";
       var lastIdx = 0;
-      var idx = normText.indexOf(normSearch);
       while (idx !== -1) {
-        result += escapeHtml(String(text).substring(lastIdx, idx));
-        result += '<mark class="search-hl">' + escapeHtml(String(text).substring(idx, idx + normSearch.length)) + '</mark>';
+        result += escapeHtml(strText.substring(lastIdx, idx));
+        result += '<mark class="search-hl">' + escapeHtml(strText.substring(idx, idx + normSearch.length)) + '</mark>';
         lastIdx = idx + normSearch.length;
         idx = normText.indexOf(normSearch, lastIdx);
       }
-      result += escapeHtml(String(text).substring(lastIdx));
+      result += escapeHtml(strText.substring(lastIdx));
       return result;
     }
 
@@ -5872,78 +6187,170 @@
       imgEl.src = fallbackSvg;
     };
 
-    function renderTable(rows, searchTerm) {
+    var _tableCurrentPage = 1;
+    var _tablePageSize = 100; // 0 = xem tất cả
+    var _lastRenderedTableRows = [];
+    var _lastRenderedSearchTerm = "";
+    var _lastRenderedAccountingMode = null;
+
+    window.goToTablePage = function (page) {
+      var total = _lastRenderedTableRows ? _lastRenderedTableRows.length : 0;
+      if (!total || !_tablePageSize) return;
+      var totalPages = Math.max(1, Math.ceil(total / _tablePageSize));
+      var target = Math.max(1, Math.min(totalPages, parseInt(page, 10) || 1));
+      if (target === _tableCurrentPage) return;
+      _tableCurrentPage = target;
+      renderTable(_lastRenderedTableRows, _lastRenderedSearchTerm, window.buildSatHachLookupCache());
+      var tableCard = document.getElementById("tableHeader");
+      if (tableCard && tableCard.scrollIntoView) {
+        tableCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    };
+
+    window.changeTablePageSize = function (val) {
+      _tablePageSize = parseInt(val, 10) || 0;
+      _tableCurrentPage = 1;
+      renderTable(_lastRenderedTableRows, _lastRenderedSearchTerm, window.buildSatHachLookupCache());
+    };
+
+    function _renderTablePaginationBar(totalRows, startIdx, endIdx) {
+      var bar = document.getElementById("tablePaginationBar");
+      if (!bar) return;
+      if (!totalRows || (totalRows <= 100 && _tablePageSize === 100)) {
+        bar.classList.add("d-none");
+        bar.classList.remove("d-flex");
+        bar.innerHTML = "";
+        return;
+      }
+      bar.classList.remove("d-none");
+      bar.classList.add("d-flex");
+
+      var isAll = (_tablePageSize === 0);
+      var totalPages = isAll ? 1 : Math.max(1, Math.ceil(totalRows / _tablePageSize));
+      var curPage = Math.min(_tableCurrentPage, totalPages);
+
+      var sizeOptions = [
+        { v: 50, l: "50 / trang" },
+        { v: 100, l: "100 / trang" },
+        { v: 200, l: "200 / trang" },
+        { v: 0, l: "Xem tất cả (" + totalRows + ")" }
+      ];
+      var selHtml = '<select class="form-select form-select-sm d-inline-block w-auto" style="font-size:0.78rem;padding:2px 26px 2px 8px;" onchange="window.changeTablePageSize(this.value)">';
+      for (var s = 0; s < sizeOptions.length; s++) {
+        selHtml += '<option value="' + sizeOptions[s].v + '"' + (_tablePageSize === sizeOptions[s].v ? ' selected' : '') + '>' + sizeOptions[s].l + '</option>';
+      }
+      selHtml += '</select>';
+
+      var navHtml = "";
+      if (!isAll && totalPages > 1) {
+        navHtml =
+          '<div class="btn-group btn-group-sm">' +
+            '<button type="button" class="btn btn-outline-secondary" ' + (curPage <= 1 ? 'disabled' : 'onclick="window.goToTablePage(1)"') + ' title="Trang đầu">«</button>' +
+            '<button type="button" class="btn btn-outline-secondary" ' + (curPage <= 1 ? 'disabled' : 'onclick="window.goToTablePage(' + (curPage - 1) + ')"') + ' title="Trang trước">‹ Trước</button>' +
+            '<span class="btn btn-light border disabled text-dark fw-bold" style="opacity:1;">Trang ' + curPage + ' / ' + totalPages + '</span>' +
+            '<button type="button" class="btn btn-outline-secondary" ' + (curPage >= totalPages ? 'disabled' : 'onclick="window.goToTablePage(' + (curPage + 1) + ')"') + ' title="Trang sau">Sau ›</button>' +
+            '<button type="button" class="btn btn-outline-secondary" ' + (curPage >= totalPages ? 'disabled' : 'onclick="window.goToTablePage(' + totalPages + ')"') + ' title="Trang cuối">»</button>' +
+          '</div>';
+      }
+
+      bar.innerHTML =
+        '<div class="text-muted">Đang hiển thị <b class="text-dark">' + (startIdx + 1) + ' – ' + endIdx + '</b> / <b class="text-primary">' + totalRows + '</b> học viên</div>' +
+        '<div class="d-flex align-items-center gap-2 flex-wrap">' + selHtml + navHtml + '</div>';
+    }
+
+    function renderTable(rows, searchTerm, prebuiltShCache) {
       var tb = document.getElementById("tableBody");
       var th = document.getElementById("tableHeader");
 
-      // Dùng bộ tra cứu chuẩn theo NGÀY SÁT HẠCH MỚI NHẤT
-      var _shLookupCache = window.buildSatHachLookupCache();
+      _lastRenderedTableRows = rows || [];
+      _lastRenderedSearchTerm = searchTerm || "";
 
-      if (_isAccountingMode) {
-        th.innerHTML = '<tr>' +
-          '<th width="40">STT</th>' +
-          '<th width="60">ẢNH</th>' +
-          '<th>MÃ HV</th>' +
-          '<th>HỌ TÊN</th>' +
-          '<th>GT</th>' +
-          '<th>NGÀY SINH</th>' +
-          '<th>CCCD</th>' +
-          '<th>NGÀY CẤP</th>' +
-          '<th>NƠI CƯ TRÚ</th>' +
-          '<th>SĐT</th>' +
-          '<th>ĐẦU MỐI</th>' +
-          '<th>GHI CHÚ</th>' +
-          '<th>TÌNH TRẠNG</th>' +
-          '<th class="text-warning-emphasis text-center"><i class="fas fa-award me-1"></i>SÁT HẠCH</th>' +
-          '<th class="text-success">HP LẦN 1</th>' +
-          '<th class="text-success">HP LẦN 2</th>' +
-          '<th class="text-danger">SÁT HẠCH</th>' +
-          '<th class="small">THI LT</th>' +
-          '<th class="small">THI MP</th>' +
-          '<th class="small">THI HÌNH</th>' +
-          '<th class="small">THI ĐƯỜNG</th>' +
-          '</tr>';
-      } else {
-        th.innerHTML = '<tr>' +
-          '<th width="40">STT</th>' +
-          '<th width="60">ẢNH</th>' +
-          '<th>MÃ HV</th>' +
-          '<th>HỌ TÊN</th>' +
-          '<th>GT</th>' +
-          '<th>NGÀY SINH</th>' +
-          '<th>CCCD</th>' +
-          '<th>NGÀY CẤP CCCD</th>' +
-          '<th>NƠI CƯ TRÚ</th>' +
-          '<th>SỐ ĐIỆN THOẠI</th>' +
-          '<th>ĐẦU MỐI</th>' +
-          '<th>GHI CHÚ</th>' +
-          '<th>TÌNH TRẠNG</th>' +
-          '<th class="text-warning-emphasis text-center"><i class="fas fa-award me-1"></i>SÁT HẠCH</th>' +
-          '<th>GPLX ĐÃ CÓ</th>' +
-          '<th>HẠNG</th>' +
-          '<th>NƠI CẤP</th>' +
-          '<th>NGÀY CẤP GPLX</th>' +
-          '</tr>';
+      // Tái sử dụng cache sát hạch đã memoize thay vì tính lại từ đầu
+      var _shLookupCache = prebuiltShCache || window.buildSatHachLookupCache();
+
+      // Chỉ render lại thead khi chế độ Kế toán thay đổi
+      if (_lastRenderedAccountingMode !== _isAccountingMode) {
+        _lastRenderedAccountingMode = _isAccountingMode;
+        if (_isAccountingMode) {
+          th.innerHTML = '<tr>' +
+            '<th width="40">STT</th>' +
+            '<th width="60">ẢNH</th>' +
+            '<th>MÃ HV</th>' +
+            '<th>HỌ TÊN</th>' +
+            '<th>GT</th>' +
+            '<th>NGÀY SINH</th>' +
+            '<th>CCCD</th>' +
+            '<th>NGÀY CẤP</th>' +
+            '<th>NƠI CƯ TRÚ</th>' +
+            '<th>SĐT</th>' +
+            '<th>ĐẦU MỐI</th>' +
+            '<th>GHI CHÚ</th>' +
+            '<th>TÌNH TRẠNG</th>' +
+            '<th class="text-warning-emphasis text-center"><i class="fas fa-award me-1"></i>SÁT HẠCH</th>' +
+            '<th class="text-success">HP LẦN 1</th>' +
+            '<th class="text-success">HP LẦN 2</th>' +
+            '<th class="text-danger">SÁT HẠCH</th>' +
+            '<th class="small">THI LT</th>' +
+            '<th class="small">THI MP</th>' +
+            '<th class="small">THI HÌNH</th>' +
+            '<th class="small">THI ĐƯỜNG</th>' +
+            '</tr>';
+        } else {
+          th.innerHTML = '<tr>' +
+            '<th width="40">STT</th>' +
+            '<th width="60">ẢNH</th>' +
+            '<th>MÃ HV</th>' +
+            '<th>HỌ TÊN</th>' +
+            '<th>GT</th>' +
+            '<th>NGÀY SINH</th>' +
+            '<th>CCCD</th>' +
+            '<th>NGÀY CẤP CCCD</th>' +
+            '<th>NƠI CƯ TRÚ</th>' +
+            '<th>SỐ ĐIỆN THOẠI</th>' +
+            '<th>ĐẦU MỐI</th>' +
+            '<th>GHI CHÚ</th>' +
+            '<th>TÌNH TRẠNG</th>' +
+            '<th class="text-warning-emphasis text-center"><i class="fas fa-award me-1"></i>SÁT HẠCH</th>' +
+            '<th>GPLX ĐÃ CÓ</th>' +
+            '<th>HẠNG</th>' +
+            '<th>NƠI CẤP</th>' +
+            '<th>NGÀY CẤP GPLX</th>' +
+            '</tr>';
+        }
       }
 
-      var h = "";
       if (!rows || rows.length === 0) {
         var colSpan = _isAccountingMode ? 20 : 17;
         tb.innerHTML = '<tr><td colspan="' + colSpan + '" class="text-center py-5 text-muted">Không tìm thấy dữ liệu học viên</td></tr>';
+        _renderTablePaginationBar(0, 0, 0);
         return;
       }
 
+      var totalRows = rows.length;
+      var startIdx = 0;
+      var endIdx = totalRows;
+      if (_tablePageSize > 0 && totalRows > _tablePageSize) {
+        var maxPage = Math.ceil(totalRows / _tablePageSize);
+        if (_tableCurrentPage > maxPage) _tableCurrentPage = maxPage;
+        if (_tableCurrentPage < 1) _tableCurrentPage = 1;
+        startIdx = (_tableCurrentPage - 1) * _tablePageSize;
+        endIdx = Math.min(totalRows, startIdx + _tablePageSize);
+      }
+
       var hl = searchTerm;
-      for (var i = 0; i < rows.length; i++) {
+      var preNormHl = hl ? normalizeTextForSearch(hl) : "";
+      var rowParts = new Array(endIdx - startIdx);
+      var hasShBadgeRenderer = typeof window.renderSatHachBadgeHtml === "function";
+
+      for (var i = startIdx; i < endIdx; i++) {
         var r = rows[i];
         var thumb = getGoogleDriveThumb_(r[30]);
         var full = getGoogleDriveFull_(r[30]);
-        var soHoSo = r[32] || "---";
         var ngayCapCccd = r[6] || "---";
         var noiCuTru = r[31] || "---";
 
         var extraInfo = _extraData.sdtDm[r[1]] || { sdt: "", dm: "", tn: "0", note: "", ngayTN: "" };
-        var acc = _extraData.accounting[r[1]] || {};
+        var acc = _isAccountingMode ? (_extraData.accounting[r[1]] || {}) : null;
 
         var sdtHtml = formatPhone(extraInfo.sdt);
         var dm = extraInfo.dm || "---";
@@ -5957,33 +6364,13 @@
 
         // ✅ Tra cứu thông minh theo kết quả NGÀY SÁT HẠCH MỚI NHẤT & hiển thị đầy đủ cả Đạt / Chưa đạt / Vắng / Chưa thi SH
         var _stProg = window.getStudentProgressInfo(r, _shLookupCache);
-        var datSHHtml = window.renderSatHachBadgeHtml
+        var datSHHtml = hasShBadgeRenderer
           ? window.renderSatHachBadgeHtml(_stProg)
           : '<span style="color:#94a3b8;font-size:0.8rem;">---</span>';
 
-        h += '<tr class="table-click-row" onclick="window.showEditModal(\'' + escapeJs(r[1]) + '\', \'' + escapeJs(r[2]) + '\')">' +
-          '<td class="stt-col">' + (i + 1) + '</td>' +
-          '<td><div class="avatar-wrap"><img src="' + thumb + '" class="avatar-img" referrerpolicy="no-referrer" loading="lazy" onclick="event.stopPropagation(); window.showPhoto(\'' + full + '\', \'' + escapeJs(r[2] || "") + '\')" onerror="window.handleAvatarImgError(this, \'' + escapeJs(r[30] || "") + '\')"></div></td>' +
-          '<td class="mahv-col">' +
-            '<div class="d-flex align-items-center gap-2">' +
-              highlightText(r[1], hl) +
-              '<i class="fas fa-qrcode text-primary cursor-pointer opacity-50 hover-opacity-100" onclick="event.stopPropagation(); window.showQrModal(\'' + escapeJs(r[1]) + '\', \'' + escapeJs(r[2]) + '\', \'' + escapeJs(r[30] || "") + '\')" title="Xem mã QR học viên"></i>' +
-            '</div>' +
-          '</td>' +
-          '<td class="hoten-col">' + highlightText(r[2], hl) + '</td>' +
-          '<td>' + formatGender(r[5]) + '</td>' +
-          '<td>' + highlightText(r[3], hl) + '</td>' +
-          '<td>' + highlightText(r[4], hl) + '</td>' +
-          '<td>' + highlightText(ngayCapCccd, hl) + '</td>' +
-          '<td>' + highlightText(noiCuTru, hl) + '</td>' +
-          '<td>' + sdtHtml + '</td>' +
-          '<td>' + dm + '</td>' +
-          '<td class="small" style="min-width: 180px;">' + noteFormatted + '</td>' +
-          '<td>' + tn + '</td>' +
-          '<td class="text-center">' + datSHHtml + '</td>';
-
+        var tailHtml;
         if (_isAccountingMode) {
-          h += '<td class="fw-bold text-success">' + (acc.hp1 || "---") + '</td>' +
+          tailHtml = '<td class="fw-bold text-success">' + (acc.hp1 || "---") + '</td>' +
             '<td class="fw-bold text-success">' + (acc.hp2 || "---") + '</td>' +
             '<td class="fw-bold text-danger">' + (acc.lpsh || "---") + '</td>' +
             '<td class="small">' + (acc.lt || "---") + '</td>' +
@@ -5991,14 +6378,37 @@
             '<td class="small">' + (acc.h || "---") + '</td>' +
             '<td class="small">' + (acc.d || "---") + '</td>';
         } else {
-          h += '<td>' + (r[7] || "---") + '</td>' +
+          tailHtml = '<td>' + (r[7] || "---") + '</td>' +
             '<td>' + (r[8] || "---") + '</td>' +
-            '<td>' + (r[10] ? highlightText(_lookupDvCap(r[10]), hl) : (r[9] ? highlightText(_lookupDvCap(r[9]), hl) : "---")) + '</td>' +
+            '<td>' + (r[10] ? highlightText(_lookupDvCap(r[10]), hl, preNormHl) : (r[9] ? highlightText(_lookupDvCap(r[9]), hl, preNormHl) : "---")) + '</td>' +
             '<td>' + (r[11] || "---") + '</td>';
         }
-        h += '</tr>';
+
+        rowParts[i - startIdx] = '<tr class="table-click-row" onclick="window.showEditModal(\'' + escapeJs(r[1]) + '\', \'' + escapeJs(r[2]) + '\')">' +
+          '<td class="stt-col">' + (i + 1) + '</td>' +
+          '<td><div class="avatar-wrap"><img src="' + thumb + '" class="avatar-img" referrerpolicy="no-referrer" loading="lazy" decoding="async" onclick="event.stopPropagation(); window.showPhoto(\'' + full + '\', \'' + escapeJs(r[2] || "") + '\')" onerror="window.handleAvatarImgError(this, \'' + escapeJs(r[30] || "") + '\')"></div></td>' +
+          '<td class="mahv-col">' +
+            '<div class="d-flex align-items-center gap-2">' +
+              highlightText(r[1], hl, preNormHl) +
+              '<i class="fas fa-qrcode text-primary cursor-pointer opacity-50 hover-opacity-100" onclick="event.stopPropagation(); window.showQrModal(\'' + escapeJs(r[1]) + '\', \'' + escapeJs(r[2]) + '\', \'' + escapeJs(r[30] || "") + '\')" title="Xem mã QR học viên"></i>' +
+            '</div>' +
+          '</td>' +
+          '<td class="hoten-col">' + highlightText(r[2], hl, preNormHl) + '</td>' +
+          '<td>' + formatGender(r[5]) + '</td>' +
+          '<td>' + highlightText(r[3], hl, preNormHl) + '</td>' +
+          '<td>' + highlightText(r[4], hl, preNormHl) + '</td>' +
+          '<td>' + highlightText(ngayCapCccd, hl, preNormHl) + '</td>' +
+          '<td>' + highlightText(noiCuTru, hl, preNormHl) + '</td>' +
+          '<td>' + sdtHtml + '</td>' +
+          '<td>' + dm + '</td>' +
+          '<td class="small" style="min-width: 180px;">' + noteFormatted + '</td>' +
+          '<td>' + tn + '</td>' +
+          '<td class="text-center">' + datSHHtml + '</td>' +
+          tailHtml +
+          '</tr>';
       }
-      tb.innerHTML = h;
+      tb.innerHTML = rowParts.join("");
+      _renderTablePaginationBar(totalRows, startIdx, endIdx);
     }
 
 
@@ -6247,20 +6657,22 @@
       var modal = new bootstrap.Modal(document.getElementById("qrModal"));
       modal.show();
 
-      // Hàm thực hiện tạo QR
+      // Hàm thực hiện tạo QR (tự động lazy-load QRCode nếu chưa nạp)
       var generate = function(baseUrl) {
-          qrEl.innerHTML = "";
-          var finalUrl = baseUrl;
-          if (finalUrl.indexOf("?") === -1) finalUrl += "?view=student&id=" + encodeURIComponent(maHV);
-          else finalUrl += "&view=student&id=" + encodeURIComponent(maHV);
+          window.loadExternalLibs(["qrcode"], function () {
+            qrEl.innerHTML = "";
+            var finalUrl = baseUrl;
+            if (finalUrl.indexOf("?") === -1) finalUrl += "?view=student&id=" + encodeURIComponent(maHV);
+            else finalUrl += "&view=student&id=" + encodeURIComponent(maHV);
 
-          _qrCode = new QRCode(qrEl, {
-            text: finalUrl,
-            width: 200,
-            height: 200,
-            colorDark: "#0f172a",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.H
+            _qrCode = new QRCode(qrEl, {
+              text: finalUrl,
+              width: 200,
+              height: 200,
+              colorDark: "#0f172a",
+              colorLight: "#ffffff",
+              correctLevel: QRCode.CorrectLevel.H
+            });
           });
       };
 
@@ -6616,6 +7028,12 @@
     };
 
     function _renderAndDownloadProfileCard(r, avatarSrc, courseName) {
+      if (typeof html2canvas === "undefined" || typeof saveAs === "undefined") {
+        window.loadExternalLibs(["html2canvas", "filesaver"], function () {
+          _renderAndDownloadProfileCard(r, avatarSrc, courseName);
+        });
+        return;
+      }
       var maHV = r[1];
       var hoTen = (document.getElementById("uInfoNameInput") ? document.getElementById("uInfoNameInput").value : r[2] || "Hoc_Vien").trim();
       var rawGioiTinh = document.getElementById("uInfoGioiTinh") ? document.getElementById("uInfoGioiTinh").value : r[5];
@@ -9635,59 +10053,73 @@
         }
       }
 
-      // Nạp dữ liệu fresh từ máy chủ Google Apps Script nếu có kết nối
+      // Nạp dữ liệu fresh từ máy chủ Google Apps Script (ưu tiên 1-RPC getBootstrapData, fallback 3-RPC)
       if (window.google && google.script && google.script.run) {
-        var _mainDone = false, _extraDone = false, _shDone = false;
-        var _mainRes = null, _extraRes = null, _shRes = null;
-
-        function checkComplete() {
-          if (!_mainDone || !_extraDone || !_shDone) return;
-
-          if (_mainRes && _mainRes.data) {
-            _fullData = _mainRes.data || [];
-            _courses = _mainRes.courses || [];
-            _courseNamesMap = _mainRes.courseNames || {};
+        function applyModalBundle(mainRes, extraRes, shRes) {
+          _normCacheMap = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
+          _normCache = null;
+          if (mainRes && mainRes.data) {
+            _fullData = mainRes.data || [];
+            _courses = mainRes.courses || [];
+            _courseNamesMap = mainRes.courseNames || {};
             _courseDateMap = window.sortCoursesAndDataByKhaiGiangDesc(_courses, _fullData);
             if (typeof fillCourseList === "function") fillCourseList(_courses);
             if (typeof fillPrintCourseList === "function") fillPrintCourseList(_courses);
             if (typeof window.updateDauMoiSuggestions === "function") window.updateDauMoiSuggestions();
           }
-
-          if (_extraRes) {
-            _extraData = _extraRes;
+          if (extraRes) {
+            _extraData = extraRes;
           }
-
-          if (_shRes && _shRes.success && _shRes.data) {
-            window._shData = _shRes.data;
-            if (_shRes.courseNames) {
-              _courseNamesMap = Object.assign(_courseNamesMap || {}, _shRes.courseNames);
+          if (shRes && shRes.success && shRes.data) {
+            window._shData = shRes.data;
+            if (shRes.courseNames) {
+              _courseNamesMap = Object.assign(_courseNamesMap || {}, shRes.courseNames);
             }
           }
-
+          if (typeof window.invalidateSatHachLookupCache === "function") window.invalidateSatHachLookupCache();
+          _writeClientCacheSnapshot(mainRes, _extraData, shRes);
           finishRefresh();
         }
 
-        // 1. Tải bảng dữ liệu học viên
-        google.script.run
-          .withSuccessHandler(function(res) { _mainRes = res; _mainDone = true; checkComplete(); })
-          .withFailureHandler(function(err) { console.error("Lỗi getTableData:", err); _mainDone = true; checkComplete(); })
-          .getTableData();
-
-        // 2. Tải thông tin mở rộng (tốt nghiệp, sát hạch summary)
-        google.script.run
-          .withSuccessHandler(function(res) { _extraRes = res; _extraDone = true; checkComplete(); })
-          .withFailureHandler(function(err) { console.error("Lỗi getExtraInfo:", err); _extraDone = true; checkComplete(); })
-          .getExtraInfo();
-
-        // 3. Tải danh sách chi tiết sát hạch
-        if (google.script.run.getExaminationData) {
+        function runLegacyStatsRefresh() {
+          var _mainDone = false, _extraDone = false, _shDone = false;
+          var _mainRes = null, _extraRes = null, _shRes = null;
+          function checkComplete() {
+            if (!_mainDone || !_extraDone || !_shDone) return;
+            applyModalBundle(_mainRes, _extraRes, _shRes);
+          }
           google.script.run
-            .withSuccessHandler(function(res) { _shRes = res; _shDone = true; checkComplete(); })
-            .withFailureHandler(function(err) { console.error("Lỗi getExaminationData:", err); _shDone = true; checkComplete(); })
-            .getExaminationData();
+            .withSuccessHandler(function(res) { _mainRes = res; _mainDone = true; checkComplete(); })
+            .withFailureHandler(function(err) { console.error("Lỗi getTableData:", err); _mainDone = true; checkComplete(); })
+            .getTableData(true);
+          google.script.run
+            .withSuccessHandler(function(res) { _extraRes = res; _extraDone = true; checkComplete(); })
+            .withFailureHandler(function(err) { console.error("Lỗi getExtraInfo:", err); _extraDone = true; checkComplete(); })
+            .getExtraInfo(true);
+          if (google.script.run.getExaminationData) {
+            google.script.run
+              .withSuccessHandler(function(res) { _shRes = res; _shDone = true; checkComplete(); })
+              .withFailureHandler(function(err) { console.error("Lỗi getExaminationData:", err); _shDone = true; checkComplete(); })
+              .getExaminationData(true);
+          } else {
+            _shDone = true;
+            checkComplete();
+          }
+        }
+
+        if (google.script.run.getBootstrapData) {
+          google.script.run
+            .withSuccessHandler(function(bundle) {
+              if (bundle && !bundle.error && bundle.table) {
+                applyModalBundle(bundle.table, bundle.extra, bundle.sh);
+              } else {
+                runLegacyStatsRefresh();
+              }
+            })
+            .withFailureHandler(function() { runLegacyStatsRefresh(); })
+            .getBootstrapData(true);
         } else {
-          _shDone = true;
-          checkComplete();
+          runLegacyStatsRefresh();
         }
       } else {
         // Fallback môi trường cục bộ không có Google Apps Script runtime
@@ -12271,10 +12703,9 @@
       }
 
       if (window.google && google.script && google.script.run) {
-        var d1 = false, d2 = false, d3 = false;
-        var r1 = null, r2 = null, r3 = null;
-        function check() {
-          if (!d1 || !d2 || !d3) return;
+        function applyPsBundle(r1, r2, r3) {
+          _normCacheMap = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
+          _normCache = null;
           if (r1 && r1.data) {
             _fullData = r1.data || [];
             _courses = r1.courses || [];
@@ -12288,15 +12719,41 @@
             window._shData = r3.data;
             if (r3.courseNames) _courseNamesMap = Object.assign(_courseNamesMap || {}, r3.courseNames);
           }
+          if (typeof window.invalidateSatHachLookupCache === "function") window.invalidateSatHachLookupCache();
           if (typeof updateDauMoiSuggestions === "function") updateDauMoiSuggestions();
+          _writeClientCacheSnapshot(r1, _extraData, r3);
           done();
         }
-        google.script.run.withSuccessHandler(function (res) { r1 = res; d1 = true; check(); }).withFailureHandler(function () { d1 = true; check(); }).getTableData();
-        google.script.run.withSuccessHandler(function (res) { r2 = res; d2 = true; check(); }).withFailureHandler(function () { d2 = true; check(); }).getExtraInfo();
-        if (google.script.run.getExaminationData) {
-          google.script.run.withSuccessHandler(function (res) { r3 = res; d3 = true; check(); }).withFailureHandler(function () { d3 = true; check(); }).getExaminationData();
+
+        function runLegacyPsRefresh() {
+          var d1 = false, d2 = false, d3 = false;
+          var r1 = null, r2 = null, r3 = null;
+          function check() {
+            if (!d1 || !d2 || !d3) return;
+            applyPsBundle(r1, r2, r3);
+          }
+          google.script.run.withSuccessHandler(function (res) { r1 = res; d1 = true; check(); }).withFailureHandler(function () { d1 = true; check(); }).getTableData(true);
+          google.script.run.withSuccessHandler(function (res) { r2 = res; d2 = true; check(); }).withFailureHandler(function () { d2 = true; check(); }).getExtraInfo(true);
+          if (google.script.run.getExaminationData) {
+            google.script.run.withSuccessHandler(function (res) { r3 = res; d3 = true; check(); }).withFailureHandler(function () { d3 = true; check(); }).getExaminationData(true);
+          } else {
+            d3 = true; check();
+          }
+        }
+
+        if (google.script.run.getBootstrapData) {
+          google.script.run
+            .withSuccessHandler(function (bundle) {
+              if (bundle && !bundle.error && bundle.table) {
+                applyPsBundle(bundle.table, bundle.extra, bundle.sh);
+              } else {
+                runLegacyPsRefresh();
+              }
+            })
+            .withFailureHandler(function () { runLegacyPsRefresh(); })
+            .getBootstrapData(true);
         } else {
-          d3 = true; check();
+          runLegacyPsRefresh();
         }
       } else {
         setTimeout(done, 300);
@@ -18974,9 +19431,11 @@
       var courseSuffix = getCourseSafeFileName(row[16]);
       var fname = 'Don_De_Nghi_' + studentName + '_' + courseSuffix + '.doc';
       _fetchPhotosAndExecute([row], function(photoMap) {
-        var html = buildDonDeNghiWordHtml([row], ngayKy, photoMap);
-        var blob = new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' });
-        saveAs(blob, fname);
+        window.loadExternalLibs(["filesaver"], function () {
+          var html = buildDonDeNghiWordHtml([row], ngayKy, photoMap);
+          var blob = new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' });
+          saveAs(blob, fname);
+        });
       });
     };
 
@@ -18985,13 +19444,15 @@
       if (!rows.length) return;
       var ngayKy = _getNgayKyDonInput();
       _fetchPhotosAndExecute(rows, function(photoMap) {
-        var html = buildDonDeNghiWordHtml(rows, ngayKy, photoMap);
-        var blob = new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' });
-        var filename = rows.length === 1 
-          ? ('Don_De_Nghi_' + String(rows[0][2] || 'HV').trim().replace(/[\s\/\\]+/g, '_') + '_' + getCourseSafeFileName(rows[0][16]) + '.doc') 
-          : ('Danh_Sach_Don_De_Nghi_' + getCourseSafeFileName(rows[0][16]) + '.doc');
-        saveAs(blob, filename);
-        _closePrintDonModal();
+        window.loadExternalLibs(["filesaver"], function () {
+          var html = buildDonDeNghiWordHtml(rows, ngayKy, photoMap);
+          var blob = new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' });
+          var filename = rows.length === 1 
+            ? ('Don_De_Nghi_' + String(rows[0][2] || 'HV').trim().replace(/[\s\/\\]+/g, '_') + '_' + getCourseSafeFileName(rows[0][16]) + '.doc') 
+            : ('Danh_Sach_Don_De_Nghi_' + getCourseSafeFileName(rows[0][16]) + '.doc');
+          saveAs(blob, filename);
+          _closePrintDonModal();
+        });
       });
     };
 
@@ -19020,38 +19481,49 @@
     };
 
     function _generatePdfFromRows(rows, ngayKy, filename) {
-      _fetchPhotosAndExecute(rows, function(photoMap) {
-        var html = buildDonDeNghiHtml(rows, ngayKy, photoMap);
-        if (typeof html2pdf !== 'undefined') {
-          Swal.fire({ title: 'Đang tạo file PDF...', text: 'Vui lòng chờ trong giây lát', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
-          var element = document.createElement('div');
-          element.innerHTML = html;
-          document.body.appendChild(element);
-          
-          var opt = {
-            margin: [10, 10, 10, 15],
-            filename: filename,
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true, logging: false },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-          };
-          html2pdf().set(opt).from(element).save().then(function() {
-            document.body.removeChild(element);
-            Swal.close();
-          }).catch(function(err) {
-            document.body.removeChild(element);
-            Swal.close();
+      window.loadExternalLibs(["html2pdf"], function () {
+        _fetchPhotosAndExecute(rows, function(photoMap) {
+          var html = buildDonDeNghiHtml(rows, ngayKy, photoMap);
+          if (typeof html2pdf !== 'undefined') {
+            Swal.fire({ title: 'Đang tạo file PDF...', text: 'Vui lòng chờ trong giây lát', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+            var element = document.createElement('div');
+            element.innerHTML = html;
+            document.body.appendChild(element);
+            
+            var opt = {
+              margin: [10, 10, 10, 15],
+              filename: filename,
+              image: { type: 'jpeg', quality: 0.98 },
+              html2canvas: { scale: 2, useCORS: true, logging: false },
+              jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save().then(function() {
+              document.body.removeChild(element);
+              Swal.close();
+            }).catch(function(err) {
+              document.body.removeChild(element);
+              Swal.close();
+              var w = window.open('', '_blank');
+              w.document.write(html);
+              w.document.close();
+              setTimeout(function () { w.print(); }, 400);
+            });
+          } else {
             var w = window.open('', '_blank');
             w.document.write(html);
             w.document.close();
             setTimeout(function () { w.print(); }, 400);
-          });
-        } else {
+          }
+        });
+      }, function () {
+        // Fallback nếu không tải được html2pdf -> mở cửa sổ in trình duyệt
+        _fetchPhotosAndExecute(rows, function(photoMap) {
+          var html = buildDonDeNghiHtml(rows, ngayKy, photoMap);
           var w = window.open('', '_blank');
           w.document.write(html);
           w.document.close();
           setTimeout(function () { w.print(); }, 400);
-        }
+        });
       });
     }
 

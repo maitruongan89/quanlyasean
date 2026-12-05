@@ -234,6 +234,11 @@
     try {
       localStorage.removeItem(STORAGE_KEY_ONLINE_AUTH);
     } catch (e) {}
+    try {
+      if (typeof window.clearClientDataCache === "function") {
+        window.clearClientDataCache();
+      }
+    } catch (e2) {}
   }
 
   function syncSessionToAppNavbar(sess) {
@@ -1076,6 +1081,9 @@
       .then(function (result) {
         hasLoadedDataSuccessfully = true;
         setFloatingBadgeVisible(false, true);
+        if (typeof window.clearClientDataCache === "function" && /^(save|update|batch|delete|processXml|fixExisting|resync|clearDvhc)/i.test(method)) {
+          window.clearClientDataCache();
+        }
         if (typeof successHandler === "function") {
           successHandler(result, userObject);
         }

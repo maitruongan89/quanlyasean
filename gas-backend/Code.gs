@@ -181,6 +181,7 @@ var VIEW_ONLY_ALLOWED_RPC_METHODS_ = {
   validateOnlineSession: true,
   logoutOnlineSession: true,
   changeUserPassword: true,
+  getBootstrapData: true,
   getTableData: true,
   getExtraInfo: true,
   getStatisticsData: true,
@@ -191,6 +192,25 @@ var VIEW_ONLY_ALLOWED_RPC_METHODS_ = {
   getCourseImagesZip: true,
   getDriveImagesBase64Map: true,
   getStudentPhotoBase64: true
+};
+
+var MUTATING_RPC_METHODS_ = {
+  processXmlData: true,
+  fixExistingDatesInSheet: true,
+  saveExaminationData: true,
+  clearDvhcCache: true,
+  resyncDriveIds: true,
+  saveStudentExtraInfo: true,
+  saveStudentAllInfo: true,
+  saveStudentPhotoOnly: true,
+  saveBatchExtraInfo: true,
+  saveCourseGradFull: true,
+  saveAccountingInfo: true,
+  updateShResultInSheet: true,
+  updateShNoteInSheet: true,
+  batchUpdateShResultsAndNotes: true,
+  batchMarkStudentsPassedSatHach: true,
+  deleteCourse: true
 };
 
 function isViewOnlyUser_(authUser) {
@@ -217,6 +237,7 @@ function executeRpcMethod_(method, args) {
     addActivityLog: addActivityLog,
     processXmlData: processXmlData,
     fixExistingDatesInSheet: fixExistingDatesInSheet,
+    getBootstrapData: getBootstrapData,
     getTableData: getTableData,
     getExtraInfo: getExtraInfo,
     getStatisticsData: getStatisticsData,
@@ -251,7 +272,11 @@ function executeRpcMethod_(method, args) {
   if (typeof fn !== "function") {
     throw new Error("Không tìm thấy hàm RPC: " + method);
   }
-  return fn.apply(null, safeArgs);
+  var res = fn.apply(null, safeArgs);
+  if (MUTATING_RPC_METHODS_[method]) {
+    invalidateAppDataCache_(safeArgs.length > 0 && typeof safeArgs[0] === "string" ? safeArgs[0] : "");
+  }
+  return res;
 }
 
 function doPost(e) {
@@ -377,17 +402,23 @@ function doGet(e) {
     .addMetaTag("viewport", "width=device-width,initial-scale=1");
 }
 
-/** ✅ MỞ ĐÚNG SPREADSHEET (container-bound ưu tiên trước) */
+/** ✅ MỞ ĐÚNG SPREADSHEET (container-bound ưu tiên trước, memoize theo mỗi request) */
+var _memoSS_ = null;
 function getSS_() {
+  if (_memoSS_) return _memoSS_;
   try {
     var active = SpreadsheetApp.getActiveSpreadsheet();
-    if (active) return active;
+    if (active) {
+      _memoSS_ = active;
+      return _memoSS_;
+    }
   } catch (e1) {}
 
   var id = safeTrim_(CONFIG.SPREADSHEET_ID);
   if (id) {
     try {
-      return SpreadsheetApp.openById(id);
+      _memoSS_ = SpreadsheetApp.openById(id);
+      return _memoSS_;
     } catch (e2) {
       throw new Error(
         "Không mở được Spreadsheet theo ID. " +
@@ -402,6 +433,99 @@ function getSS_() {
       "- Nếu STANDALONE: điền CONFIG.SPREADSHEET_ID.\n" +
       "- Nếu container-bound: mở từ Sheet (Extensions > Apps Script) rồi Deploy."
   );
+}
+
+/**
+ * ✅ SERVER-SIDE CACHE PHÂN MẢNH + NÉN GZIP (CacheService)
+ * Giúp đọc bảng dữ liệu nhanh hơn 5-10 lần, tự động hủy ngay khi có thao tác ghi/sửa/xóa.
+ */
+var APP_CACHE_TTL_SEC_ = 300; // 5 phút
+var APP_CACHE_CHUNK_SIZE_ = 85000; // An toàn dưới giới hạn 100KB/key của GAS CacheService
+var APP_CACHE_MAX_CHUNKS_ = 28; // ~2.3MB sau nén (~15-20MB JSON gốc)
+
+function getAppCacheJson_(name) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var metaRaw = cache.get("ACACHE_META_" + name);
+    if (!metaRaw) return null;
+    var meta = JSON.parse(metaRaw);
+    if (!meta || !meta.v || !meta.n || meta.n < 1) return null;
+    var keys = [];
+    for (var i = 0; i < meta.n; i++) {
+      keys.push("ACACHE_" + name + "_" + meta.v + "_" + i);
+    }
+    var chunks = cache.getAll(keys) || {};
+    var parts = [];
+    for (var j = 0; j < keys.length; j++) {
+      var val = chunks[keys[j]];
+      if (val === undefined || val === null) return null;
+      parts.push(val);
+    }
+    var joined = parts.join("");
+    var jsonStr = joined;
+    if (meta.gz) {
+      var bytes = Utilities.base64Decode(joined);
+      var unzipped = Utilities.ungzip(Utilities.newBlob(bytes, "application/x-gzip"));
+      jsonStr = unzipped.getDataAsString("UTF-8");
+    }
+    return JSON.parse(jsonStr);
+  } catch (e) {
+    return null;
+  }
+}
+
+function putAppCacheJson_(name, obj, ttlSec) {
+  try {
+    var ttl = ttlSec || APP_CACHE_TTL_SEC_;
+    var jsonStr = JSON.stringify(obj);
+    var payload = jsonStr;
+    var isGz = false;
+    try {
+      var gzBlob = Utilities.gzip(Utilities.newBlob(jsonStr, "application/json", "c.json"));
+      payload = Utilities.base64Encode(gzBlob.getBytes());
+      isGz = true;
+    } catch (eGz) {
+      payload = jsonStr;
+      isGz = false;
+    }
+    var numChunks = Math.ceil(payload.length / APP_CACHE_CHUNK_SIZE_);
+    if (numChunks < 1 || numChunks > APP_CACHE_MAX_CHUNKS_) return false;
+
+    var cache = CacheService.getScriptCache();
+    var ver = Date.now().toString(36) + "_" + Math.floor(Math.random() * 10000);
+    // Ghi các chunk theo lô 4 key để tránh vượt giới hạn batch, sau đó mới ghi META (atomic)
+    var batch = {};
+    var batchCount = 0;
+    for (var i = 0; i < numChunks; i++) {
+      batch["ACACHE_" + name + "_" + ver + "_" + i] = payload.substring(
+        i * APP_CACHE_CHUNK_SIZE_,
+        (i + 1) * APP_CACHE_CHUNK_SIZE_
+      );
+      batchCount++;
+      if (batchCount >= 4 || i === numChunks - 1) {
+        cache.putAll(batch, ttl);
+        batch = {};
+        batchCount = 0;
+      }
+    }
+    cache.put("ACACHE_META_" + name, JSON.stringify({ v: ver, n: numChunks, gz: isGz }), ttl);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function invalidateAppDataCache_(maHV) {
+  try {
+    var keys = [
+      "ACACHE_META_table",
+      "ACACHE_META_extra",
+      "ACACHE_META_sh",
+      "ACACHE_META_bootstrap"
+    ];
+    if (maHV) keys.push("PROF_" + safeTrim_(String(maHV)));
+    CacheService.getScriptCache().removeAll(keys);
+  } catch (e) {}
 }
 
 /** ✅ Đảm bảo sheet tồn tại + đủ cột + header đúng */
@@ -499,6 +623,27 @@ function validateOnlineSession(token) {
   try {
     var cleanToken = safeTrim_(token);
     if (!cleanToken || cleanToken.length < 16) return { valid: false };
+    var cache = CacheService.getScriptCache();
+    var cacheKey = "OSESS_" + cleanToken;
+    var cachedRaw = cache.get(cacheKey);
+    if (cachedRaw) {
+      try {
+        var cSess = JSON.parse(cachedRaw);
+        if (cSess && cSess.expiresAt && Date.now() < cSess.expiresAt) {
+          return {
+            valid: true,
+            username: cSess.username,
+            user: cSess.user,
+            role: cSess.role,
+            expiresAt: cSess.expiresAt
+          };
+        }
+        cache.remove(cacheKey);
+      } catch (eC) {
+        cache.remove(cacheKey);
+      }
+    }
+
     var props = PropertiesService.getScriptProperties();
     var raw = props.getProperty(ONLINE_SESSION_PREFIX + cleanToken);
     if (!raw) return { valid: false };
@@ -507,6 +652,10 @@ function validateOnlineSession(token) {
       props.deleteProperty(ONLINE_SESSION_PREFIX + cleanToken);
       return { valid: false };
     }
+    try {
+      var remSec = Math.min(3600, Math.max(60, Math.floor((sess.expiresAt - Date.now()) / 1000)));
+      cache.put(cacheKey, raw, remSec);
+    } catch (ePut) {}
     return {
       valid: true,
       username: sess.username,
@@ -523,6 +672,7 @@ function logoutOnlineSession(token) {
   try {
     var cleanToken = safeTrim_(token);
     if (cleanToken) {
+      try { CacheService.getScriptCache().remove("OSESS_" + cleanToken); } catch (eCr) {}
       var props = PropertiesService.getScriptProperties();
       var key = ONLINE_SESSION_PREFIX + cleanToken;
       var raw = props.getProperty(key);
@@ -601,16 +751,15 @@ function verifyOnlineAccess(username, password) {
     var expiresAt = Date.now() + ONLINE_SESSION_TTL_MS;
     var props = PropertiesService.getScriptProperties();
     cleanupExpiredOnlineSessions_(props);
-    props.setProperty(
-      ONLINE_SESSION_PREFIX + token,
-      JSON.stringify({
-        username: matched.username,
-        user: matched.user,
-        role: matched.role,
-        createdAt: Date.now(),
-        expiresAt: expiresAt
-      })
-    );
+    var sessPayload = JSON.stringify({
+      username: matched.username,
+      user: matched.user,
+      role: matched.role,
+      createdAt: Date.now(),
+      expiresAt: expiresAt
+    });
+    props.setProperty(ONLINE_SESSION_PREFIX + token, sessPayload);
+    try { cache.put("OSESS_" + token, sessPayload, 3600); } catch (eSc) {}
 
     addActivityLog(
       matched.user + " (" + matched.username + ")",
@@ -675,16 +824,21 @@ function revokeOnlineSessionsForUser_(username) {
     if (!target) return;
     var props = PropertiesService.getScriptProperties();
     var all = props.getProperties();
+    var cacheKeysToRemove = [];
     Object.keys(all).forEach(function (k) {
       if (k.indexOf(ONLINE_SESSION_PREFIX) === 0) {
         try {
           var parsed = JSON.parse(all[k]);
           if (parsed && String(parsed.username || "").toLowerCase().trim() === target) {
             props.deleteProperty(k);
+            cacheKeysToRemove.push("OSESS_" + k.substring(ONLINE_SESSION_PREFIX.length));
           }
         } catch (eP) {}
       }
     });
+    if (cacheKeysToRemove.length > 0) {
+      try { CacheService.getScriptCache().removeAll(cacheKeysToRemove); } catch (eRm) {}
+    }
   } catch (eRev) {}
 }
 
@@ -994,6 +1148,7 @@ function processXmlData(xmlString, authUser) {
       writeRange.setValues(rowsToAppend);
     }
 
+    invalidateAppDataCache_();
     addActivityLog(authUser.username, "XML_IMPORT_SUCCESS", "Đã lưu " + rowsToAppend.length + " học viên mới, cập nhật " + updatedCount + " học viên.");
     return { success: true, count: rowsToAppend.length, updated: updatedCount };
   } catch (e) {
@@ -1053,6 +1208,7 @@ function fixExistingDatesInSheet() {
   rg.clearFormat();
   rg.setNumberFormat("@");
   rg.setValues(display);
+  invalidateAppDataCache_();
 
   return "Nuclear Fix Done";
 }
@@ -1063,13 +1219,22 @@ function fixExistingDatesInSheet() {
  * - Convert NOI_CT_MA_DVHC -> tên từ DVHC sheet
  * - Courses trả về theo thứ tự "mới nhất trước" (theo import)
  */
-function getTableData() {
+function getTableData(forceRefresh, preloadedCourseNames) {
   var t0 = new Date().getTime();
   try {
+    if (!forceRefresh && !preloadedCourseNames) {
+      var cachedTable = getAppCacheJson_("table");
+      if (cachedTable && cachedTable.data) {
+        cachedTable.cached = true;
+        cachedTable.ms = new Date().getTime() - t0;
+        return cachedTable;
+      }
+    }
+
     var ss = getSS_();
     // ✅ OPTIMIZE: Dùng getSheetByName() thay cho ensureDataSheet_() để tránh write ops khi chỉ đọc
     var sh = ss.getSheetByName(CONFIG.SHEET_NAME);
-    if (!sh || sh.getLastRow() < 2) return { data: [], courses: [], ms: 0 };
+    if (!sh || sh.getLastRow() < 2) return { data: [], courses: [], courseNames: preloadedCourseNames || {}, ms: 0 };
 
     var numRows = sh.getLastRow() - 1;
     var maxC = sh.getMaxColumns();
@@ -1108,51 +1273,54 @@ function getTableData() {
       }
     }
 
-    // Sắp xếp dữ liệu (d): Khóa có ngày khai giảng mới nhất lên trước
-    d.sort(function (a, b) {
-      var mkA = a[COL.MA_KHOA] || "";
-      var mkB = b[COL.MA_KHOA] || "";
-      var kgA = (courseKgMap[mkA] && courseKgMap[mkA].kg) || 0;
-      var kgB = (courseKgMap[mkB] && courseKgMap[mkB].kg) || 0;
+    // ✅ OPTIMIZE: Precompute sort keys 1 lần (Schwartzian transform) tránh parseDateTimeToMs_ bên trong O(N log N)
+    var decorated = new Array(d.length);
+    for (var s = 0; s < d.length; s++) {
+      var row = d[s];
+      var rMk = row[COL.MA_KHOA] || "";
+      var cInfo = courseKgMap[rMk];
+      decorated[s] = {
+        row: row,
+        mk: String(rMk),
+        kg: cInfo ? cInfo.kg : 0,
+        bg: cInfo ? cInfo.bg : 0,
+        stt: parseInt(row[COL.STT] || 0, 10) || 0,
+        imp: parseDateTimeToMs_(row[COL.NGAY_IMPORT])
+      };
+    }
 
-      if (kgA !== kgB) {
-        return kgB - kgA; // Mới nhất lên trước
+    decorated.sort(function (a, b) {
+      if (a.kg !== b.kg) return b.kg - a.kg;
+      if (a.mk !== b.mk) {
+        if (a.bg !== b.bg) return b.bg - a.bg;
+        return b.mk.localeCompare(a.mk);
       }
-      if (mkA !== mkB) {
-        var bgA = (courseKgMap[mkA] && courseKgMap[mkA].bg) || 0;
-        var bgB = (courseKgMap[mkB] && courseKgMap[mkB].bg) || 0;
-        if (bgA !== bgB) return bgB - bgA;
-        return String(mkB).localeCompare(String(mkA));
-      }
-      // Trong cùng một khóa, sắp xếp theo STT học viên
-      var sttA = parseInt(a[COL.STT] || 0);
-      var sttB = parseInt(b[COL.STT] || 0);
-      if (sttA && sttB && sttA !== sttB) return sttA - sttB;
-      var impA = parseDateTimeToMs_(a[COL.NGAY_IMPORT]);
-      var impB = parseDateTimeToMs_(b[COL.NGAY_IMPORT]);
-      return impB - impA;
+      if (a.stt && b.stt && a.stt !== b.stt) return a.stt - b.stt;
+      return b.imp - a.imp;
     });
 
     // courses theo thứ tự xuất hiện sau sort => khóa khai giảng mới nhất trước
     var courses = [];
     var seen = {};
-    for (var i = 0; i < d.length; i++) {
-      var v = d[i][COL.MA_KHOA];
+    for (var i = 0; i < decorated.length; i++) {
+      var sortedRow = decorated[i].row;
+      d[i] = sortedRow;
+      var v = decorated[i].mk;
       if (v && !seen[v]) {
         seen[v] = true;
         courses.push(v);
       }
     }
 
-    // ✅ OPTIMIZE: Extra info (SDT_DM, COURSE_GRAD, KE_TOAN) tách ra hàm riêng
-    // Frontend sẽ gọi getExtraInfo() song song với getTableData()
-    var courseNamesMap = getCourseNamesMap_(ss);
-    return { 
-      data: d, 
+    var courseNamesMap = preloadedCourseNames || getCourseNamesMap_(ss);
+    var out = {
+      data: d,
       courses: courses,
       courseNames: courseNamesMap,
-      ms: new Date().getTime() - t0 
+      ms: new Date().getTime() - t0
     };
+    putAppCacheJson_("table", out);
+    return out;
   } catch (e) {
     Logger.log(e && e.stack ? e.stack : e);
     return { data: [], courses: [], error: String(e) };
@@ -1160,16 +1328,65 @@ function getTableData() {
 }
 
 /**
- * ✅ TÁCH RIÊNG: Extra info (SDT_DM, COURSE_GRAD, KE_TOAN)
- * Frontend gọi song song với getTableData() để giảm thời gian chờ
+ * ✅ TÁCH RIÊNG: Extra info (SDT_DM, COURSE_GRAD, KE_TOAN, SAT_HACH summary)
  */
-function getExtraInfo() {
+function getExtraInfo(forceRefresh) {
   try {
+    if (!forceRefresh) {
+      var cachedExtra = getAppCacheJson_("extra");
+      if (cachedExtra && cachedExtra.sdtDm) {
+        return cachedExtra;
+      }
+    }
     var ss = getSS_();
-    return getExtraInfoInternal_(ss);
+    var out = getExtraInfoInternal_(ss);
+    putAppCacheJson_("extra", out);
+    return out;
   } catch (e) {
     Logger.log("getExtraInfo error: " + e);
     return { sdtDm: {}, courseGrad: {}, accounting: {} };
+  }
+}
+
+/**
+ * ✅ GỘP KHỞI ĐỘNG 1 RPC DUY NHẤT: trả về đồng bộ { table, extra, sh }
+ * - Mở Spreadsheet 1 lần, đọc mỗi Sheet đúng 1 lần (không đọc trùng DATA_BC2 & DM_KHOA_HOC).
+ * - Có server-side CacheService phân mảnh nén gzip (5 phút, tự hủy ngay khi lưu/sửa/xóa).
+ */
+function getBootstrapData(forceRefresh) {
+  var t0 = new Date().getTime();
+  try {
+    if (!forceRefresh) {
+      var cachedBoot = getAppCacheJson_("bootstrap");
+      if (cachedBoot && cachedBoot.table && cachedBoot.extra) {
+        cachedBoot.cached = true;
+        cachedBoot.ms = new Date().getTime() - t0;
+        return cachedBoot;
+      }
+    }
+
+    var ss = getSS_();
+    var courseNamesMap = getCourseNamesMap_(ss);
+    var tableRes = getTableData(true, courseNamesMap);
+    var shRes = getExaminationData(true, {
+      courseNamesMap: courseNamesMap,
+      tableDataRows: (tableRes && tableRes.data) ? tableRes.data : null
+    });
+    var extraRes = getExtraInfoInternal_(ss, (shRes && shRes.success && shRes.data) ? shRes.data : null);
+    putAppCacheJson_("extra", extraRes);
+
+    var bundle = {
+      table: tableRes,
+      extra: extraRes,
+      sh: shRes,
+      cached: false,
+      ms: new Date().getTime() - t0
+    };
+    putAppCacheJson_("bootstrap", bundle);
+    return bundle;
+  } catch (e) {
+    Logger.log("getBootstrapData error: " + e);
+    return { error: String(e) };
   }
 }
 
@@ -1309,7 +1526,7 @@ function saveExaminationData(rows, examDate, authUser) {
     // Auto-heal maKhoa từ sheet DATA nếu bị rỗng hoặc là số STT thuần túy
     var studentCourseMapByCccd = {};
     var studentCourseMapByNameDob = {};
-    var dataSh = ss.getSheetByName(CONFIG.DATA_SHEET_NAME);
+    var dataSh = ss.getSheetByName(CONFIG.SHEET_NAME);
     if (dataSh && dataSh.getLastRow() > 1) {
       var dVals = dataSh.getRange(2, 1, dataSh.getLastRow() - 1, Math.max(COL.MA_KHOA + 1, COL.SO_CMT + 1)).getValues();
       for (var k = 0; k < dVals.length; k++) {
@@ -1415,6 +1632,7 @@ function saveExaminationData(rows, examDate, authUser) {
       sh.setFrozenRows(1);
     }
     
+    invalidateAppDataCache_();
     addActivityLog(authUser.username, "SH_IMPORT", "Đã nhập " + finalRows.length + " dòng dữ liệu sát hạch ngày " + examDate);
     return { success: true, count: finalRows.length };
   } catch (e) {
@@ -1425,12 +1643,23 @@ function saveExaminationData(rows, examDate, authUser) {
   }
 }
 
-function getExaminationData() {
+function getExaminationData(forceRefresh, preloadedContext) {
   try {
+    if (!forceRefresh && !preloadedContext) {
+      var cachedSh = getAppCacheJson_("sh");
+      if (cachedSh && cachedSh.success && Array.isArray(cachedSh.data)) {
+        return cachedSh;
+      }
+    }
+
     var ss = getSS_();
-    var courseNamesMap = getCourseNamesMap_(ss);
+    var courseNamesMap = (preloadedContext && preloadedContext.courseNamesMap) ? preloadedContext.courseNamesMap : getCourseNamesMap_(ss);
     var sh = ss.getSheetByName(CONFIG.SAT_HACH_SHEET_NAME);
-    if (!sh || sh.getLastRow() < 2) return { success: true, data: [], courseNames: courseNamesMap };
+    if (!sh || sh.getLastRow() < 2) {
+      var emptyOut = { success: true, data: [], courseNames: courseNamesMap };
+      putAppCacheJson_("sh", emptyOut);
+      return emptyOut;
+    }
     
     var data = sh.getRange(2, 1, sh.getLastRow() - 1, SH_HEADERS.length).getValues();
     
@@ -1445,9 +1674,16 @@ function getExaminationData() {
       if (studentCourseMapByCccd !== null) return;
       studentCourseMapByCccd = {};
       studentCourseMapByNameDob = {};
-      var dataSh = ss.getSheetByName(CONFIG.DATA_SHEET_NAME);
-      if (dataSh && dataSh.getLastRow() > 1) {
-        var dVals = dataSh.getRange(2, 1, dataSh.getLastRow() - 1, Math.max(COL.MA_KHOA + 1, COL.SO_CMT + 1)).getValues();
+      var dVals = null;
+      if (preloadedContext && Array.isArray(preloadedContext.tableDataRows)) {
+        dVals = preloadedContext.tableDataRows;
+      } else {
+        var dataSh = ss.getSheetByName(CONFIG.SHEET_NAME);
+        if (dataSh && dataSh.getLastRow() > 1) {
+          dVals = dataSh.getRange(2, 1, dataSh.getLastRow() - 1, Math.max(COL.MA_KHOA + 1, COL.SO_CMT + 1)).getValues();
+        }
+      }
+      if (dVals && dVals.length) {
         for (var k = 0; k < dVals.length; k++) {
           var sRow = dVals[k];
           var sCccd = String(sRow[COL.SO_CMT] || "").trim().replace(/\D/g, "");
@@ -1537,14 +1773,22 @@ function getExaminationData() {
       sh.setFrozenRows(1);
     }
     
-    // Sort theo importAt desc (cột cuối)
-    uniqueData.sort(function(a, b) {
-      var ta = parseDateTimeToMs_(a[SH_COL.NGAY_IMPORT]);
-      var tb = parseDateTimeToMs_(b[SH_COL.NGAY_IMPORT]);
-      return tb - ta;
-    });
+    // ✅ OPTIMIZE: Precompute timestamp 1 lần trước khi sort
+    var shDecorated = new Array(uniqueData.length);
+    for (var sIdx = 0; sIdx < uniqueData.length; sIdx++) {
+      shDecorated[sIdx] = {
+        row: uniqueData[sIdx],
+        ts: parseDateTimeToMs_(uniqueData[sIdx][SH_COL.NGAY_IMPORT])
+      };
+    }
+    shDecorated.sort(function(a, b) { return b.ts - a.ts; });
+    for (var uIdx = 0; uIdx < shDecorated.length; uIdx++) {
+      uniqueData[uIdx] = shDecorated[uIdx].row;
+    }
     
-    return { success: true, data: uniqueData, courseNames: courseNamesMap };
+    var shOut = { success: true, data: uniqueData, courseNames: courseNamesMap };
+    putAppCacheJson_("sh", shOut);
+    return shOut;
   } catch (e) {
     Logger.log("getExaminationData error: " + e);
     return { success: false, message: String(e) };
@@ -1946,9 +2190,9 @@ function joinCapTen_(cap, ten) {
 }
 
 function clearDvhcCache() {
-  // xoá cache DVHC2_*
-  // CacheService không có delete by prefix -> đổi DVHC_CACHE_PREFIX là nhanh nhất
-  return "DVHC cache prefix hiện tại: " + DVHC_CACHE_PREFIX + " (muốn sạch cache cũ => đổi prefix).";
+  // xoá cache DVHC2_* và dữ liệu bảng
+  invalidateAppDataCache_();
+  return "Đã xóa cache bảng dữ liệu. DVHC cache prefix hiện tại: " + DVHC_CACHE_PREFIX + " (muốn sạch cache DVHC cũ => đổi prefix).";
 }
 
 /**
@@ -2368,6 +2612,7 @@ function resyncDriveIds() {
               "- Đã update: " + updated + " Drive IDs\n" +
               "- Học viên không có ảnh: " + (Object.keys(maHvMap).length - updated);
     
+    invalidateAppDataCache_();
     Logger.log("\n" + msg);
     return msg;
     
@@ -2441,23 +2686,25 @@ function triggerAuth() {
    ============================================================ */
 
 /** Lấy thông tin bổ sung gộp chung */
-function getExtraInfoInternal_(ss) {
+function getExtraInfoInternal_(ss, preloadedShRows) {
   var sdtDm = {};
   var courseGrad = {};
   var accounting = {}; // MỚI
   
-  // 1. SDT_DM
+  // 1. SDT_DM (đọc đúng số cột cần thiết thay vì getDataRange)
   var sh1 = ss.getSheetByName(CONFIG.EXTRA_INFO_SHEET_NAME);
   if (sh1) {
-    if (sh1.getLastRow() < 1) {
+    var lr1 = sh1.getLastRow();
+    if (lr1 < 1) {
        sh1.appendRow(["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN"]);
        sh1.getRange(1, 1, 1, 6).setBackground("#ffc107").setFontWeight("bold");
     } else {
-       var v1 = sh1.getDataRange().getValues();
-       if (v1[0][0] && v1[0][0].indexOf("-") !== -1) { 
+       var nc1 = Math.min(6, Math.max(1, sh1.getLastColumn()));
+       var v1 = sh1.getRange(1, 1, lr1, nc1).getValues();
+       if (v1[0][0] && String(v1[0][0]).indexOf("-") !== -1) { 
          sh1.insertRowsBefore(1, 1);
          sh1.getRange(1, 1, 1, 6).setValues([["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN"]]).setBackground("#ffc107").setFontWeight("bold");
-         v1 = sh1.getDataRange().getValues();
+         v1 = sh1.getRange(1, 1, lr1 + 1, 6).getValues();
        }
        for (var i = 1; i < v1.length; i++) {
          var id = v1[i][0];
@@ -2477,15 +2724,17 @@ function getExtraInfoInternal_(ss) {
   // 2. COURSE_GRAD: [Mã Khóa, Ngày tốt nghiệp]
   var sh2 = ss.getSheetByName(CONFIG.COURSE_GRAD_SHEET_NAME);
   if (sh2) {
-    if (sh2.getLastRow() < 1) {
+    var lr2 = sh2.getLastRow();
+    if (lr2 < 1) {
        sh2.appendRow(["Mã Khóa", "Ngày tốt nghiệp"]);
        sh2.getRange(1, 1, 1, 2).setBackground("#198754").setFontColor("#fff").setFontWeight("bold");
     } else {
-       var v2 = sh2.getDataRange().getValues();
-       if (v2[0][0] && v2[0][0].toLowerCase().indexOf("mã") === -1) {
+       var nc2 = Math.min(2, Math.max(1, sh2.getLastColumn()));
+       var v2 = sh2.getRange(1, 1, lr2, nc2).getValues();
+       if (v2[0][0] && String(v2[0][0]).toLowerCase().indexOf("mã") === -1) {
          sh2.insertRowsBefore(1, 1);
          sh2.getRange(1, 1, 1, 2).setValues([["Mã Khóa", "Ngày tốt nghiệp"]]).setBackground("#198754").setFontColor("#fff").setFontWeight("bold");
-         v2 = sh2.getDataRange().getValues();
+         v2 = sh2.getRange(1, 1, lr2 + 1, 2).getValues();
        }
        for (var j = 1; j < v2.length; j++) {
          var ck = v2[j][0];
@@ -2501,20 +2750,24 @@ function getExtraInfoInternal_(ss) {
     sh3.appendRow(["Mã HV", "HP Lần 1", "HP Lần 2", "Lệ phí sát hạch", "Thi LT", "Thi MP", "Thi Hình", "Thi Đường"]);
     sh3.getRange(1, 1, 1, 8).setBackground("#6610f2").setFontColor("#fff").setFontWeight("bold");
   } else {
-    var v3 = sh3.getDataRange().getValues();
-    if (v3[0][0] && v3[0][0].indexOf("-") !== -1) {
-       sh3.insertRowsBefore(1, 1);
-       sh3.getRange(1, 1, 1, 8).setValues([["Mã HV", "HP Lần 1", "HP Lần 2", "Lệ phí sát hạch", "Thi LT", "Thi MP", "Thi Hình", "Thi Đường"]]).setBackground("#6610f2").setFontColor("#fff").setFontWeight("bold");
-       v3 = sh3.getDataRange().getValues();
-    }
-    for (var k = 1; k < v3.length; k++) {
-       var acId = v3[k][0];
-       if (acId) {
-         accounting[acId] = {
-           hp1: v3[k][1] || "", hp2: v3[k][2] || "", lpsh: v3[k][3] || "",
-           lt: v3[k][4] || "", mp: v3[k][5] || "", h: v3[k][6] || "", d: v3[k][7] || ""
-         };
-       }
+    var lr3 = sh3.getLastRow();
+    if (lr3 >= 1) {
+      var nc3 = Math.min(8, Math.max(1, sh3.getLastColumn()));
+      var v3 = sh3.getRange(1, 1, lr3, nc3).getValues();
+      if (v3[0][0] && String(v3[0][0]).indexOf("-") !== -1) {
+         sh3.insertRowsBefore(1, 1);
+         sh3.getRange(1, 1, 1, 8).setValues([["Mã HV", "HP Lần 1", "HP Lần 2", "Lệ phí sát hạch", "Thi LT", "Thi MP", "Thi Hình", "Thi Đường"]]).setBackground("#6610f2").setFontColor("#fff").setFontWeight("bold");
+         v3 = sh3.getRange(1, 1, lr3 + 1, 8).getValues();
+      }
+      for (var k = 1; k < v3.length; k++) {
+         var acId = v3[k][0];
+         if (acId) {
+           accounting[acId] = {
+             hp1: v3[k][1] || "", hp2: v3[k][2] || "", lpsh: v3[k][3] || "",
+             lt: v3[k][4] || "", mp: v3[k][5] || "", h: v3[k][6] || "", d: v3[k][7] || ""
+           };
+         }
+      }
     }
   }
   
@@ -2557,9 +2810,17 @@ function getExtraInfoInternal_(ss) {
     return (cur._importTs || 0) >= (prev._importTs || 0);
   }
 
-  var sh4 = ss.getSheetByName(CONFIG.SAT_HACH_SHEET_NAME);
-  if (sh4 && sh4.getLastRow() > 1) {
-    var v4 = sh4.getRange(2, 1, sh4.getLastRow() - 1, SH_HEADERS.length).getValues();
+  // ✅ OPTIMIZE: Tái sử dụng mảng DATA_BC2 đã đọc từ getBootstrapData (không đọc sheet lần 2)
+  var v4 = null;
+  if (Array.isArray(preloadedShRows)) {
+    v4 = preloadedShRows;
+  } else {
+    var sh4 = ss.getSheetByName(CONFIG.SAT_HACH_SHEET_NAME);
+    if (sh4 && sh4.getLastRow() > 1) {
+      v4 = sh4.getRange(2, 1, sh4.getLastRow() - 1, SH_HEADERS.length).getValues();
+    }
+  }
+  if (v4 && v4.length > 0) {
     for (var m = 0; m < v4.length; m++) {
       var rawCccd4 = safeTrim_(String(v4[m][SH_COL.CCCD] || ""));
       var sName4   = normalizeTextForSearch_(String(v4[m][SH_COL.HO_TEN] || ""));
@@ -2784,6 +3045,7 @@ function saveStudentExtraInfo(maHV, sdt, dauMoi, isGraduated, ghiChu, authUser) 
       sh.appendRow([maHV, sdt, dauMoi, statusVal, formattedNote, ""]);
       sh.getRange(sh.getLastRow(), 1, 1, 6).setNumberFormat("@");
     }
+    invalidateAppDataCache_(maHV);
     addActivityLog(userLog, "UPDATE_STUDENT_EXTRA_INFO", "Cập nhật thông tin bổ sung & ghi chú học viên " + maHV);
     return { success: true, formattedNote: formattedNote };
   } catch (e) {
@@ -3069,6 +3331,7 @@ function saveStudentAllInfo(maHV, mainInfo, extraInfo, photoBase64, authUser) {
       );
     }
     
+    invalidateAppDataCache_(maHV);
     addActivityLog(userLog, "UPDATE_STUDENT_ALL_INFO", "Cập nhật hồ sơ & thông tin bổ sung học viên " + maHV);
     return {
       success: true,
@@ -3148,6 +3411,7 @@ function saveStudentPhotoOnly(maHV, photoBase64, authUser) {
             try { DriveApp.getFileById(oldPhotoDriveId).setTrashed(true); } catch (errTrash) {}
           }
           
+          invalidateAppDataCache_(maHV);
           addActivityLog(userLog, "UPDATE_STUDENT_PHOTO", "Cập nhật ảnh cho học viên " + maHV);
           return { success: true, newPhotoDriveId: newPhotoDriveId };
         } else {
@@ -3238,6 +3502,7 @@ function saveBatchExtraInfo(updates, authUser) {
       sh.getRange(sh.getLastRow() + 1, 1, newRows.length, 6).setNumberFormat("@").setValues(newRows);
     }
 
+    invalidateAppDataCache_();
     addActivityLog(userLog, "BATCH_UPDATE_SUCCESS", "Đã cập nhật hàng loạt " + updates.length + " học viên.");
     return { success: true };
   } catch (e) {
@@ -3370,6 +3635,7 @@ function saveCourseGradFull(maKhoa, dateStr, studentStatusList, authUser, course
       shSdt.getRange(shSdt.getLastRow() + 1, 1, newRows.length, 6).setNumberFormat("@").setValues(newRows);
     }
 
+    invalidateAppDataCache_();
     return { success: true, formattedDate: formattedDate, updatedCourses: targetCourses };
   } catch (e) {
     addActivityLog(userLog, "COURSE_GRADUATION_ERROR", "Lỗi cập nhật tốt nghiệp: " + e.toString());
@@ -3460,6 +3726,7 @@ function saveAccountingInfo(maHV, data, authUser) {
       }
     }
 
+    invalidateAppDataCache_(maHV);
     addActivityLog(userLog, "UPDATE_ACCOUNTING", "Cập nhật tài chính kế toán học viên " + maHV);
     return { success: true, formattedNote: updatedNote };
   } catch (e) {
@@ -3470,51 +3737,91 @@ function saveAccountingInfo(maHV, data, authUser) {
 }
 
 /** 
- * API lấy thông tin đầy đủ của 1 học viên để hiển thị trang Profile
+ * API lấy thông tin đầy đủ của 1 học viên để hiển thị trang Profile (tối ưu TextFinder + CacheService)
  */
 function getStudentProfile(maHV) {
   try {
-    if (!maHV) return { success: false, message: "Thiếu mã học viên" };
-    
+    var cleanMaHV = safeTrim_(String(maHV || ""));
+    if (!cleanMaHV) return { success: false, message: "Thiếu mã học viên" };
+
+    var cache = CacheService.getScriptCache();
+    var profCacheKey = "PROF_" + cleanMaHV;
+    try {
+      var cachedProf = cache.get(profCacheKey);
+      if (cachedProf) return JSON.parse(cachedProf);
+    } catch (ePc) {}
+
     var ss = getSS_();
     var sh = ss.getSheetByName(CONFIG.SHEET_NAME);
     if (!sh) return { success: false, message: "Không tìm thấy sheet dữ liệu" };
-    
-    var numRows = sh.getLastRow() - 1;
-    var data = sh.getRange(2, 1, numRows, HEADERS.length).getDisplayValues();
-    
-    // FIX: Đọc cột DVHC bằng getValues() để lấy mã gốc
-    var rawDvhcProf = sh.getRange(2, COL.NOI_CT_MA_DVHC + 1, numRows, 1).getValues();
-    for (var ri = 0; ri < numRows; ri++) {
-      var rv = rawDvhcProf[ri][0];
-      if (rv !== null && rv !== undefined && rv !== "") {
-        data[ri][COL.NOI_CT_MA_DVHC] = String(rv);
-      }
-    }
-    
+
+    var lastRow = sh.getLastRow();
+    if (lastRow < 2) return { success: false, message: "Không tìm thấy học viên: " + cleanMaHV };
+
+    // ✅ OPTIMIZE: Tìm đúng 1 dòng bằng TextFinder thay vì tải toàn bộ hàng nghìn dòng DATA_BC1
     var studentRow = null;
-    
-    for (var i = 0; i < data.length; i++) {
-      if (data[i][COL.MA_HV] === maHV) {
-        studentRow = data[i];
-        break;
+    var foundRowIdx = -1;
+    var idColRange = sh.getRange(2, COL.MA_HV + 1, lastRow - 1, 1);
+    var foundCell = idColRange.createTextFinder(cleanMaHV).matchEntireCell(true).findNext();
+    if (foundCell) {
+      foundRowIdx = foundCell.getRow();
+      studentRow = sh.getRange(foundRowIdx, 1, 1, HEADERS.length).getDisplayValues()[0];
+      var rawDvhcVal = sh.getRange(foundRowIdx, COL.NOI_CT_MA_DVHC + 1).getValue();
+      if (rawDvhcVal !== null && rawDvhcVal !== undefined && rawDvhcVal !== "") {
+        studentRow[COL.NOI_CT_MA_DVHC] = String(rawDvhcVal);
       }
     }
-    
-    if (!studentRow) return { success: false, message: "Không tìm thấy học viên: " + maHV };
-    
-    // Lấy thông tin extra
-    var extra = getExtraInfoInternal_(ss);
-    var sdtDm = extra.sdtDm[maHV] || { sdt: "", dm: "", tn: "0", note: "", ngayTN: "" };
-    var maKhoa = studentRow[COL.MA_KHOA];
-    var ngayTnKhoa = sdtDm.ngayTN || extra.courseGrad[maKhoa] || "";
-    
-    var courseNamesMap = getCourseNamesMap_(ss);
-    var tenKhoa = courseNamesMap[maKhoa] || maKhoa;
-    
+
+    if (!studentRow) return { success: false, message: "Không tìm thấy học viên: " + cleanMaHV };
+
+    // ✅ OPTIMIZE: Chỉ tìm đúng 1 dòng trong SDT_DM (không đọc toàn bộ KE_TOAN & DATA_BC2)
+    var sdtDm = { sdt: "", dm: "", tn: "0", note: "", ngayTN: "" };
+    var shSdt = ss.getSheetByName(CONFIG.EXTRA_INFO_SHEET_NAME);
+    if (shSdt && shSdt.getLastRow() >= 2) {
+      var sdtCell = shSdt.getRange(2, 1, shSdt.getLastRow() - 1, 1)
+        .createTextFinder(cleanMaHV).matchEntireCell(true).findNext();
+      if (sdtCell) {
+        var ncSdt = Math.min(6, Math.max(1, shSdt.getLastColumn()));
+        var exRow = shSdt.getRange(sdtCell.getRow(), 1, 1, ncSdt).getValues()[0];
+        sdtDm = {
+          sdt: String(exRow[1] || ""),
+          dm: String(exRow[2] || ""),
+          tn: String(exRow[3] || "0"),
+          note: String(exRow[4] || ""),
+          ngayTN: exRow[5] ? formatDateDMY_(exRow[5]) : ""
+        };
+      }
+    }
+
+    var maKhoa = safeTrim_(String(studentRow[COL.MA_KHOA] || ""));
+    var ngayTnKhoa = sdtDm.ngayTN || "";
+    if (!ngayTnKhoa && maKhoa) {
+      var shGrad = ss.getSheetByName(CONFIG.COURSE_GRAD_SHEET_NAME);
+      if (shGrad && shGrad.getLastRow() >= 2) {
+        var gradCell = shGrad.getRange(2, 1, shGrad.getLastRow() - 1, 1)
+          .createTextFinder(maKhoa).matchEntireCell(true).findNext();
+        if (gradCell) {
+          ngayTnKhoa = formatDateDMY_(shGrad.getRange(gradCell.getRow(), 2).getValue());
+        }
+      }
+    }
+
+    var tenKhoa = maKhoa;
+    if (maKhoa) {
+      var shNames = ss.getSheetByName(CONFIG.COURSE_NAMES_SHEET_NAME);
+      if (shNames && shNames.getLastRow() >= 2) {
+        var nameCell = shNames.getRange(2, 1, shNames.getLastRow() - 1, 1)
+          .createTextFinder(maKhoa).matchEntireCell(true).findNext();
+        if (nameCell) {
+          var foundCourseName = safeTrim_(String(shNames.getRange(nameCell.getRow(), 2).getValue() || ""));
+          if (foundCourseName) tenKhoa = foundCourseName;
+        }
+      }
+    }
+
     // Mapping dữ liệu để frontend dễ dùng
     var profile = {
-      maHV: maHV,
+      maHV: cleanMaHV,
       soHoSo: studentRow[COL.SO_HO_SO] || "",
       hoTen: studentRow[COL.HO_TEN],
       ngaySinh: studentRow[COL.NGAY_SINH],
@@ -3530,7 +3837,7 @@ function getStudentProfile(maHV) {
       csdt: studentRow[COL.CSDT],
       soGtvt: studentRow[COL.SO_GTVT],
       
-      noiCuTru: studentRow[COL.NOI_CT_MA_DVHC], // Raw value đã được fix ở trên
+      noiCuTru: studentRow[COL.NOI_CT_MA_DVHC],
       driveId: studentRow[COL.DRIVE_IMAGE_ID],
       
       soGplx: studentRow[COL.SO_GPLX] || "",
@@ -3545,14 +3852,15 @@ function getStudentProfile(maHV) {
     };
     
     // Convert mã DVHC sang tên nếu cần
-    // FIX: Bỏ regex /^\d+$/ vì mã có thể chứa leading zero hoặc ký tự khác do format
     if (profile.noiCuTru && profile.noiCuTru.length > 0) {
       var noiCuTruCode = String(profile.noiCuTru).trim();
       var map = resolveDvhcCodes_([noiCuTruCode]);
       profile.noiCuTru = map[noiCuTruCode] || noiCuTruCode;
     }
 
-    return { success: true, profile: profile };
+    var profOut = { success: true, profile: profile };
+    try { cache.put(profCacheKey, JSON.stringify(profOut), 120); } catch (ePs) {}
+    return profOut;
     
   } catch (e) {
     return { success: false, message: e.toString() };
@@ -3616,6 +3924,7 @@ function updateShResultInSheet(cccd, status, authUser, examDate) {
       }
       var userLog = getUserFullName_(authUser) + " (" + (authUser.username || "") + ")";
       var matchedDate = oldRow ? safeTrim_(oldRow[SH_COL.NGAY_SAT_HACH] instanceof Date ? formatDateDMY_(oldRow[SH_COL.NGAY_SAT_HACH]) : String(oldRow[SH_COL.NGAY_SAT_HACH] || "")) : targetDate;
+      invalidateAppDataCache_();
       addActivityLog(userLog, "SH_RESULT_UPDATE", "Cập nhật kết quả sát hạch CCCD " + cccd + (matchedDate ? (" ngày " + matchedDate) : "") + " -> " + (status ? "Đạt" : "Chưa đạt"));
       return { success: true, formattedNote: updatedNote, examDate: matchedDate };
     }
@@ -3653,6 +3962,7 @@ function updateShNoteInSheet(cccd, date, note, authUser) {
       var formattedNote = formatNoteWithUserHeader_(note, authUser, oldNote);
       sh.getRange(rowIdx, SH_COL.GHI_CHU + 1).setValue(formattedNote);
       var userLog = getUserFullName_(authUser) + " (" + (authUser.username || "") + ")";
+      invalidateAppDataCache_();
       addActivityLog(userLog, "SH_NOTE_UPDATE", "Cập nhật ghi chú sát hạch CCCD " + cccd + " ngày " + date);
       return { success: true, formattedNote: formattedNote };
     }
@@ -3703,6 +4013,7 @@ function batchUpdateShResultsAndNotes(updates, authUser) {
       }
     });
     
+    invalidateAppDataCache_();
     addActivityLog(userLog, "SH_BATCH_UPDATE", "Đã cập nhật hàng loạt kết quả sát hạch của " + updateCount + " học viên.");
     return { success: true, count: updateCount };
   } catch (e) {
@@ -3873,6 +4184,7 @@ function batchMarkStudentsPassedSatHach(items, authUser) {
         .setValues(newRows);
     }
 
+    invalidateAppDataCache_();
     var totalChanged = updatedCount + insertedCount;
     addActivityLog(
       userLog,
@@ -4087,6 +4399,7 @@ function deleteCourse(maKhoa, authUser) {
       console.error("Lỗi xóa folder Drive của khóa: " + errFolder);
     }
     
+    invalidateAppDataCache_();
     addActivityLog(username, "DELETE_COURSE_SUCCESS", "Đã xóa hoàn toàn khóa " + maKhoaClean + " (" + deletedStudentIds.length + " HV, " + deletedImageCount + " ảnh Drive)");
     return { 
       success: true, 
