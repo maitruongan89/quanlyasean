@@ -1308,28 +1308,41 @@
     }
 
     @media (max-width: 768px) {
+      .navbar.sticky-top {
+        position: relative !important;
+      }
+
+      .nav-container {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+      }
+
       .nav-btn > span:not(.nav-alert-badge) {
         display: inline;
-        font-size: 0.66rem;
-        white-space: nowrap;
+        font-size: 0.62rem;
+        line-height: 1.15;
+        white-space: normal;
+        text-align: center;
       }
 
       .nav-btn {
-        padding: 7px 11px !important;
-        flex: 0 0 auto;
-        white-space: nowrap;
+        width: 100%;
+        justify-content: center;
+        padding: 7px 5px !important;
+        min-height: 34px;
+        gap: 4px !important;
+        overflow: visible !important;
       }
 
       .nav-actions {
-        justify-content: flex-start !important;
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        width: 100%;
-        padding: 2px 2px 4px;
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        width: 100% !important;
+        overflow: visible !important;
+        padding: 2px 0 0 !important;
       }
-      .nav-actions::-webkit-scrollbar { display: none; }
       .kbd-hint { display: none !important; }
 
       .meta-grid {
@@ -1369,7 +1382,12 @@
       }
 
       .nav-btn {
-        padding: 8px 10px !important;
+        padding: 6px 4px !important;
+      }
+
+      .nav-btn > span:not(.nav-alert-badge),
+      .refresh-btn span {
+        font-size: 0.59rem !important;
       }
 
       .container-fluid {
@@ -1791,10 +1809,10 @@
       }
 
       .nav-actions {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         gap: 6px !important;
-        justify-content: flex-start !important;
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
+        overflow: visible !important;
       }
 
       .nav-actions .vr {
@@ -1802,20 +1820,31 @@
       }
 
       .nav-btn {
-        padding: 6px 10px !important;
+        padding: 7px 5px !important;
         border-radius: 10px !important;
-        flex: 0 0 auto !important;
+        width: 100% !important;
+        justify-content: center !important;
       }
 
       #btnNavLogin span {
         display: inline !important;
-        font-size: 0.66rem !important;
+        font-size: 0.62rem !important;
       }
 
       .refresh-btn {
-        flex: 0 0 auto !important;
-        min-width: 34px !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 34px !important;
+        padding: 7px 6px !important;
+        border-radius: 10px !important;
+        gap: 5px !important;
+        font-size: 0.62rem !important;
+        font-weight: 700 !important;
+        border: 1px solid rgba(56, 189, 248, 0.45) !important;
+        background: rgba(56, 189, 248, 0.14) !important;
+        color: #7dd3fc !important;
       }
+      .refresh-btn:hover { transform: none !important; }
 
       .container-fluid.p-4 {
         padding: 0.65rem !important;
@@ -2092,8 +2121,8 @@
 
           <div class="vr mx-2" style="background-color: rgba(255,255,255,0.1); width: 1.5px; opacity: 1;"></div>
 
-          <button class="refresh-btn" id="btnNavbarRefresh" onclick="window.refreshData(true)" title="Làm mới dữ liệu từ máy chủ">
-            <i class="fas fa-sync-alt"></i>
+          <button class="refresh-btn" id="btnNavbarRefresh" onclick="window.hardRefreshApp()" title="Đồng bộ lại dữ liệu & tải phiên bản mới nhất của ứng dụng">
+            <i class="fas fa-sync-alt"></i> <span class="d-md-none">CẬP NHẬT</span>
           </button>
         </div>
       </div>
@@ -2141,7 +2170,7 @@
             <span class="input-group-text bg-white border-0">
               <i class="fas fa-search text-muted"></i>
             </span>
-            <input id="searchInput" class="form-control border-0" placeholder="Tìm tên, mã HV, CCCD...   (Ctrl+F)"
+            <input id="searchInput" class="form-control border-0" placeholder="Tìm tên, mã HV, CCCD, SĐT..."
               oninput="window.onSearchInputChange()" autocomplete="off" />
             <span class="input-group-text bg-white border-0">
               <span class="kbd-hint">Ctrl+F</span>
@@ -2353,10 +2382,6 @@
         <button class="btn btn-export-pdf" onclick="window.exportCurrentToPdf()"
           title="Xuất danh sách học viên ra file PDF">
           <i class="fas fa-file-pdf fs-6"></i> XUẤT PDF
-        </button>
-        <button class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 fw-bold js-view-toggle-btn" id="btnToggleViewMode" onclick="window.toggleMobileCardView()"
-          title="Chuyển đổi giữa dạng Bảng và dạng Thẻ (Mobile)">
-          <i class="fas fa-id-card-clip me-1"></i><span id="lblToggleViewMode" class="js-view-toggle-lbl">Thẻ</span>
         </button>
       </div>
 
@@ -4222,12 +4247,47 @@
       return _normCache[idx];
     }
 
+    var _showPostRefreshToast = false;
+
     function _setRefreshBtnSpinning(spinning) {
       var btn = document.getElementById("btnNavbarRefresh");
       if (!btn) return;
       var ic = btn.querySelector("i");
       if (ic) ic.classList.toggle("fa-spin", Boolean(spinning));
     }
+
+    // Nút Làm mới / Cập nhật trên Navbar: Xóa cache + đồng bộ dữ liệu mới nhất + tải lại phiên bản mới của ứng dụng
+    window.hardRefreshApp = function () {
+      _setRefreshBtnSpinning(true);
+      toggleLoading(true);
+      try { window.clearClientDataCache(); } catch (e1) {}
+
+      var isOnlineWeb = (typeof window.logoutAseanOnline === "function");
+      if (isOnlineWeb) {
+        try { sessionStorage.setItem("ASEAN_FORCE_SYNC_ONCE", "1"); } catch (e2) {}
+        var reloadFresh = function () {
+          try {
+            var u = new URL(window.location.href);
+            u.searchParams.set("_v", String(Date.now()));
+            window.location.replace(u.toString());
+          } catch (eUrl) {
+            window.location.reload();
+          }
+        };
+        if (window.caches && typeof window.caches.keys === "function") {
+          window.caches.keys()
+            .then(function (keys) { return Promise.all(keys.map(function (k) { return window.caches.delete(k); })); })
+            .catch(function () {})
+            .finally(reloadFresh);
+        } else {
+          setTimeout(reloadFresh, 120);
+        }
+      } else {
+        // Trên iframe Google Apps Script: đồng bộ dữ liệu mới trực tiếp từ Google Sheet (bỏ qua toàn bộ cache)
+        _showPostRefreshToast = true;
+        window.refreshData(true);
+      }
+    };
 
     window.refreshData = function (forceRefresh) {
       var isInitialEmpty = !_fullData || _fullData.length === 0;
@@ -4300,6 +4360,13 @@
 
         if (!isFromCache) {
           _writeClientCacheSnapshot(tableRes, _extraData, shRes);
+          if (_showPostRefreshToast) {
+            _showPostRefreshToast = false;
+            try {
+              Swal.mixin({ toast: true, position: "top-end", showConfirmButton: false, timer: 2400 })
+                .fire({ icon: "success", title: "Đã đồng bộ dữ liệu & tải phiên bản mới nhất!" });
+            } catch (eT) {}
+          }
           if (window._trainingSummary && typeof _buildTrainingDataset === "function") {
             _buildTrainingDataset();
             var trModal = document.getElementById("statisticsModal");
@@ -15246,7 +15313,20 @@
     })();
 
     window.updateNavbarUserStatus();
-    window.refreshData();
+    var _forceSyncOnBoot = false;
+    try {
+      if (sessionStorage.getItem("ASEAN_FORCE_SYNC_ONCE") === "1") {
+        sessionStorage.removeItem("ASEAN_FORCE_SYNC_ONCE");
+        _forceSyncOnBoot = true;
+        _showPostRefreshToast = true;
+      }
+      if (window.location && window.location.search && window.location.search.indexOf("_v=") !== -1 && window.history && window.history.replaceState) {
+        var cleanU = new URL(window.location.href);
+        cleanU.searchParams.delete("_v");
+        window.history.replaceState({}, document.title, cleanU.pathname + cleanU.search + cleanU.hash);
+      }
+    } catch (eBoot) {}
+    window.refreshData(_forceSyncOnBoot ? true : undefined);
 
     document.addEventListener("keydown", function (e) {
       if (e.ctrlKey && e.keyCode === 70) { // Ctrl+F
