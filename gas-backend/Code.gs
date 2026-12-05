@@ -184,6 +184,7 @@ var VIEW_ONLY_ALLOWED_RPC_METHODS_ = {
   getBootstrapData: true,
   getTableData: true,
   getExtraInfo: true,
+  getTuitionConfig: true,
   getStatisticsData: true,
   getExaminationData: true,
   getStudentProfile: true,
@@ -206,6 +207,7 @@ var MUTATING_RPC_METHODS_ = {
   saveBatchExtraInfo: true,
   saveCourseGradFull: true,
   saveAccountingInfo: true,
+  saveTuitionConfig: true,
   updateShResultInSheet: true,
   updateShNoteInSheet: true,
   batchUpdateShResultsAndNotes: true,
@@ -257,6 +259,16 @@ function executeRpcMethod_(method, args) {
     saveBatchExtraInfo: saveBatchExtraInfo,
     saveCourseGradFull: saveCourseGradFull,
     saveAccountingInfo: saveAccountingInfo,
+    getTuitionConfig: getTuitionConfig,
+    saveTuitionConfig: saveTuitionConfig,
+    getAdminUsersList: getAdminUsersList,
+    saveAdminUser: saveAdminUser,
+    deleteAdminUser: deleteAdminUser,
+    hashAllPlaintextPasswords: hashAllPlaintextPasswords,
+    getActivityLogs: getActivityLogs,
+    backupSpreadsheetNow: backupSpreadsheetNow,
+    getBackupStatus: getBackupStatus,
+    toggleWeeklyBackupTrigger: toggleWeeklyBackupTrigger,
     getStudentProfile: getStudentProfile,
     getWebAppUrl: getWebAppUrl,
     updateShResultInSheet: updateShResultInSheet,
@@ -577,16 +589,50 @@ function getUserFullName_(authUser) {
   return full || uname || "Người dùng";
 }
 
+/** ✅ BĂM MẬT KHẨU AN TOÀN (SHA-256 + SALT) & TỰ ĐỘNG NÂNG CẤP TỪ PLAINTEXT */
+function hashPassword_(plain, salt) {
+  var useSalt = salt || Utilities.getUuid().replace(/-/g, "").slice(0, 16);
+  var bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    useSalt + ":" + String(plain),
+    Utilities.Charset.UTF_8
+  );
+  var hex = bytes.map(function (b) {
+    var v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? "0" + v : v;
+  }).join("");
+  return "sha256$" + useSalt + "$" + hex;
+}
+
+function isPasswordHashed_(storedValue) {
+  return String(storedValue || "").indexOf("sha256$") === 0;
+}
+
+function verifyPassword_(inputPlain, storedValue) {
+  var inp = String(inputPlain === null || inputPlain === undefined ? "" : inputPlain);
+  var stored = String(storedValue === null || storedValue === undefined ? "" : storedValue);
+  if (!stored) return { ok: false, needsUpgrade: false };
+  if (stored.indexOf("sha256$") === 0) {
+    var parts = stored.split("$");
+    if (parts.length !== 3) return { ok: false, needsUpgrade: false };
+    var computed = hashPassword_(inp, parts[1]);
+    return { ok: computed === stored, needsUpgrade: false };
+  }
+  return { ok: stored === inp, needsUpgrade: stored === inp };
+}
+
 function ensureUsersSheet_(ss) {
   var sh = ss.getSheetByName(SH_USERS);
   if (!sh) {
     sh = ss.insertSheet(SH_USERS);
-    sh.appendRow(["Username", "Password", "FullName", "Role"]);
-    sh.appendRow(["thaonguyen", "123456", "Thảo Nguyên", "EDITOR"]);
-    sh.appendRow(["thuyduong", "123456", "Thùy Dương", "EDITOR"]);
-    sh.appendRow(["maitruongan", "123456", "Mai Trường An", "ADMIN"]);
-    sh.appendRow(["hathanh", "123456", "Hà Thanh", "ACCOUNTANT"]);
-    sh.getRange("A1:D1").setFontWeight("bold").setBackground("#e2e8f0");
+    sh.appendRow(["Username", "Password", "FullName", "Role", "Status"]);
+    sh.appendRow(["thaonguyen", hashPassword_("123456"), "Thảo Nguyên", "EDITOR", "ACTIVE"]);
+    sh.appendRow(["thuyduong", hashPassword_("123456"), "Thùy Dương", "EDITOR", "ACTIVE"]);
+    sh.appendRow(["maitruongan", hashPassword_("123456"), "Mai Trường An", "ADMIN", "ACTIVE"]);
+    sh.appendRow(["hathanh", hashPassword_("123456"), "Hà Thanh", "ACCOUNTANT", "ACTIVE"]);
+    sh.getRange("A1:E1").setFontWeight("bold").setBackground("#e2e8f0");
+  } else if (sh.getLastColumn() < 5 && sh.getLastRow() >= 1) {
+    sh.getRange(1, 5).setValue("Status").setFontWeight("bold").setBackground("#e2e8f0");
   }
   return sh;
 }
@@ -715,18 +761,30 @@ function verifyOnlineAccess(username, password) {
     var ss = getSS_();
     var sh = ensureUsersSheet_(ss);
     var lastRow = sh.getLastRow();
-    var lastCol = Math.max(4, sh.getLastColumn());
+    var lastCol = Math.max(5, sh.getLastColumn());
     var data = lastRow >= 2 ? sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues() : [];
 
     var matched = null;
     for (var i = 0; i < data.length; i++) {
       var rowUser = safeTrim_(data[i][0]).toLowerCase();
       if (!rowUser) continue;
+      if (rowUser !== userIn) continue;
+
       var rowPass = String(data[i][1] || "");
       var rowName = safeTrim_(data[i][2]) || getUserFullName_({ username: rowUser });
       var rowRole = safeTrim_(data[i][3]) || "USER";
+      var rowStatus = safeTrim_(data[i][4]).toUpperCase();
 
-      if (rowUser === userIn && rowPass === passIn) {
+      if (rowStatus === "LOCKED" || rowStatus === "DISABLED") {
+        addActivityLog(userIn, "ONLINE_LOGIN_LOCKED", "Tài khoản đang bị khóa thử đăng nhập");
+        return { success: false, message: "Tài khoản của bạn đang bị khóa. Vui lòng liên hệ Quản trị viên (0905 01 21 31)." };
+      }
+
+      var check = verifyPassword_(passIn, rowPass);
+      if (check.ok) {
+        if (check.needsUpgrade) {
+          try { sh.getRange(i + 2, 2).setNumberFormat("@").setValue(hashPassword_(passIn)); } catch (eUp) {}
+        }
         matched = {
           username: rowUser,
           user: rowName,
@@ -785,13 +843,25 @@ function verifyOnlineAccess(username, password) {
 function checkUserAuth(u, p, actionType) {
   var ss = getSS_();
   var sh = ensureUsersSheet_(ss);
+  var targetUser = String(u || "").toLowerCase().trim();
   
   var data = sh.getDataRange().getDisplayValues();
   for (var i = 1; i < data.length; i++) {
     var user = String(data[i][0]).toLowerCase().trim();
-    var pass = String(data[i][1]);
-    var role = String(data[i][3]);
-    if (user === String(u).toLowerCase().trim() && pass === String(p)) {
+    if (user !== targetUser) continue;
+    var pass = String(data[i][1] || "");
+    var role = String(data[i][3] || "");
+    var status = safeTrim_(data[i][4]).toUpperCase();
+
+    if (status === "LOCKED" || status === "DISABLED") {
+      return { success: false, message: "Tài khoản '" + user + "' đang bị khóa. Vui lòng liên hệ Quản trị viên." };
+    }
+
+    var pwCheck = verifyPassword_(p, pass);
+    if (pwCheck.ok) {
+      if (pwCheck.needsUpgrade) {
+        try { sh.getRange(i + 1, 2).setNumberFormat("@").setValue(hashPassword_(String(p))); } catch (eUp) {}
+      }
       var isViewer = isViewOnlyUser_({ username: user, role: role });
       if (isViewer && actionType && actionType !== "GENERAL" && actionType !== "VIEW") {
         return { success: false, message: "Tài khoản '" + user + "' chỉ có quyền XEM dữ liệu, không có quyền thực hiện chức năng này." };
@@ -802,11 +872,13 @@ function checkUserAuth(u, p, actionType) {
         if (actionType === "IMPORT") {
           return { success: false, message: "Chỉ tài khoản 'maitruongan' mới có quyền nhập Báo cáo 1 (XML)." };
         } else if (actionType === "ACCOUNTING") {
-          if (user !== "hathanh") return { success: false, message: "Chỉ tài khoản 'hathanh' hoặc 'maitruongan' mới có quyền Kế toán." };
+          if (user !== "hathanh" && role.toUpperCase() !== "ACCOUNTANT") return { success: false, message: "Chỉ tài khoản Kế toán ('hathanh') hoặc 'maitruongan' mới có quyền Kế toán." };
         } else if (actionType === "DELETE_COURSE") {
           return { success: false, message: "Chỉ tài khoản 'maitruongan' mới có quyền xóa khóa học." };
         } else if (actionType === "UPDATE_PHOTOS") {
           return { success: false, message: "Chỉ tài khoản 'maitruongan' mới có quyền cập nhật ảnh học viên." };
+        } else if (actionType === "ADMIN") {
+          return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền truy cập Trung tâm Quản trị." };
         }
       }
       
@@ -870,12 +942,14 @@ function changeUserPassword(u, oldP, newP) {
     var data = sh.getDataRange().getDisplayValues();
     for (var i = 1; i < data.length; i++) {
       var user = safeTrim_(data[i][0]).toLowerCase();
+      if (user !== uClean) continue;
       var pass = String(data[i][1] || "");
-      if (user === uClean && pass === oldStr) {
-        sh.getRange(i + 1, 2).setNumberFormat("@").setValue(newStr);
+      var oldCheck = verifyPassword_(oldStr, pass);
+      if (oldCheck.ok) {
+        sh.getRange(i + 1, 2).setNumberFormat("@").setValue(hashPassword_(newStr));
         cache.remove(rlKey);
         revokeOnlineSessionsForUser_(user);
-        addActivityLog(user, "CHANGE_PASSWORD", "Đổi mật khẩu thành công");
+        addActivityLog(user, "CHANGE_PASSWORD", "Đổi mật khẩu thành công (đã mã hóa SHA-256)");
         return { success: true };
       }
     }
@@ -2691,20 +2765,20 @@ function getExtraInfoInternal_(ss, preloadedShRows) {
   var courseGrad = {};
   var accounting = {}; // MỚI
   
-  // 1. SDT_DM (đọc đúng số cột cần thiết thay vì getDataRange)
+  // 1. SDT_DM (đọc tối đa 7 cột: Mã HV, SĐT, Đầu mối, TN, Ghi chú, Ngày TN, Trạng thái)
   var sh1 = ss.getSheetByName(CONFIG.EXTRA_INFO_SHEET_NAME);
   if (sh1) {
     var lr1 = sh1.getLastRow();
     if (lr1 < 1) {
-       sh1.appendRow(["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN"]);
-       sh1.getRange(1, 1, 1, 6).setBackground("#ffc107").setFontWeight("bold");
+       sh1.appendRow(["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN", "Trạng thái"]);
+       sh1.getRange(1, 1, 1, 7).setBackground("#ffc107").setFontWeight("bold");
     } else {
-       var nc1 = Math.min(6, Math.max(1, sh1.getLastColumn()));
+       var nc1 = Math.min(7, Math.max(1, sh1.getLastColumn()));
        var v1 = sh1.getRange(1, 1, lr1, nc1).getValues();
        if (v1[0][0] && String(v1[0][0]).indexOf("-") !== -1) { 
          sh1.insertRowsBefore(1, 1);
-         sh1.getRange(1, 1, 1, 6).setValues([["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN"]]).setBackground("#ffc107").setFontWeight("bold");
-         v1 = sh1.getRange(1, 1, lr1 + 1, 6).getValues();
+         sh1.getRange(1, 1, 1, 7).setValues([["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN", "Trạng thái"]]).setBackground("#ffc107").setFontWeight("bold");
+         v1 = sh1.getRange(1, 1, lr1 + 1, 7).getValues();
        }
        for (var i = 1; i < v1.length; i++) {
          var id = v1[i][0];
@@ -2714,7 +2788,8 @@ function getExtraInfoInternal_(ss, preloadedShRows) {
              dm: String(v1[i][2] || ""), 
              tn: String(v1[i][3] || "0"),
              note: String(v1[i][4] || ""),
-             ngayTN: v1[i][5] ? formatDateDMY_(v1[i][5]) : ""
+             ngayTN: v1[i][5] ? formatDateDMY_(v1[i][5]) : "",
+             status: normalizeStudentStatus_(v1[i][6])
            };
          }
        }
@@ -2910,7 +2985,15 @@ function getExtraInfoInternal_(ss, preloadedShRows) {
     });
   }
 
-  return { sdtDm: sdtDm, courseGrad: courseGrad, accounting: accounting, examPassed: examPassed, satHachDetails: satHachDetails, satHachSummaryByDate: satHachSummaryByDate };
+  return {
+    sdtDm: sdtDm,
+    courseGrad: courseGrad,
+    accounting: accounting,
+    examPassed: examPassed,
+    satHachDetails: satHachDetails,
+    satHachSummaryByDate: satHachSummaryByDate,
+    tuitionConfig: getTuitionConfigInternal_()
+  };
 }
 
 /** Helper: Tự động gắn tag Full Name User và Thời gian cho ghi chú & sửa chữa (trừ user = maitruongan) */
@@ -2972,16 +3055,18 @@ function appendEditAuditNote_(baseNote, changesList, authUser) {
   return currentNote ? (currentNote + "\n" + auditLine) : auditLine;
 }
 
-function buildExtraInfoChanges_(oldRow, newSdt, newDm, newTn, newNgayTN) {
+function buildExtraInfoChanges_(oldRow, newSdt, newDm, newTn, newNgayTN, newStatus) {
   var oldSdt = oldRow ? safeTrim_(oldRow[1]) : "";
   var oldDm = oldRow ? safeTrim_(oldRow[2]) : "";
   var oldTn = oldRow ? (safeTrim_(oldRow[3]) || "0") : "0";
   var oldNgayTN = (oldRow && oldRow[5]) ? formatDateDMY_(oldRow[5]) : "";
+  var oldSt = oldRow ? normalizeStudentStatus_(oldRow[6]) : "";
 
   var sSdt = safeTrim_(newSdt);
   var sDm = safeTrim_(newDm);
   var sTn = safeTrim_(newTn) === "1" ? "1" : "0";
   var sNgayTN = newNgayTN ? formatDateDMY_(newNgayTN) : "";
+  var sSt = (newStatus !== undefined) ? normalizeStudentStatus_(newStatus) : oldSt;
 
   var changes = [];
   if (oldSdt !== sSdt) {
@@ -2994,6 +3079,9 @@ function buildExtraInfoChanges_(oldRow, newSdt, newDm, newTn, newNgayTN) {
     changes.push("Cập nhật TN: " + (sTn === "1" ? ("Đạt TN" + (sNgayTN ? " (" + sNgayTN + ")" : "")) : "Chưa TN"));
   } else if (sTn === "1" && sNgayTN && oldNgayTN !== sNgayTN) {
     changes.push("Cập nhật Ngày TN: " + sNgayTN);
+  }
+  if (newStatus !== undefined && oldSt !== sSt) {
+    changes.push("Đổi trạng thái: " + formatStudentStatusLabel_(oldSt) + " -> " + formatStudentStatusLabel_(sSt));
   }
   return changes;
 }
@@ -3152,8 +3240,10 @@ function saveStudentAllInfo(maHV, mainInfo, extraInfo, photoBase64, authUser) {
       var shExtra = ss.getSheetByName(CONFIG.EXTRA_INFO_SHEET_NAME);
       if (!shExtra) {
         shExtra = ss.insertSheet(CONFIG.EXTRA_INFO_SHEET_NAME);
-        shExtra.appendRow(["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN"]);
-        shExtra.getRange(1, 1, 1, 6).setBackground("#ffc107").setFontWeight("bold");
+        shExtra.appendRow(["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN", "Trạng thái"]);
+        shExtra.getRange(1, 1, 1, 7).setBackground("#ffc107").setFontWeight("bold");
+      } else if (shExtra.getLastColumn() < 7) {
+        shExtra.getRange(1, 7).setValue("Trạng thái").setBackground("#ffc107").setFontWeight("bold");
       }
       
       var extraData = shExtra.getDataRange().getValues();
@@ -3171,6 +3261,8 @@ function saveStudentAllInfo(maHV, mainInfo, extraInfo, photoBase64, authUser) {
       var canEditGradStatus = (unameEdit === "maitruongan" || unameEdit === "thaonguyen");
       var oldStatusVal = oldExtraRow ? String(oldExtraRow[3] || "0") : "0";
       var oldNgayTNVal = (oldExtraRow && oldExtraRow[5]) ? formatDateDMY_(oldExtraRow[5]) : "";
+      var oldStuStatus = oldExtraRow ? normalizeStudentStatus_(oldExtraRow[6]) : "";
+      var newStuStatus = (extraInfo.status !== undefined) ? normalizeStudentStatus_(extraInfo.status) : oldStuStatus;
       var statusVal = canEditGradStatus ? (extraInfo.isGraduated ? "1" : "0") : oldStatusVal;
 
       if (statusVal !== "1") {
@@ -3184,7 +3276,7 @@ function saveStudentAllInfo(maHV, mainInfo, extraInfo, photoBase64, authUser) {
 
       var oldNote = oldExtraRow ? String(oldExtraRow[4] || "") : "";
       formattedNote = formatNoteWithUserHeader_(extraInfo.ghiChu, authUser, oldNote);
-      var changes = buildExtraInfoChanges_(oldExtraRow, extraInfo.sdt, extraInfo.dauMoi, statusVal, savedNgayTN);
+      var changes = buildExtraInfoChanges_(oldExtraRow, extraInfo.sdt, extraInfo.dauMoi, statusVal, savedNgayTN, newStuStatus);
       formattedNote = appendEditAuditNote_(formattedNote, changes, authUser);
 
       if (extraRowIdx > -1) {
@@ -3194,9 +3286,10 @@ function saveStudentAllInfo(maHV, mainInfo, extraInfo, photoBase64, authUser) {
         } else if (isMaiTruongAn_(authUser) && extraInfo.ngayTN !== undefined) {
           shExtra.getRange(extraRowIdx, 6).setNumberFormat("@").setValue(savedNgayTN);
         }
+        shExtra.getRange(extraRowIdx, 7).setNumberFormat("@").setValue(newStuStatus);
       } else {
-        shExtra.appendRow([maHV, extraInfo.sdt, extraInfo.dauMoi, statusVal, formattedNote, savedNgayTN]);
-        shExtra.getRange(shExtra.getLastRow(), 1, 1, 6).setNumberFormat("@");
+        shExtra.appendRow([maHV, extraInfo.sdt, extraInfo.dauMoi, statusVal, formattedNote, savedNgayTN, newStuStatus]);
+        shExtra.getRange(shExtra.getLastRow(), 1, 1, 7).setNumberFormat("@");
       }
     }
 
@@ -3444,12 +3537,12 @@ function saveBatchExtraInfo(updates, authUser) {
     var sh = ss.getSheetByName(CONFIG.EXTRA_INFO_SHEET_NAME);
     if (!sh) {
       sh = ss.insertSheet(CONFIG.EXTRA_INFO_SHEET_NAME);
-      sh.appendRow(["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN"]);
-      sh.getRange(1, 1, 1, 6).setBackground("#ffc107").setFontWeight("bold");
+      sh.appendRow(["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN", "Trạng thái"]);
+      sh.getRange(1, 1, 1, 7).setBackground("#ffc107").setFontWeight("bold");
     }
 
     var data = sh.getDataRange().getValues();
-    var header = data[0];
+    var header = data[0] || [];
     var currentRows = data.slice(1).map(function(r) {
       return [
         String(r[0] || ""),
@@ -3457,13 +3550,14 @@ function saveBatchExtraInfo(updates, authUser) {
         String(r[2] || ""),
         String(r[3] || "0"),
         String(r[4] || ""),
-        r[5] ? formatDateDMY_(r[5]) : ""
+        r[5] ? formatDateDMY_(r[5]) : "",
+        normalizeStudentStatus_(r[6])
       ];
     });
     
-    // Đảm bảo header có 6 cột
-    if (header.length < 6) {
-      sh.getRange(1, 1, 1, 6).setValues([["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN"]]).setBackground("#ffc107").setFontWeight("bold");
+    // Đảm bảo header có đủ 7 cột (thêm cột Trạng thái)
+    if (header.length < 7) {
+      sh.getRange(1, 1, 1, 7).setValues([["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN", "Trạng thái"]]).setBackground("#ffc107").setFontWeight("bold");
     }
 
     var maHvMap = {};
@@ -3477,13 +3571,35 @@ function saveBatchExtraInfo(updates, authUser) {
       var oldRow = maHvMap.hasOwnProperty(id) ? currentRows[maHvMap[id]] : null;
       var oldNote = oldRow ? String(oldRow[4] || "") : "";
       var existingNgayTN = oldRow ? oldRow[5] : "";
+      var existingStatus = oldRow ? normalizeStudentStatus_(oldRow[6]) : "";
       var finalNgayTN = (String(item.tn) === "1") ? (item.ngayTN ? formatDateDMY_(item.ngayTN) : existingNgayTN) : "";
+      var finalStatus = (item.status !== undefined) ? normalizeStudentStatus_(item.status) : existingStatus;
 
-      var formattedNote = formatNoteWithUserHeader_(item.note, authUser, oldNote);
-      var changes = buildExtraInfoChanges_(oldRow, item.sdt, item.dm, item.tn, finalNgayTN);
+      // ✅ FIX DÍNH LOG KHI CẬP NHẬT HÀNG LOẠT:
+      // Nếu UI gửi cleanNote (ghi chú thực tế, đã tách khỏi log hệ thống) -> chỉ ghép thêm phần ghi chú mới vào oldNote
+      // mà không làm mất/dính các dòng log [Người nhập - thời gian] cũ!
+      var formattedNote;
+      if (item.cleanNote !== undefined) {
+        var prevClean = cleanNoteForPublic_(oldNote);
+        var nextClean = safeTrim_(item.cleanNote);
+        if (nextClean !== prevClean) {
+          if (nextClean) {
+            var newTagLine = formatNoteWithUserHeader_(nextClean, authUser, "");
+            formattedNote = oldNote ? (oldNote + "\n" + newTagLine) : newTagLine;
+          } else {
+            formattedNote = oldNote;
+          }
+        } else {
+          formattedNote = oldNote;
+        }
+      } else {
+        formattedNote = formatNoteWithUserHeader_(item.note, authUser, oldNote);
+      }
+
+      var changes = buildExtraInfoChanges_(oldRow, item.sdt, item.dm, item.tn, finalNgayTN, finalStatus);
       formattedNote = appendEditAuditNote_(formattedNote, changes, authUser);
 
-      var row = [id, item.sdt, item.dm, item.tn, formattedNote, finalNgayTN];
+      var row = [id, item.sdt, item.dm, item.tn, formattedNote, finalNgayTN, finalStatus];
       
       if (maHvMap.hasOwnProperty(id)) {
         currentRows[maHvMap[id]] = row;
@@ -3494,12 +3610,12 @@ function saveBatchExtraInfo(updates, authUser) {
 
     // Lưu lại rows đã sửa
     if (currentRows.length > 0) {
-      sh.getRange(2, 1, currentRows.length, 6).setNumberFormat("@").setValues(currentRows);
+      sh.getRange(2, 1, currentRows.length, 7).setNumberFormat("@").setValues(currentRows);
     }
     
     // Append rows mới nếu có
     if (newRows.length > 0) {
-      sh.getRange(sh.getLastRow() + 1, 1, newRows.length, 6).setNumberFormat("@").setValues(newRows);
+      sh.getRange(sh.getLastRow() + 1, 1, newRows.length, 7).setNumberFormat("@").setValues(newRows);
     }
 
     invalidateAppDataCache_();
@@ -3774,21 +3890,22 @@ function getStudentProfile(maHV) {
 
     if (!studentRow) return { success: false, message: "Không tìm thấy học viên: " + cleanMaHV };
 
-    // ✅ OPTIMIZE: Chỉ tìm đúng 1 dòng trong SDT_DM (không đọc toàn bộ KE_TOAN & DATA_BC2)
-    var sdtDm = { sdt: "", dm: "", tn: "0", note: "", ngayTN: "" };
+    // ✅ OPTIMIZE: Chỉ tìm đúng 1 dòng trong SDT_DM (tối đa 7 cột, có Trạng thái)
+    var sdtDm = { sdt: "", dm: "", tn: "0", note: "", ngayTN: "", status: "" };
     var shSdt = ss.getSheetByName(CONFIG.EXTRA_INFO_SHEET_NAME);
     if (shSdt && shSdt.getLastRow() >= 2) {
       var sdtCell = shSdt.getRange(2, 1, shSdt.getLastRow() - 1, 1)
         .createTextFinder(cleanMaHV).matchEntireCell(true).findNext();
       if (sdtCell) {
-        var ncSdt = Math.min(6, Math.max(1, shSdt.getLastColumn()));
+        var ncSdt = Math.min(7, Math.max(1, shSdt.getLastColumn()));
         var exRow = shSdt.getRange(sdtCell.getRow(), 1, 1, ncSdt).getValues()[0];
         sdtDm = {
           sdt: String(exRow[1] || ""),
           dm: String(exRow[2] || ""),
           tn: String(exRow[3] || "0"),
           note: String(exRow[4] || ""),
-          ngayTN: exRow[5] ? formatDateDMY_(exRow[5]) : ""
+          ngayTN: exRow[5] ? formatDateDMY_(exRow[5]) : "",
+          status: normalizeStudentStatus_(exRow[6])
         };
       }
     }
@@ -3819,7 +3936,57 @@ function getStudentProfile(maHV) {
       }
     }
 
-    // Mapping dữ liệu để frontend dễ dùng
+    // ✅ Tra cứu nhanh kết quả Sát hạch mới nhất của học viên qua TextFinder trên cột CCCD
+    var satHachInfo = null;
+    var rawCccdProf = safeTrim_(String(studentRow[COL.SO_CMT] || ""));
+    if (rawCccdProf) {
+      var shSh = ss.getSheetByName(CONFIG.SAT_HACH_SHEET_NAME);
+      if (shSh && shSh.getLastRow() >= 2) {
+        var cccdNoZero = rawCccdProf.replace(/^0+/, "");
+        var cccdColRng = shSh.getRange(2, SH_COL.CCCD + 1, shSh.getLastRow() - 1, 1);
+        var shMatches = cccdColRng.createTextFinder(rawCccdProf).matchEntireCell(true).findAll();
+        if ((!shMatches || !shMatches.length) && cccdNoZero && cccdNoZero !== rawCccdProf) {
+          shMatches = cccdColRng.createTextFinder(cccdNoZero).matchEntireCell(true).findAll();
+        }
+        if (shMatches && shMatches.length > 0) {
+          var bestDet = null;
+          for (var sm = 0; sm < shMatches.length; sm++) {
+            var shRowVals = shSh.getRange(shMatches[sm].getRow(), 1, 1, SH_HEADERS.length).getValues()[0];
+            var rKq = safeTrim_(String(shRowVals[SH_COL.KET_QUA] || "")).normalize("NFC");
+            var rMon = safeTrim_(String(shRowVals[SH_COL.MON_THI] || ""));
+            var rRawDt = shRowVals[SH_COL.NGAY_SAT_HACH];
+            var rDt = safeTrim_(rRawDt instanceof Date ? formatDateDMY_(rRawDt) : String(rRawDt || ""));
+            var rTs = parseDateTimeToMs_(rRawDt instanceof Date ? rRawDt : rDt);
+            var rGc = cleanNoteForPublic_(String(shRowVals[SH_COL.GHI_CHU] || ""));
+            var rLow = rKq.toLowerCase();
+            var isDatCur = (rLow === "đạt" || rLow === "dat" || rLow.indexOf("đạt") === 0);
+            var isDatBest = bestDet ? bestDet._isDat : false;
+            if (!bestDet || (isDatCur && !isDatBest) || (isDatCur === isDatBest && rTs >= bestDet._ts)) {
+              bestDet = {
+                ketQua: rKq,
+                monThi: rMon,
+                ngaySH: rDt,
+                ghiChu: rGc,
+                isPassed: isDatCur,
+                _isDat: isDatCur,
+                _ts: rTs
+              };
+            }
+          }
+          if (bestDet) {
+            satHachInfo = {
+              ketQua: bestDet.ketQua,
+              monThi: bestDet.monThi,
+              ngaySH: bestDet.ngaySH,
+              ghiChu: bestDet.ghiChu,
+              isPassed: bestDet.isPassed
+            };
+          }
+        }
+      }
+    }
+
+    // Mapping dữ liệu để frontend dễ dùng (ẩn sạch nhật ký nội bộ & tên nhân viên trên trang QR công khai)
     var profile = {
       maHV: cleanMaHV,
       soHoSo: studentRow[COL.SO_HO_SO] || "",
@@ -3847,8 +4014,11 @@ function getStudentProfile(maHV) {
       sdt: sdtDm.sdt,
       dauMoi: sdtDm.dm,
       isGraduated: sdtDm.tn === "1",
-      ghiChu: sdtDm.note,
-      ngayTnKhoa: ngayTnKhoa
+      status: sdtDm.status,
+      statusLabel: formatStudentStatusLabel_(sdtDm.status),
+      ghiChu: cleanNoteForPublic_(sdtDm.note),
+      ngayTnKhoa: ngayTnKhoa,
+      satHach: satHachInfo
     };
     
     // Convert mã DVHC sang tên nếu cần
@@ -4305,7 +4475,8 @@ function deleteCourse(maKhoa, authUser) {
       
       var shExtra = ss.getSheetByName(CONFIG.EXTRA_INFO_SHEET_NAME);
       if (shExtra && shExtra.getLastRow() >= 2) {
-        var extraData = shExtra.getRange(2, 1, shExtra.getLastRow() - 1, 6).getValues();
+        var extraCols = Math.min(7, Math.max(6, shExtra.getLastColumn()));
+        var extraData = shExtra.getRange(2, 1, shExtra.getLastRow() - 1, extraCols).getValues();
         var newExtraRows = [];
         for (var m = 0; m < extraData.length; m++) {
           var stId = safeTrim_(extraData[m][0]).toLowerCase();
@@ -4316,14 +4487,15 @@ function deleteCourse(maKhoa, authUser) {
               String(extraData[m][2] || ""),
               String(extraData[m][3] || "0"),
               String(extraData[m][4] || ""),
-              extraData[m][5] ? formatDateDMY_(extraData[m][5]) : ""
+              extraData[m][5] ? formatDateDMY_(extraData[m][5]) : "",
+              normalizeStudentStatus_(extraData[m][6])
             ]);
           }
         }
         shExtra.clearContents();
-        shExtra.getRange(1, 1, 1, 6).setValues([["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN"]]).setBackground("#ffc107").setFontWeight("bold");
+        shExtra.getRange(1, 1, 1, 7).setValues([["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN", "Trạng thái"]]).setBackground("#ffc107").setFontWeight("bold");
         if (newExtraRows.length > 0) {
-          shExtra.getRange(2, 1, newExtraRows.length, 6).setNumberFormat("@").setValues(newExtraRows);
+          shExtra.getRange(2, 1, newExtraRows.length, 7).setNumberFormat("@").setValues(newExtraRows);
         }
       }
       
@@ -4485,5 +4657,442 @@ function getStudentPhotoBase64(driveId) {
     } catch (e2) {}
     return { success: false, message: "Lỗi tải ảnh: " + e.toString() };
   }
+}
+
+/* ============================================================================
+   NÂNG CẤP TOÀN DIỆN: TRẠNG THÁI HỌC VIÊN, CẤU HÌNH HỌC PHÍ, QUẢN TRỊ & BACKUP
+   ============================================================================ */
+
+function normalizeStudentStatus_(raw) {
+  var s = safeTrim_(String(raw || "")).toUpperCase();
+  if (!s || s === "DANG_HOC" || s === "ĐANG HỌC") return "";
+  if (s === "BAO_LUU" || s === "BẢO LƯU") return "BAO_LUU";
+  if (s === "CHUYEN_KHOA" || s === "CHUYỂN KHÓA") return "CHUYEN_KHOA";
+  if (s === "RUT_HO_SO" || s === "RÚT HỒ SƠ") return "RUT_HO_SO";
+  if (s === "HOAN_THANH" || s === "ĐÃ HOÀN THÀNH") return "HOAN_THANH";
+  return s;
+}
+
+function formatStudentStatusLabel_(code) {
+  var c = normalizeStudentStatus_(code);
+  if (c === "BAO_LUU") return "Bảo lưu";
+  if (c === "CHUYEN_KHOA") return "Chuyển khóa";
+  if (c === "RUT_HO_SO") return "Rút hồ sơ";
+  if (c === "HOAN_THANH") return "Đã hoàn thành";
+  return "Đang học";
+}
+
+function cleanNoteForPublic_(noteStr) {
+  if (!noteStr) return "";
+  var raw = safeTrim_(String(noteStr));
+  if (!raw || raw === "---") return "";
+  var normalized = raw.replace(
+    /\[[^\]\r\n]+?\s*-\s*\d{1,2}\/\d{1,2}\/\d{4}(?:\s*\d{1,2}:\d{2}(?::\d{2})?)?\]:\s*/g,
+    "\n"
+  );
+  var auditPatterns = [
+    /^(?:cập\s*nhật|sửa)\s+sđt\s*:/i,
+    /^(?:cập\s*nhật|sửa)\s+đầu\s*mối\s*:/i,
+    /^(?:cập\s*nhật|sửa)\s+(?:ngày\s+)?tn\s*:/i,
+    /^(?:cập\s*nhật|sửa)\s+kq\s+sát\s+hạch\s*:/i,
+    /^đổi\s+trạng\s+thái\s*:/i,
+    /^kế\s*toán\s*\(.+\)$/i
+  ];
+  var lines = normalized.split(/\r?\n/);
+  var kept = [];
+  var seen = {};
+  for (var i = 0; i < lines.length; i++) {
+    var line = safeTrim_(lines[i]);
+    if (!line || line === "---") continue;
+    var parts = line.split(";");
+    var keptParts = [];
+    for (var j = 0; j < parts.length; j++) {
+      var part = safeTrim_(parts[j]);
+      if (!part || part === "---") continue;
+      var isAudit = false;
+      for (var p = 0; p < auditPatterns.length; p++) {
+        if (auditPatterns[p].test(part)) { isAudit = true; break; }
+      }
+      if (!isAudit) keptParts.push(part);
+    }
+    if (keptParts.length > 0) {
+      var cl = keptParts.join("; ");
+      if (!seen[cl]) { seen[cl] = true; kept.push(cl); }
+    }
+  }
+  return kept.join("; ");
+}
+
+/** CẤU HÌNH MỨC HỌC PHÍ CHUẨN THEO HẠNG ĐÀO TẠO (để tính công nợ tự động) */
+var TUITION_CONFIG_PROP_KEY_ = "ASEAN_TUITION_CONFIG_V1";
+
+function getTuitionConfigInternal_() {
+  var defaults = {
+    "B": 15000000,
+    "B.01": 16000000,
+    "B1": 16000000,
+    "B2": 15000000,
+    "C1": 17000000,
+    "C": 17000000,
+    "_LPSH_DEFAULT": 765000
+  };
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty(TUITION_CONFIG_PROP_KEY_);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        Object.keys(parsed).forEach(function (k) {
+          var v = Number(parsed[k]);
+          if (!isNaN(v) && v >= 0) defaults[k] = v;
+        });
+      }
+    }
+  } catch (e) {}
+  return defaults;
+}
+
+function getTuitionConfig() {
+  return { success: true, config: getTuitionConfigInternal_() };
+}
+
+function saveTuitionConfig(feeMap, authUser) {
+  if (!authUser) return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  var uname = safeTrim_(authUser.username).toLowerCase();
+  var urole = safeTrim_(authUser.role).toUpperCase();
+  if (!isMaiTruongAn_(authUser) && uname !== "hathanh" && urole !== "ACCOUNTANT") {
+    return { success: false, message: "Chỉ tài khoản Kế toán ('hathanh') hoặc Quản trị viên ('maitruongan') mới được cấu hình học phí." };
+  }
+  try {
+    var clean = {};
+    Object.keys(feeMap || {}).forEach(function (k) {
+      var key = safeTrim_(k).toUpperCase();
+      if (!key) return;
+      var num = Number(String(feeMap[k] || "0").replace(/[^\d]/g, "")) || 0;
+      clean[key] = num;
+    });
+    PropertiesService.getScriptProperties().setProperty(TUITION_CONFIG_PROP_KEY_, JSON.stringify(clean));
+    invalidateAppDataCache_();
+    addActivityLog(getUserFullName_(authUser) + " (" + uname + ")", "UPDATE_TUITION_CONFIG", "Cập nhật cấu hình mức học phí theo hạng");
+    return { success: true, config: getTuitionConfigInternal_() };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  }
+}
+
+/** QUẢN TRỊ TÀI KHOẢN (CHỈ ADMIN maitruongan) */
+function getAdminUsersList(authUser) {
+  if (!isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền xem danh sách tài khoản." };
+  }
+  try {
+    var ss = getSS_();
+    var sh = ensureUsersSheet_(ss);
+    var lastRow = sh.getLastRow();
+    var lastCol = Math.max(5, sh.getLastColumn());
+    var rows = lastRow >= 2 ? sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues() : [];
+    var list = [];
+    for (var i = 0; i < rows.length; i++) {
+      var u = safeTrim_(rows[i][0]).toLowerCase();
+      if (!u) continue;
+      list.push({
+        username: u,
+        fullName: safeTrim_(rows[i][2]) || getUserFullName_({ username: u }),
+        role: safeTrim_(rows[i][3]).toUpperCase() || "USER",
+        status: (safeTrim_(rows[i][4]).toUpperCase() === "LOCKED" || safeTrim_(rows[i][4]).toUpperCase() === "DISABLED") ? "LOCKED" : "ACTIVE",
+        isHashed: isPasswordHashed_(rows[i][1])
+      });
+    }
+    return { success: true, users: list };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  }
+}
+
+function saveAdminUser(userData, authUser) {
+  if (!isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền quản lý tài khoản." };
+  }
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    var u = safeTrim_(userData && userData.username).toLowerCase();
+    var fullName = safeTrim_(userData && userData.fullName);
+    var role = safeTrim_(userData && userData.role).toUpperCase() || "USER";
+    var status = (safeTrim_(userData && userData.status).toUpperCase() === "LOCKED") ? "LOCKED" : "ACTIVE";
+    var newPass = String((userData && userData.password) || "");
+
+    if (!u || !/^[a-z0-9_.-]{3,32}$/.test(u)) {
+      return { success: false, message: "Tên đăng nhập không hợp lệ (3-32 ký tự chữ thường, số, ., _, -)." };
+    }
+    if (u === "maitruongan" && status === "LOCKED") {
+      return { success: false, message: "Không thể tự khóa tài khoản Quản trị viên chính 'maitruongan'." };
+    }
+    if (!fullName) fullName = u;
+
+    var ss = getSS_();
+    var sh = ensureUsersSheet_(ss);
+    var lastRow = sh.getLastRow();
+    var lastCol = Math.max(5, sh.getLastColumn());
+    var rows = lastRow >= 2 ? sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues() : [];
+    var rowIdx = -1;
+    for (var i = 0; i < rows.length; i++) {
+      if (safeTrim_(rows[i][0]).toLowerCase() === u) {
+        rowIdx = i + 2;
+        break;
+      }
+    }
+
+    if (rowIdx > -1) {
+      if (newPass) {
+        if (newPass.length < 6) return { success: false, message: "Mật khẩu mới phải có ít nhất 6 ký tự." };
+        sh.getRange(rowIdx, 2).setNumberFormat("@").setValue(hashPassword_(newPass));
+      }
+      sh.getRange(rowIdx, 3, 1, 3).setNumberFormat("@").setValues([[fullName, role, status]]);
+      if (status === "LOCKED" || newPass) {
+        revokeOnlineSessionsForUser_(u);
+      }
+      addActivityLog("Mai Trường An (maitruongan)", "ADMIN_UPDATE_USER", "Cập nhật tài khoản " + u + " (Role: " + role + ", Status: " + status + (newPass ? ", đã đặt lại mật khẩu" : "") + ")");
+    } else {
+      if (!newPass || newPass.length < 6) {
+        return { success: false, message: "Tài khoản mới phải có mật khẩu tối thiểu 6 ký tự." };
+      }
+      sh.appendRow([u, hashPassword_(newPass), fullName, role, status]);
+      sh.getRange(sh.getLastRow(), 1, 1, 5).setNumberFormat("@");
+      addActivityLog("Mai Trường An (maitruongan)", "ADMIN_CREATE_USER", "Tạo tài khoản mới: " + u + " (" + fullName + " - " + role + ")");
+    }
+    return getAdminUsersList(authUser);
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteAdminUser(username, authUser) {
+  if (!isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền xóa tài khoản." };
+  }
+  var u = safeTrim_(username).toLowerCase();
+  if (!u || u === "maitruongan") {
+    return { success: false, message: "Không thể xóa tài khoản Quản trị viên chính." };
+  }
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    var ss = getSS_();
+    var sh = ensureUsersSheet_(ss);
+    var rows = sh.getDataRange().getDisplayValues();
+    for (var i = 1; i < rows.length; i++) {
+      if (safeTrim_(rows[i][0]).toLowerCase() === u) {
+        sh.deleteRow(i + 1);
+        revokeOnlineSessionsForUser_(u);
+        addActivityLog("Mai Trường An (maitruongan)", "ADMIN_DELETE_USER", "Đã xóa tài khoản: " + u);
+        return getAdminUsersList(authUser);
+      }
+    }
+    return { success: false, message: "Không tìm thấy tài khoản: " + u };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function hashAllPlaintextPasswords(authUser) {
+  if (!isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới được chạy thao tác này." };
+  }
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    var ss = getSS_();
+    var sh = ensureUsersSheet_(ss);
+    var lastRow = sh.getLastRow();
+    if (lastRow < 2) return { success: true, upgraded: 0 };
+    var vals = sh.getRange(2, 1, lastRow - 1, 2).getDisplayValues();
+    var upgraded = 0;
+    for (var i = 0; i < vals.length; i++) {
+      var u = safeTrim_(vals[i][0]);
+      var p = String(vals[i][1] || "");
+      if (u && p && !isPasswordHashed_(p)) {
+        sh.getRange(i + 2, 2).setNumberFormat("@").setValue(hashPassword_(p));
+        upgraded++;
+      }
+    }
+    addActivityLog("Mai Trường An (maitruongan)", "ADMIN_HASH_PASSWORDS", "Đã mã hóa SHA-256 cho " + upgraded + " tài khoản mật khẩu cũ.");
+    var listRes = getAdminUsersList(authUser);
+    listRes.upgraded = upgraded;
+    return listRes;
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** XEM NHẬT KÝ HOẠT ĐỘNG (LOGS) TRÊN WEB (CHỈ ADMIN maitruongan) */
+function getActivityLogs(limit, filterUser, filterAction, authUser) {
+  if (!isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền xem Nhật ký hoạt động." };
+  }
+  try {
+    var ss = getSS_();
+    var sh = ss.getSheetByName(SH_LOGS);
+    if (!sh || sh.getLastRow() < 2) return { success: true, logs: [], total: 0 };
+    var maxRows = Math.min(1000, Math.max(50, parseInt(limit, 10) || 300));
+    var lastRow = sh.getLastRow();
+    var startRow = Math.max(2, lastRow - maxRows + 1);
+    var numRows = lastRow - startRow + 1;
+    var raw = sh.getRange(startRow, 1, numRows, 4).getValues();
+
+    var fUser = safeTrim_(filterUser).toLowerCase();
+    var fAct = safeTrim_(filterAction).toLowerCase();
+    var logs = [];
+    for (var i = raw.length - 1; i >= 0; i--) {
+      var dt = raw[i][0];
+      var timeStr = (dt instanceof Date)
+        ? Utilities.formatDate(dt, TZ, "dd/MM/yyyy HH:mm:ss")
+        : String(dt || "");
+      var usr = String(raw[i][1] || "");
+      var act = String(raw[i][2] || "");
+      var det = String(raw[i][3] || "");
+      if (fUser && usr.toLowerCase().indexOf(fUser) === -1) continue;
+      if (fAct && act.toLowerCase().indexOf(fAct) === -1) continue;
+      logs.push({ time: timeStr, user: usr, action: act, details: det });
+    }
+    return { success: true, logs: logs, total: lastRow - 1 };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  }
+}
+
+/** TỰ ĐỘNG SAO LƯU SPREADSHEET LÊN GOOGLE DRIVE (CHỈ ADMIN maitruongan / TRIGGER) */
+var BACKUP_FOLDER_NAME_ = "BACKUP_QUANLY_ASEAN";
+var BACKUP_KEEP_COUNT_ = 6;
+
+function getOrCreateBackupFolder_() {
+  var rootFolder = DriveApp.getFolderById(CONFIG.ROOT_FOLDER_ID);
+  var it = rootFolder.getFoldersByName(BACKUP_FOLDER_NAME_);
+  if (it.hasNext()) return it.next();
+  return rootFolder.createFolder(BACKUP_FOLDER_NAME_);
+}
+
+function listDriveBackups_() {
+  var folder = getOrCreateBackupFolder_();
+  var files = folder.getFiles();
+  var list = [];
+  while (files.hasNext()) {
+    var f = files.next();
+    if (f.isTrashed()) continue;
+    list.push({
+      id: f.getId(),
+      name: f.getName(),
+      url: f.getUrl(),
+      createdAt: Utilities.formatDate(f.getDateCreated(), TZ, "dd/MM/yyyy HH:mm"),
+      ts: f.getDateCreated().getTime(),
+      sizeKb: Math.round((f.getSize() || 0) / 1024)
+    });
+  }
+  list.sort(function (a, b) { return b.ts - a.ts; });
+  return { folderUrl: folder.getUrl(), backups: list };
+}
+
+function hasWeeklyBackupTrigger_() {
+  try {
+    var triggers = ScriptApp.getProjectTriggers();
+    for (var i = 0; i < triggers.length; i++) {
+      if (triggers[i].getHandlerFunction() === "scheduledWeeklyBackup") return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function getBackupStatus(authUser) {
+  if (!isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền xem Sao lưu." };
+  }
+  try {
+    var info = listDriveBackups_();
+    return {
+      success: true,
+      folderUrl: info.folderUrl,
+      backups: info.backups,
+      weeklyTriggerEnabled: hasWeeklyBackupTrigger_()
+    };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  }
+}
+
+function backupSpreadsheetNow(authUser, isScheduled) {
+  if (!isScheduled && !isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền sao lưu dữ liệu." };
+  }
+  try {
+    var ss = getSS_();
+    var folder = getOrCreateBackupFolder_();
+    var stamp = Utilities.formatDate(new Date(), TZ, "yyyyMMdd_HHmm");
+    var backupName = "BACKUP_QuanLyAsean_" + stamp;
+    var copyFile = DriveApp.getFileById(ss.getId()).makeCopy(backupName, folder);
+
+    // Giữ lại tối đa BACKUP_KEEP_COUNT_ bản mới nhất, chuyển bản cũ vào thùng rác
+    var info = listDriveBackups_();
+    if (info.backups.length > BACKUP_KEEP_COUNT_) {
+      for (var i = BACKUP_KEEP_COUNT_; i < info.backups.length; i++) {
+        try { DriveApp.getFileById(info.backups[i].id).setTrashed(true); } catch (eTr) {}
+      }
+      info = listDriveBackups_();
+    }
+
+    addActivityLog(
+      isScheduled ? "Hệ thống Auto-Backup" : "Mai Trường An (maitruongan)",
+      "BACKUP_SPREADSHEET",
+      "Đã tạo bản sao lưu: " + backupName
+    );
+    return {
+      success: true,
+      fileName: backupName,
+      fileUrl: copyFile.getUrl(),
+      folderUrl: info.folderUrl,
+      backups: info.backups,
+      weeklyTriggerEnabled: hasWeeklyBackupTrigger_()
+    };
+  } catch (e) {
+    return { success: false, message: "Lỗi sao lưu Drive: " + e.toString() };
+  }
+}
+
+function toggleWeeklyBackupTrigger(enable, authUser) {
+  if (!isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền cài lịch sao lưu." };
+  }
+  try {
+    var triggers = ScriptApp.getProjectTriggers();
+    for (var i = 0; i < triggers.length; i++) {
+      if (triggers[i].getHandlerFunction() === "scheduledWeeklyBackup") {
+        ScriptApp.deleteTrigger(triggers[i]);
+      }
+    }
+    if (enable) {
+      ScriptApp.newTrigger("scheduledWeeklyBackup")
+        .timeBased()
+        .onWeekDay(ScriptApp.WeekDay.SUNDAY)
+        .atHour(2)
+        .create();
+    }
+    addActivityLog(
+      "Mai Trường An (maitruongan)",
+      "BACKUP_TRIGGER",
+      enable ? "Đã bật tự động sao lưu hàng tuần (Chủ nhật 02:00)" : "Đã tắt tự động sao lưu hàng tuần"
+    );
+    return getBackupStatus(authUser);
+  } catch (e) {
+    return { success: false, message: "Lỗi cấu hình lịch tự động: " + e.toString() };
+  }
+}
+
+/** Hàm chạy tự động theo lịch Chủ nhật hàng tuần */
+function scheduledWeeklyBackup() {
+  backupSpreadsheetNow({ username: "maitruongan", user: "Hệ thống Auto-Backup" }, true);
 }
 

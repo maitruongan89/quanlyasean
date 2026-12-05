@@ -46,9 +46,11 @@ module.exports = async function handler(req, res) {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const action = body.action || "rpc";
 
+    const GAS_URL_REGEX = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+
     if (action === "set_config") {
       const gasUrl = String(body.gasUrl || "").trim();
-      if (gasUrl.indexOf("https://script.google.com/macros/s/") === 0) {
+      if (GAS_URL_REGEX.test(gasUrl)) {
         saveGasUrl(gasUrl);
         return res.status(200).json({ ok: true, gasUrl });
       }
@@ -56,10 +58,10 @@ module.exports = async function handler(req, res) {
     }
 
     const targetGasUrl = String(body.gasUrl || loadSavedGasUrl() || "").trim();
-    if (!targetGasUrl) {
+    if (!targetGasUrl || !GAS_URL_REGEX.test(targetGasUrl)) {
       return res.status(400).json({
         __rpc_ok: false,
-        error: "Chưa cấu hình GAS_WEB_APP_URL."
+        error: "URL Google Apps Script không hợp lệ hoặc chưa cấu hình."
       });
     }
 

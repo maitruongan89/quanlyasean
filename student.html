@@ -199,6 +199,132 @@
       color: #b45309;
     }
 
+    .status-hold {
+      background: #ede9fe;
+      color: #6d28d9;
+    }
+
+    .status-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    /* Timeline 4 bước tiến độ đào tạo */
+    .progress-steps {
+      display: flex;
+      justify-content: space-between;
+      position: relative;
+      margin: 8px 0 4px;
+      padding: 0 2px;
+    }
+    .progress-steps::before {
+      content: "";
+      position: absolute;
+      top: 17px;
+      left: 12%;
+      right: 12%;
+      height: 3px;
+      background: #e2e8f0;
+      z-index: 0;
+    }
+    .p-step {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      text-align: center;
+      padding: 0 4px;
+    }
+    .p-step-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      margin: 0 auto 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #94a3b8;
+      border: 2.5px solid #cbd5e1;
+      transition: all 0.25s;
+    }
+    .p-step.done .p-step-dot {
+      background: #16a34a;
+      color: #fff;
+      border-color: #bbf7d0;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
+    }
+    .p-step.active .p-step-dot {
+      background: #f59e0b;
+      color: #fff;
+      border-color: #fde68a;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
+    }
+    .p-step.fail .p-step-dot {
+      background: #dc2626;
+      color: #fff;
+      border-color: #fecaca;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);
+    }
+    .p-step-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.25;
+    }
+    .p-step-sub {
+      font-size: 0.62rem;
+      color: #64748b;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    .sh-result-box {
+      border-radius: 16px;
+      padding: 14px 16px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+    .sh-result-box.passed {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+    .sh-result-box.failed {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .support-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .support-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-decoration: none;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .support-btn:active { transform: scale(0.98); }
+    .support-btn-call {
+      background: linear-gradient(135deg, #0b1d3a, #0054a6);
+      color: #fff !important;
+      box-shadow: 0 6px 16px rgba(0, 84, 166, 0.25);
+    }
+    .support-btn-zalo {
+      background: #0068ff;
+      color: #fff !important;
+      box-shadow: 0 6px 16px rgba(0, 104, 255, 0.25);
+    }
+
     .loading-overlay {
       position: fixed;
       top: 0;
@@ -258,8 +384,45 @@
       <h1 class="student-name" id="p-name">---</h1>
       <div class="student-id" id="p-id">Mã HV: ---</div>
 
-      <div class="text-center mb-4">
+      <div class="text-center mb-4 d-flex justify-content-center align-items-center flex-wrap gap-2">
         <div id="p-status-badge" class="status-badge">---</div>
+        <div id="p-record-status-badge" class="status-badge status-hold" style="display:none;">---</div>
+      </div>
+
+      <!-- Tiến độ đào tạo & Sát hạch 4 bước -->
+      <div class="info-card fade-in">
+        <div class="info-section-title" style="color:#0054a6;"><i class="fas fa-route"></i> Tiến độ đào tạo &amp; Sát hạch</div>
+        <div class="progress-steps" id="p-timeline">
+          <div class="p-step done" id="step-enroll">
+            <div class="p-step-dot"><i class="fas fa-check"></i></div>
+            <div class="p-step-title">Nhập học</div>
+            <div class="p-step-sub" id="step-enroll-sub">---</div>
+          </div>
+          <div class="p-step" id="step-course">
+            <div class="p-step-dot"><i class="fas fa-book-open"></i></div>
+            <div class="p-step-title">Bế giảng</div>
+            <div class="p-step-sub" id="step-course-sub">---</div>
+          </div>
+          <div class="p-step" id="step-grad">
+            <div class="p-step-dot"><i class="fas fa-graduation-cap"></i></div>
+            <div class="p-step-title">Tốt nghiệp</div>
+            <div class="p-step-sub" id="step-grad-sub">Chờ thi</div>
+          </div>
+          <div class="p-step" id="step-sh">
+            <div class="p-step-dot"><i class="fas fa-id-card"></i></div>
+            <div class="p-step-title">Sát hạch</div>
+            <div class="p-step-sub" id="step-sh-sub">Chưa thi</div>
+          </div>
+        </div>
+
+        <div id="p-sathach-box" class="sh-result-box mt-3" style="display:none;">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-bold small text-uppercase" style="letter-spacing:0.5px;">Kết quả Sát hạch gần nhất</span>
+            <span id="p-sh-badge" class="badge rounded-pill">---</span>
+          </div>
+          <div class="small text-secondary" id="p-sh-meta">---</div>
+          <div class="small fw-semibold mt-1" id="p-sh-note" style="display:none;"></div>
+        </div>
       </div>
 
       <!-- Thông tin cá nhân -->
@@ -385,15 +548,32 @@
         </div>
       </div>
       
+      <!-- Hỗ trợ học viên -->
+      <div class="info-card fade-in" style="animation-delay: 0.15s">
+        <div class="info-section-title" style="color:#0054a6;"><i class="fas fa-headset"></i> Liên hệ hỗ trợ nhà trường</div>
+        <div class="support-actions">
+          <a href="tel:0905012131" class="support-btn support-btn-call">
+            <i class="fas fa-phone-alt"></i> Gọi 0905 01 21 31
+          </a>
+          <a href="https://zalo.me/0905012131" target="_blank" rel="noopener" class="support-btn support-btn-zalo">
+            <i class="fas fa-comment-dots"></i> Nhắn Zalo
+          </a>
+        </div>
+      </div>
+
       <div class="footer">
-        © 2024 TRƯỜNG TRUNG CẤP NGHỀ ASEAN<br>
+        © <span id="p-year">2026</span> TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN<br>
         <span class="small opacity-50">Hệ thống quản lý đào tạo thông minh</span>
       </div>
     </div>
   </div>
 
   <script>
-    const _sp = new URLSearchParams(window.location.search); const _tplId = "<?!= maHV ?>"; const MA_HV = _sp.get("id") || _sp.get("maHV") || (_tplId.indexOf("<" + "?") === -1 ? _tplId : "");
+    const _sp = new URLSearchParams(window.location.search);
+    const _tplId = "";
+    const MA_HV = (_tplId && _tplId.indexOf("<" + "?") === -1) ? _tplId : (_sp.get("id") || _sp.get("maHV") || "");
+    var _yrEl = document.getElementById("p-year");
+    if (_yrEl) _yrEl.innerText = String(new Date().getFullYear());
     
     window.onload = function() {
       if (!MA_HV) {
@@ -406,7 +586,7 @@
           if (res && res.success) {
             renderProfile(res.profile);
           } else {
-            alert(res.message || "Lỗi tải dữ liệu");
+            alert((res && res.message) || "Lỗi tải dữ liệu");
             document.getElementById("loading").innerHTML = '<div class="text-danger fw-bold">Không tìm thấy dữ liệu học viên</div>';
           }
         })
@@ -423,6 +603,16 @@
       if (v === "1" || low === "nam" || low === "male" || low === "m") return "Nam";
       if (v === "2" || low === "nữ" || low === "nu" || low === "female" || low === "f") return "Nữ";
       return v;
+    }
+
+    function _parseDmyMs(s) {
+      if (!s) return 0;
+      var p = String(s).trim().split("/");
+      if (p.length === 3) {
+        var d = new Date(parseInt(p[2], 10), parseInt(p[1], 10) - 1, parseInt(p[0], 10));
+        return isNaN(d.getTime()) ? 0 : d.getTime();
+      }
+      return 0;
     }
 
     function renderProfile(p) {
@@ -460,11 +650,12 @@
       
       document.getElementById("p-course").innerText = p.tenKhoa || p.maKhoa;
       document.getElementById("p-grade").innerText = p.maHang;
-      document.getElementById("p-start").innerText = p.khaiGiang;
-      document.getElementById("p-end").innerText = p.beGiang;
+      document.getElementById("p-start").innerText = p.khaiGiang || "---";
+      document.getElementById("p-end").innerText = p.beGiang || "---";
       
       const avatar = document.getElementById("p-avatar");
       avatar.setAttribute("referrerpolicy", "no-referrer");
+      const fallbackSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23cbd5e1'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
       if (p.driveId) {
         avatar.onerror = function() {
           if (this.getAttribute("data-fb") !== "1") {
@@ -472,26 +663,107 @@
             this.src = "https://drive.google.com/thumbnail?id=" + p.driveId + "&sz=w400";
           } else {
             this.onerror = null;
-            this.src = "https://via.placeholder.com/150?text=NA";
+            this.src = fallbackSvg;
           }
         };
         avatar.src = "https://lh3.googleusercontent.com/d/" + p.driveId + "=w400";
       } else {
-        avatar.src = "https://via.placeholder.com/150?text=NA";
+        avatar.src = fallbackSvg;
       }
-      
+
+      // Badge tình trạng tổng quan + Trạng thái hồ sơ (nếu Bảo lưu / Chuyển khóa / Rút hồ sơ)
       const badge = document.getElementById("p-status-badge");
-      if (p.isGraduated) {
+      const recBadge = document.getElementById("p-record-status-badge");
+      const sh = p.satHach || null;
+      const isShPassed = Boolean(sh && sh.isPassed);
+
+      if (isShPassed) {
+        badge.innerText = "Đạt Sát hạch GPLX 🏆";
+        badge.className = "status-badge status-done";
+      } else if (p.isGraduated) {
         badge.innerText = "Đã tốt nghiệp ✅";
         badge.className = "status-badge status-done";
-        
-        if (p.ngayTnKhoa) {
-          document.getElementById("p-grad-date").innerText = p.ngayTnKhoa;
-          document.getElementById("p-grad-date-box").style.display = "block";
-        }
       } else {
         badge.innerText = "Đang đào tạo ⏳";
         badge.className = "status-badge status-pending";
+      }
+
+      if (p.isGraduated && p.ngayTnKhoa) {
+        document.getElementById("p-grad-date").innerText = p.ngayTnKhoa;
+        document.getElementById("p-grad-date-box").style.display = "block";
+      }
+
+      if (p.status && p.status !== "DANG_HOC" && p.status !== "HOAN_THANH") {
+        recBadge.innerText = p.statusLabel || p.status;
+        recBadge.className = "status-badge " + (p.status === "RUT_HO_SO" ? "status-danger" : "status-hold");
+        recBadge.style.display = "inline-flex";
+      } else {
+        recBadge.style.display = "none";
+      }
+
+      // Render Timeline 4 bước
+      document.getElementById("step-enroll-sub").innerText = p.khaiGiang || "Đã nhập";
+      document.getElementById("step-course-sub").innerText = p.beGiang || "Đang học";
+      var endMs = _parseDmyMs(p.beGiang);
+      var stepCourse = document.getElementById("step-course");
+      if (p.isGraduated || (endMs > 0 && Date.now() >= endMs)) {
+        stepCourse.className = "p-step done";
+        stepCourse.querySelector(".p-step-dot").innerHTML = '<i class="fas fa-check"></i>';
+      } else {
+        stepCourse.className = "p-step active";
+      }
+
+      var stepGrad = document.getElementById("step-grad");
+      if (p.isGraduated) {
+        stepGrad.className = "p-step done";
+        stepGrad.querySelector(".p-step-dot").innerHTML = '<i class="fas fa-check"></i>';
+        document.getElementById("step-grad-sub").innerText = p.ngayTnKhoa || "Đã TN";
+      } else {
+        stepGrad.className = (endMs > 0 && Date.now() >= endMs) ? "p-step active" : "p-step";
+        document.getElementById("step-grad-sub").innerText = "Chờ TN";
+      }
+
+      var stepSh = document.getElementById("step-sh");
+      var shBox = document.getElementById("p-sathach-box");
+      if (sh && (sh.ketQua || sh.ngaySH)) {
+        shBox.style.display = "block";
+        var shBadgeEl = document.getElementById("p-sh-badge");
+        var shMetaEl = document.getElementById("p-sh-meta");
+        var shNoteEl = document.getElementById("p-sh-note");
+
+        var metaParts = [];
+        if (sh.ngaySH) metaParts.push("Ngày thi: " + sh.ngaySH);
+        if (sh.monThi) metaParts.push("Môn thi: " + sh.monThi);
+        shMetaEl.innerText = metaParts.join(" • ") || "Đã có lịch dự thi sát hạch";
+
+        if (sh.isPassed) {
+          stepSh.className = "p-step done";
+          stepSh.querySelector(".p-step-dot").innerHTML = '<i class="fas fa-trophy"></i>';
+          document.getElementById("step-sh-sub").innerText = sh.ngaySH || "Đạt SH";
+          shBox.className = "sh-result-box passed mt-3";
+          shBadgeEl.className = "badge rounded-pill bg-success";
+          shBadgeEl.innerText = "ĐẠT SÁT HẠCH";
+        } else {
+          var kqLow = String(sh.ketQua || "").toLowerCase();
+          var isFailOrAbs = kqLow.indexOf("trượt") !== -1 || kqLow.indexOf("vắng") !== -1 || kqLow.indexOf("chưa đạt") !== -1;
+          stepSh.className = isFailOrAbs ? "p-step fail" : "p-step active";
+          stepSh.querySelector(".p-step-dot").innerHTML = isFailOrAbs ? '<i class="fas fa-redo"></i>' : '<i class="fas fa-clock"></i>';
+          document.getElementById("step-sh-sub").innerText = sh.ketQua || sh.ngaySH || "Chờ KQ";
+          shBox.className = isFailOrAbs ? "sh-result-box failed mt-3" : "sh-result-box mt-3";
+          shBadgeEl.className = isFailOrAbs ? "badge rounded-pill bg-danger" : "badge rounded-pill bg-warning text-dark";
+          shBadgeEl.innerText = sh.ketQua || "Chờ kết quả";
+        }
+
+        if (sh.ghiChu) {
+          shNoteEl.innerText = "Chi tiết: " + sh.ghiChu;
+          shNoteEl.style.display = "block";
+        } else {
+          shNoteEl.style.display = "none";
+        }
+      } else {
+        stepSh.className = p.isGraduated ? "p-step active" : "p-step";
+        document.getElementById("step-sh-sub").innerText = p.isGraduated ? "Chờ lịch" : "Chưa thi";
+        shBox.style.display = "none";
       }
       
       // Show content

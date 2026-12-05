@@ -1,0 +1,4 @@
+# Block backend source code and internal documentation from public HTTP hosting on Vercel
+gas-backend
+gas-backend/**
+README.md
