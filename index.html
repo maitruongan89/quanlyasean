@@ -7533,6 +7533,68 @@
       return html;
     };
 
+    /**
+     * Làm sạch ghi chú khi xuất file khóa học / danh sách học viên (Excel, PDF):
+     * - Bỏ tiền tố "[Tên Người nhập - dd/MM/yyyy HH:mm]:" (kể cả khi nhiều tag dính liền nhau).
+     * - Bỏ các log cập nhật tự động về SĐT, Đầu mối, Tốt nghiệp, KQ sát hạch, Kế toán
+     *   vì các trường đó đã có cột riêng hoặc là nhật ký nội bộ.
+     * - Giữ nguyên các ghi chú thực tế của học viên (vd: Bảo lưu, chuyển khóa, bổ sung hồ sơ...).
+     */
+    window.formatNoteForExport = function (noteStr) {
+      if (!noteStr) return "";
+      var raw = String(noteStr).trim();
+      if (!raw || raw === "---") return "";
+
+      // Tách mọi tag "[Tên Người nhập - dd/MM/yyyy HH:mm]:" kể cả khi bị dính liền không có xuống dòng
+      var normalized = raw.replace(
+        /\[[^\]\r\n]+?\s*-\s*\d{1,2}\/\d{1,2}\/\d{4}(?:\s*\d{1,2}:\d{2}(?::\d{2})?)?\]:\s*/g,
+        "\n"
+      );
+
+      var auditPatterns = [
+        /^(?:cập\s*nhật|sửa)\s+sđt\s*:/i,
+        /^(?:cập\s*nhật|sửa)\s+đầu\s*mối\s*:/i,
+        /^(?:cập\s*nhật|sửa)\s+(?:ngày\s+)?tn\s*:/i,
+        /^(?:cập\s*nhật|sửa)\s+kq\s+sát\s+hạch\s*:/i,
+        /^kế\s*toán\s*\(.+\)$/i
+      ];
+
+      function isAutoAuditPart(part) {
+        for (var p = 0; p < auditPatterns.length; p++) {
+          if (auditPatterns[p].test(part)) return true;
+        }
+        return false;
+      }
+
+      var lines = normalized.split(/\r?\n/);
+      var kept = [];
+      var seen = {};
+
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line || line === "---") continue;
+
+        var parts = line.split(";");
+        var keptParts = [];
+        for (var j = 0; j < parts.length; j++) {
+          var part = parts[j].trim();
+          if (!part || part === "---") continue;
+          if (isAutoAuditPart(part)) continue;
+          keptParts.push(part);
+        }
+
+        if (keptParts.length > 0) {
+          var cleanedLine = keptParts.join("; ");
+          if (!seen[cleanedLine]) {
+            seen[cleanedLine] = true;
+            kept.push(cleanedLine);
+          }
+        }
+      }
+
+      return kept.join("; ");
+    };
+
     window.renderNoteHistoryUI = function (noteStr) {
       var container = document.getElementById("uInfoNoteHistoryContainer");
       if (!container) return;
@@ -12285,9 +12347,9 @@
             it.gradDate || '',
             it.shText,
             it.shDate || '',
-            [it.shMonThi, it.shNote].filter(Boolean).join(' - '),
+            [it.shMonThi, window.formatNoteForExport(it.shNote)].filter(Boolean).join(' - '),
             it.noiCuTru,
-            it.note
+            window.formatNoteForExport(it.note)
           ]);
 
           var ck = it.courseCode || 'Khác';
@@ -12431,7 +12493,7 @@
           '<td>' + escapeHtml(it.dm) + '</td>' +
           '<td style="text-align:center">' + tnHtml + '</td>' +
           '<td style="text-align:center">' + shHtml + '</td>' +
-          '<td style="font-size:8pt">' + escapeHtml(it.note) + '</td>' +
+          '<td style="font-size:8pt">' + escapeHtml(window.formatNoteForExport(it.note)) + '</td>' +
         '</tr>';
       });
 
@@ -13192,7 +13254,7 @@
       rows.forEach(function(r, i) {
         var st = window.getStudentProgressInfo(r, lk);
         data.push([i+1, r[32]||'', r[1], r[2], r[3], formatGender(r[5]), r[4], r[6],
-          r[31]||r[12]||'', st.sdt, st.dm, st.note,
+          r[31]||r[12]||'', st.sdt, st.dm, window.formatNoteForExport(st.note),
           st.isGraduated?'Đã TN':'Chưa TN', st.gradDate||'', st.shText, st.shDate||'',
           r[7], r[8], r[9], _lookupDvCap(r[10] || r[9]), r[11],
           r[14], r[15], r[16], r[17], r[18], r[19],
@@ -13268,7 +13330,7 @@
           + '<td style="font-size:8pt">'+(r[31]||r[12]||'')+'</td>'
           + '<td style="white-space:nowrap">'+(st.sdt||'')+'</td>'
           + '<td>'+(st.dm||'')+'</td>'
-          + '<td>'+(st.note||'')+'</td>'
+          + '<td>'+escapeHtml(window.formatNoteForExport(st.note))+'</td>'
           + '<td style="text-align:center">'+tn+'</td>'
           + '<td style="text-align:center">'+sh+'</td>'
           + '</tr>';
