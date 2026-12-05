@@ -20980,8 +20980,126 @@
       });
     };
 
-    /* ----- 5. ZALO CRM & TIN NHẮN MẪU THÔNG MINH ----- */
+    /* ----- 5. ZALO CRM & BỘ MẪU THÔNG BÁO THÔNG MINH (CÓ CHỈNH SỬA & LƯU MẪU) ----- */
     var _qmCurrentStudent = null;
+    var _qmActiveType = "GRAD";
+    var _qmEditorOpen = false;
+    var _qmDraftTemplates = null;
+    var QM_STORAGE_KEY = "ASEAN_MSG_TEMPLATES_V1";
+
+    var _QM_META_LABELS = {
+      GRAD: "Lịch dự kiến thi Tốt nghiệp",
+      SH: "Lịch thi Sát hạch cấp GPLX",
+      RETAKE: "Đăng ký thi lại Sát hạch",
+      DOCS: "Thông báo bổ sung hồ sơ",
+      FEE: "Thông báo học phí / lệ phí"
+    };
+
+    var _DEFAULT_MSG_TEMPLATES = {
+      GRAD:
+        "📢 THÔNG BÁO LỊCH DỰ KIẾN THI TỐT NGHIỆP\n\n" +
+        "Kính gửi anh/chị {HO_TEN} (Khóa {KHOA} - Hạng {HANG}),\n" +
+        "🏫 Trường Trung cấp Nghề Tổng hợp ASEAN trân trọng thông báo:\n\n" +
+        "⏰ Thời gian: {THOI_GIAN}\n" +
+        "📍 Địa điểm: 20 Lê Quý Đôn, xã Lao Bảo, tỉnh Quảng Trị.\n\n" +
+        "📌 Học viên khi tham gia thi mang theo:\n" +
+        "• Lệ phí sát hạch: 645.000 đồng\n" +
+        "• Thẻ học viên\n" +
+        "• Căn cước công dân (bản gốc)\n\n" +
+        "👔 Trang phục gọn gàng, lịch sự.\n" +
+        "✅ Đề nghị anh/chị học viên ôn tập tốt, tham gia đầy đủ và có mặt đúng giờ theo quy định.\n" +
+        "📞 Liên hệ hỗ trợ: 0905 01 21 31.",
+      SH:
+        "📢 THÔNG BÁO LỊCH THI SÁT HẠCH CẤP GPLX\n\n" +
+        "Kính gửi anh/chị {HO_TEN} (Khóa {KHOA} - Hạng {HANG}),\n" +
+        "🏫 Trường Trung cấp Nghề Tổng hợp ASEAN thông báo anh/chị đã đủ điều kiện tham dự kỳ thi Sát hạch cấp GPLX:\n\n" +
+        "⏰ Thời gian: {THOI_GIAN}\n" +
+        "📍 Địa điểm: Trung tâm Đào tạo và Sát hạch lái xe Quảng Trị\n" +
+        "   (Đường Điện Biên Phủ, phường Nam Đông Hà, tỉnh Quảng Trị)\n\n" +
+        "📌 Khi tham gia dự thi, anh/chị vui lòng lưu ý:\n" +
+        "• Mang theo Căn cước công dân (bản gốc) và thẻ học viên (bảng tên).\n" +
+        "• Trang phục chỉnh tề, lịch sự; tuyệt đối không sử dụng rượu, bia trước ngày thi.\n" +
+        "• Giữ gìn trật tự, chấp hành nghiêm nội quy tại khu vực thi.\n\n" +
+        "⚠️ LƯU Ý BẮT BUỘC: Sau khi thi xong, anh/chị bắt buộc phải vào phòng Thư ký để ký bài thi và tuyệt đối không được mang bài thi về nhà.\n" +
+        "📞 Liên hệ hỗ trợ: 0905 01 21 31.",
+      RETAKE:
+        "📢 THÔNG BÁO ĐĂNG KÝ THI LẠI SÁT HẠCH GPLX\n\n" +
+        "Kính gửi anh/chị {HO_TEN} (Khóa {KHOA} - Hạng {HANG}),\n" +
+        "🏫 Trường Trung cấp Nghề Tổng hợp ASEAN thông báo đăng ký lịch thi lại Sát hạch cấp GPLX.\n" +
+        "⏰ Thời gian: {THOI_GIAN}\n" +
+        "📝 Nội dung thi lại: {MON_THI_LAI}\n\n" +
+        "✅ Anh/chị vui lòng phản hồi xác nhận tham dự sớm để Nhà trường sắp xếp danh sách dự thi.\n" +
+        "📞 Liên hệ hỗ trợ: 0905 01 21 31.",
+      DOCS:
+        "📢 THÔNG BÁO BỔ SUNG HỒ SƠ HỌC VIÊN\n\n" +
+        "Kính gửi anh/chị {HO_TEN} (Khóa {KHOA} - Hạng {HANG}),\n" +
+        "🏫 Hồ sơ đào tạo lái xe của anh/chị tại Trường Trung cấp Nghề Tổng hợp ASEAN hiện đang cần bổ sung thêm thông tin/giấy tờ.\n\n" +
+        "✅ Anh/chị vui lòng liên hệ lại Phòng Đào tạo hoặc gọi Hotline để hoàn thiện hồ sơ kịp tiến độ thi.\n" +
+        "📞 Liên hệ hỗ trợ: 0905 01 21 31.",
+      FEE:
+        "📢 THÔNG BÁO HOÀN TẤT HỌC PHÍ / LỆ PHÍ\n\n" +
+        "Kính gửi anh/chị {HO_TEN} (Khóa {KHOA} - Hạng {HANG}),\n" +
+        "🏫 Trường Trung cấp Nghề Tổng hợp ASEAN trân trọng nhắc anh/chị hoàn tất học phí / lệ phí sát hạch trước ngày thi.\n" +
+        "💰 Học phí dự kiến còn lại: {CON_NO}\n\n" +
+        "📌 Mọi thắc mắc anh/chị vui lòng liên hệ bộ phận Kế toán của Nhà trường.\n" +
+        "📞 Liên hệ hỗ trợ: 0905 01 21 31."
+    };
+
+    function _getActiveMsgTemplates() {
+      var res = Object.assign({}, _DEFAULT_MSG_TEMPLATES);
+      try {
+        var rawLocal = localStorage.getItem(QM_STORAGE_KEY);
+        if (rawLocal) {
+          var parsedLocal = JSON.parse(rawLocal);
+          if (parsedLocal && typeof parsedLocal === "object") {
+            Object.keys(_DEFAULT_MSG_TEMPLATES).forEach(function (k) {
+              if (typeof parsedLocal[k] === "string" && parsedLocal[k].trim()) res[k] = parsedLocal[k];
+            });
+          }
+        }
+      } catch (e) {}
+      if (_extraData && _extraData.messageTemplates && typeof _extraData.messageTemplates === "object") {
+        Object.keys(_DEFAULT_MSG_TEMPLATES).forEach(function (k) {
+          if (typeof _extraData.messageTemplates[k] === "string" && _extraData.messageTemplates[k].trim()) {
+            res[k] = _extraData.messageTemplates[k];
+          }
+        });
+      }
+      return res;
+    }
+
+    function _renderMsgTemplateForStudent(tplText) {
+      if (!_qmCurrentStudent) return tplText || "";
+      var r = _qmCurrentStudent.row;
+      var p = _qmCurrentStudent.prog;
+      var hoTen = r[2] || "Anh/Chị";
+      var maHV = r[1] || "";
+      var khoa = _courseNamesMap[r[16]] || r[16] || "";
+      var hang = r[17] || r[8] || "";
+      var timeInp = document.getElementById("qmQuickTimeInput");
+      var customTime = timeInp ? timeInp.value.trim() : "";
+      var thoiGian = customTime || "...h..., ngày .../.../......";
+      var noteClean = window.formatNoteForExport ? window.formatNoteForExport(p.shNote) : (p.shNote || "");
+      var monThiLai = [p.shMonThi, noteClean].filter(Boolean).join(" - ") || "(Theo thông báo của Hội đồng thi)";
+      var conNo = _qmCurrentStudent.debt > 0 ? _fmtVnd(_qmCurrentStudent.debt) : "Liên hệ Kế toán để đối chiếu";
+
+      return String(tplText || "")
+        .replace(/\{HO_TEN\}/g, hoTen)
+        .replace(/\{MA_HV\}/g, maHV)
+        .replace(/\{KHOA\}/g, khoa)
+        .replace(/\{HANG\}/g, hang)
+        .replace(/\{THOI_GIAN\}/g, thoiGian)
+        .replace(/\{MON_THI_LAI\}/g, monThiLai)
+        .replace(/\{CON_NO\}/g, conNo);
+    }
+
+    function _syncQmActiveButtonUI(type) {
+      document.querySelectorAll("#qmTemplateBtnGroup .qm-tpl-btn").forEach(function (btn) {
+        var isAct = btn.getAttribute("data-tpl") === type;
+        btn.classList.toggle("active", isAct);
+        btn.style.boxShadow = isAct ? "0 0 0 2px rgba(37,99,235,0.28)" : "";
+      });
+    }
 
     window.openQuickMessageModal = function (maHV) {
       var r = (_fullData || []).find(function (x) { return x && x[1] === maHV; });
@@ -21002,6 +21120,9 @@
       var defaultTpl = "SH";
       if (!prog.isGraduated) defaultTpl = "GRAD";
       else if (prog.shStatus === "TRUOT" || prog.shStatus === "VANG") defaultTpl = "RETAKE";
+
+      _qmDraftTemplates = null;
+      window.toggleQuickMsgEditor(false);
       window.applyQuickMsgTemplate(defaultTpl);
       bootstrap.Modal.getOrCreateInstance(document.getElementById("quickMessageModal")).show();
     };
@@ -21023,31 +21144,140 @@
     };
 
     window.applyQuickMsgTemplate = function (type) {
-      if (!_qmCurrentStudent) return;
-      var r = _qmCurrentStudent.row;
-      var p = _qmCurrentStudent.prog;
-      var hoTen = r[2] || "Anh/Chị";
-      var khoa = _courseNamesMap[r[16]] || r[16] || "";
-      var hang = r[17] || r[8] || "";
-      var text = "";
+      if (!_DEFAULT_MSG_TEMPLATES[type]) type = "GRAD";
+      _qmActiveType = type;
+      _syncQmActiveButtonUI(type);
 
-      if (type === "GRAD") {
-        text = "Chào anh/chị " + hoTen + ",\nTrường Trung cấp nghề Tổng hợp ASEAN thông báo lịch thi Tốt nghiệp khóa " + khoa + " (Hạng " + hang + ")" + (p.gradDate ? (" vào ngày " + p.gradDate) : "") + ".\nĐề nghị anh/chị mang theo CCCD bản gốc và có mặt đúng giờ.\nHỗ trợ: 0905 01 21 31.";
-      } else if (type === "SH") {
-        text = "Chào anh/chị " + hoTen + ",\nTrường TCN Tổng hợp ASEAN thông báo lịch thi Sát hạch cấp GPLX hạng " + hang + " (khóa " + khoa + ")" + (p.shDate ? (" vào ngày " + p.shDate) : "") + ".\nAnh/chị vui lòng mang theo CCCD bản gốc, biên lai/lệ phí sát hạch đầy đủ và có mặt trước 30 phút.\nLiên hệ hỗ trợ: 0905 01 21 31.";
-      } else if (type === "RETAKE") {
-        var noteClean = window.formatNoteForExport ? window.formatNoteForExport(p.shNote) : (p.shNote || "");
-        var detail = [p.shMonThi, noteClean].filter(Boolean).join(" - ");
-        text = "Chào anh/chị " + hoTen + ",\nTrường TCN Tổng hợp ASEAN thông báo đăng ký lịch thi lại Sát hạch GPLX hạng " + hang + " (khóa " + khoa + ")." + (detail ? ("\nNội dung thi lại: " + detail + ".") : "") + "\nAnh/chị vui lòng phản hồi xác nhận tham dự để nhà trường sắp xếp danh sách sớm nhất.\nHotline: 0905 01 21 31.";
-      } else if (type === "DOCS") {
-        text = "Chào anh/chị " + hoTen + " (Khóa " + khoa + " - Hạng " + hang + "),\nHồ sơ đào tạo lái xe của anh/chị tại Trường TCN Tổng hợp ASEAN đang cần bổ sung thêm thông tin/giấy tờ.\nAnh/chị vui lòng liên hệ lại phòng Đào tạo hoặc gọi 0905 01 21 31 để hoàn thiện hồ sơ kịp tiến độ thi.";
-      } else if (type === "FEE") {
-        var debtLine = _qmCurrentStudent.debt > 0
-          ? ("\nSố tiền học phí dự kiến còn lại: " + _fmtVnd(_qmCurrentStudent.debt) + ".")
-          : "";
-        text = "Chào anh/chị " + hoTen + ",\nTrường TCN Tổng hợp ASEAN nhắc anh/chị hoàn tất học phí / lệ phí sát hạch khóa " + khoa + " (Hạng " + hang + ") trước ngày thi." + debtLine + "\nMọi thắc mắc vui lòng liên hệ bộ phận Kế toán hoặc Hotline: 0905 01 21 31.";
+      if (_qmEditorOpen) {
+        if (!_qmDraftTemplates) _qmDraftTemplates = _getActiveMsgTemplates();
+        var titleEl = document.getElementById("qmEditorActiveTitle");
+        var edEl = document.getElementById("qmTemplateEditorText");
+        if (titleEl) titleEl.innerText = _QM_META_LABELS[type] || type;
+        if (edEl) edEl.value = _qmDraftTemplates[type] || _DEFAULT_MSG_TEMPLATES[type];
+        return;
       }
-      document.getElementById("qmMessageText").value = text;
+
+      if (!_qmCurrentStudent) return;
+      var templates = _getActiveMsgTemplates();
+      var rawTpl = templates[type] || _DEFAULT_MSG_TEMPLATES[type];
+      document.getElementById("qmMessageText").value = _renderMsgTemplateForStudent(rawTpl);
+    };
+
+    window.onQmQuickTimeInput = function () {
+      if (!_qmEditorOpen && _qmCurrentStudent) {
+        window.applyQuickMsgTemplate(_qmActiveType);
+      }
+    };
+
+    window.clearQmQuickTime = function () {
+      var inp = document.getElementById("qmQuickTimeInput");
+      if (inp) inp.value = "";
+      window.onQmQuickTimeInput();
+    };
+
+    window.toggleQuickMsgEditor = function (forceState) {
+      _qmEditorOpen = (typeof forceState === "boolean") ? forceState : !_qmEditorOpen;
+      var prevWrap = document.getElementById("qmPreviewWrap");
+      var edWrap = document.getElementById("qmTemplateEditorWrap");
+      var btnToggle = document.getElementById("btnToggleQmEditor");
+      var sendBtns = document.getElementById("qmSendFooterBtns");
+
+      if (prevWrap) prevWrap.classList.toggle("d-none", _qmEditorOpen);
+      if (edWrap) edWrap.classList.toggle("d-none", !_qmEditorOpen);
+      if (sendBtns) sendBtns.classList.toggle("d-none", _qmEditorOpen);
+      if (btnToggle) {
+        btnToggle.innerHTML = _qmEditorOpen
+          ? '<i class="fas fa-arrow-left me-1"></i> Quay lại gửi tin'
+          : '<i class="fas fa-pen-to-square me-1"></i> Sửa nội dung mẫu';
+        btnToggle.classList.toggle("btn-dark", _qmEditorOpen);
+        btnToggle.classList.toggle("btn-outline-secondary", !_qmEditorOpen);
+      }
+
+      if (_qmEditorOpen) {
+        _qmDraftTemplates = _getActiveMsgTemplates();
+      }
+      window.applyQuickMsgTemplate(_qmActiveType);
+    };
+
+    window.onQmEditorTextInput = function () {
+      if (!_qmDraftTemplates) _qmDraftTemplates = _getActiveMsgTemplates();
+      var edEl = document.getElementById("qmTemplateEditorText");
+      if (edEl) _qmDraftTemplates[_qmActiveType] = edEl.value;
+    };
+
+    window.insertQmPlaceholder = function (token) {
+      var edEl = document.getElementById("qmTemplateEditorText");
+      if (!edEl) return;
+      var start = edEl.selectionStart || 0;
+      var end = edEl.selectionEnd || 0;
+      var val = edEl.value || "";
+      edEl.value = val.slice(0, start) + token + val.slice(end);
+      edEl.focus();
+      var nextPos = start + token.length;
+      try { edEl.setSelectionRange(nextPos, nextPos); } catch (e) {}
+      window.onQmEditorTextInput();
+    };
+
+    window.resetCurrentMsgTemplate = function () {
+      var defText = _DEFAULT_MSG_TEMPLATES[_qmActiveType] || "";
+      if (!_qmDraftTemplates) _qmDraftTemplates = _getActiveMsgTemplates();
+      _qmDraftTemplates[_qmActiveType] = defText;
+      var edEl = document.getElementById("qmTemplateEditorText");
+      if (edEl) edEl.value = defText;
+      Swal.mixin({ toast: true, position: "top-end", showConfirmButton: false, timer: 1800 })
+        .fire({ icon: "info", title: "Đã nạp lại mẫu chuẩn! Nhấn 'Lưu mẫu thông báo' để lưu." });
+    };
+
+    window.saveQuickMsgTemplates = function () {
+      if (!_qmDraftTemplates) _qmDraftTemplates = _getActiveMsgTemplates();
+      var edEl = document.getElementById("qmTemplateEditorText");
+      if (edEl) _qmDraftTemplates[_qmActiveType] = edEl.value;
+
+      var toSave = {};
+      Object.keys(_DEFAULT_MSG_TEMPLATES).forEach(function (k) {
+        var v = String(_qmDraftTemplates[k] || "").trim();
+        toSave[k] = v || _DEFAULT_MSG_TEMPLATES[k];
+      });
+
+      // Lưu ngay vào bộ nhớ trình duyệt & phiên hiện tại
+      try { localStorage.setItem(QM_STORAGE_KEY, JSON.stringify(toSave)); } catch (e) {}
+      if (!_extraData) _extraData = {};
+      _extraData.messageTemplates = Object.assign({}, toSave);
+
+      // Nếu tài khoản chỉ xem -> chỉ áp dụng trên máy hiện tại
+      if (window.isViewOnlyUser && window.isViewOnlyUser()) {
+        window.toggleQuickMsgEditor(false);
+        Swal.fire({ icon: "success", title: "Đã lưu mẫu trên máy này!", text: "Tài khoản Chỉ xem chỉ lưu mẫu cục bộ trên trình duyệt của bạn.", timer: 2000, showConfirmButton: false });
+        return;
+      }
+
+      // Đồng bộ lên Google Apps Script để dùng chung cho tất cả nhân viên
+      window.promptLogin("EDIT_STUDENT", function () {
+        if (google.script && google.script.run && google.script.run.saveMessageTemplates) {
+          toggleLoading(true);
+          google.script.run
+            .withSuccessHandler(function (res) {
+              toggleLoading(false);
+              if (res && res.success) {
+                if (res.templates) _extraData.messageTemplates = Object.assign({}, toSave, res.templates);
+                window.toggleQuickMsgEditor(false);
+                Swal.fire({ icon: "success", title: "Đã lưu mẫu thông báo dùng chung!", timer: 1600, showConfirmButton: false });
+              } else {
+                window.toggleQuickMsgEditor(false);
+                Swal.fire("Đã lưu trên máy này", (res && res.message) || "Hãy cập nhật Code.gs mới để đồng bộ mẫu cho tất cả nhân viên.", "info");
+              }
+            })
+            .withFailureHandler(function () {
+              toggleLoading(false);
+              window.toggleQuickMsgEditor(false);
+              Swal.fire("Đã lưu trên máy này", "Mẫu mới đã có hiệu lực trên trình duyệt này. Hãy cập nhật Code.gs mới lên Google Apps Script để đồng bộ chung.", "info");
+            })
+            .saveMessageTemplates(toSave, _loggedUser);
+        } else {
+          window.toggleQuickMsgEditor(false);
+          Swal.fire({ icon: "success", title: "Đã lưu mẫu thông báo!", timer: 1500, showConfirmButton: false });
+        }
+      });
     };
 
     window.copyQuickMessageText = function () {
@@ -22385,10 +22615,10 @@
   </div>
 
   <!-- =========================================================================
-       MODAL 2: TIN NHẮN MẪU ZALO / SMS THÔNG MINH (1-CLICK CRM)
+       MODAL 2: TIN NHẮN MẪU ZALO / SMS THÔNG MINH & BỘ CHỈNH SỬA MẪU THÔNG BÁO
   ========================================================================== -->
   <div class="modal fade" id="quickMessageModal" tabindex="-1" style="z-index: 1080;">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; overflow: hidden;">
         <div class="modal-header py-3">
           <h5 class="modal-title fs-6"><i class="fas fa-comment-dots text-warning me-2"></i>GỬI TIN NHẮN MẪU / ZALO HỌC VIÊN</h5>
@@ -22399,20 +22629,75 @@
             <div><b>Học viên:</b> <span id="qmStudentName" class="text-primary fw-bold">---</span> • <b>SĐT:</b> <span id="qmStudentPhone" class="fw-bold">---</span></div>
             <div class="text-muted mt-0.5" id="qmStudentMeta">---</div>
           </div>
-          <label class="small fw-bold text-uppercase text-muted mb-1.5 d-block" style="font-size:0.7rem;">Chọn mẫu thông báo nhanh:</label>
-          <div class="d-flex flex-wrap gap-1.5 mb-3">
-            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold" style="font-size:0.74rem;" onclick="window.applyQuickMsgTemplate('GRAD')">🎓 Lịch thi TN</button>
-            <button type="button" class="btn btn-outline-success btn-sm rounded-pill fw-semibold" style="font-size:0.74rem;" onclick="window.applyQuickMsgTemplate('SH')">🏆 Lịch thi Sát hạch</button>
-            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill fw-semibold" style="font-size:0.74rem;" onclick="window.applyQuickMsgTemplate('RETAKE')">🔄 Nhắc thi lại</button>
-            <button type="button" class="btn btn-outline-warning text-dark btn-sm rounded-pill fw-semibold" style="font-size:0.74rem;" onclick="window.applyQuickMsgTemplate('DOCS')">📎 Bổ sung hồ sơ</button>
-            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill fw-semibold" style="font-size:0.74rem;" onclick="window.applyQuickMsgTemplate('FEE')">💰 Thông báo học phí</button>
+
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1.5">
+            <label class="small fw-bold text-uppercase text-muted mb-0" style="font-size:0.7rem;">Chọn loại thông báo:</label>
+            <button type="button" id="btnToggleQmEditor" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 py-0.5 fw-bold" style="font-size:0.72rem;" onclick="window.toggleQuickMsgEditor()">
+              <i class="fas fa-pen-to-square me-1"></i> Sửa nội dung mẫu
+            </button>
           </div>
-          <label class="small fw-bold text-uppercase text-muted mb-1 d-block" style="font-size:0.7rem;">Nội dung tin nhắn (có thể sửa trực tiếp):</label>
-          <textarea id="qmMessageText" class="form-control" rows="6" style="font-size:0.86rem; line-height:1.5; border-radius:12px;"></textarea>
+          <div class="d-flex flex-wrap gap-1.5 mb-3" id="qmTemplateBtnGroup">
+            <button type="button" data-tpl="GRAD" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold qm-tpl-btn" style="font-size:0.74rem;" onclick="window.applyQuickMsgTemplate('GRAD')">🎓 Lịch thi TN</button>
+            <button type="button" data-tpl="SH" class="btn btn-outline-success btn-sm rounded-pill fw-semibold qm-tpl-btn" style="font-size:0.74rem;" onclick="window.applyQuickMsgTemplate('SH')">🏆 Lịch thi Sát hạch</button>
+            <button type="button" data-tpl="RETAKE" class="btn btn-outline-danger btn-sm rounded-pill fw-semibold qm-tpl-btn" style="font-size:0.74rem;" onclick="window.applyQuickMsgTemplate('RETAKE')">🔄 Nhắc thi lại</button>
+            <button type="button" data-tpl="DOCS" class="btn btn-outline-warning text-dark btn-sm rounded-pill fw-semibold qm-tpl-btn" style="font-size:0.74rem;" onclick="window.applyQuickMsgTemplate('DOCS')">📎 Bổ sung hồ sơ</button>
+            <button type="button" data-tpl="FEE" class="btn btn-outline-dark btn-sm rounded-pill fw-semibold qm-tpl-btn" style="font-size:0.74rem;" onclick="window.applyQuickMsgTemplate('FEE')">💰 Thông báo học phí</button>
+          </div>
+
+          <!-- CHẾ ĐỘ 1: XEM TRƯỚC & GỬI TIN NHẮN -->
+          <div id="qmPreviewWrap">
+            <div class="mb-2.5">
+              <label class="small fw-bold text-uppercase text-muted mb-1 d-block" style="font-size:0.68rem;">
+                <i class="far fa-clock text-primary me-1"></i>Thời gian thi (để trống nếu muốn điền sau):
+              </label>
+              <div class="input-group input-group-sm">
+                <input type="text" id="qmQuickTimeInput" class="form-control" placeholder="VD: 07h00, ngày 13/12/2026 (buổi sáng) — mặc định để trống..." oninput="window.onQmQuickTimeInput()" />
+                <button type="button" class="btn btn-outline-secondary" title="Xóa thời gian về để trống" onclick="window.clearQmQuickTime()"><i class="fas fa-times"></i></button>
+              </div>
+            </div>
+            <label class="small fw-bold text-uppercase text-muted mb-1 d-block" style="font-size:0.7rem;">Nội dung tin nhắn (có thể sửa trực tiếp trước khi gửi):</label>
+            <textarea id="qmMessageText" class="form-control" rows="11" style="font-size:0.85rem; line-height:1.52; border-radius:12px;"></textarea>
+          </div>
+
+          <!-- CHẾ ĐỘ 2: CHỈNH SỬA MẪU THÔNG BÁO DÙNG CHUNG -->
+          <div id="qmTemplateEditorWrap" class="d-none">
+            <div class="p-3 rounded-4 border bg-light">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <div class="fw-bold text-dark small">
+                  <i class="fas fa-sliders text-primary me-1"></i>Đang sửa mẫu: <span id="qmEditorActiveTitle" class="text-primary">---</span>
+                </div>
+                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill py-0 px-2.5 fw-semibold" style="font-size:0.72rem;" onclick="window.resetCurrentMsgTemplate()">
+                  <i class="fas fa-rotate-left me-1"></i> Khôi phục mẫu chuẩn
+                </button>
+              </div>
+              <div class="small text-muted mb-2" style="font-size:0.74rem;">
+                Bấm vào thẻ bên dưới để chèn trường dữ liệu tự động theo từng học viên:
+              </div>
+              <div class="d-flex flex-wrap gap-1 mb-2.5">
+                <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{HO_TEN}')">+ {HO_TEN}</button>
+                <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{KHOA}')">+ {KHOA}</button>
+                <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{HANG}')">+ {HANG}</button>
+                <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{MA_HV}')">+ {MA_HV}</button>
+                <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold text-primary" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{THOI_GIAN}')">+ {THOI_GIAN}</button>
+                <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{MON_THI_LAI}')">+ {MON_THI_LAI}</button>
+                <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{CON_NO}')">+ {CON_NO}</button>
+              </div>
+              <textarea id="qmTemplateEditorText" class="form-control bg-white" rows="11" style="font-size:0.84rem; line-height:1.5; border-radius:12px;" oninput="window.onQmEditorTextInput()"></textarea>
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2.5">
+                <span class="small text-muted" style="font-size:0.72rem;"><i class="fas fa-cloud-arrow-up text-success me-1"></i>Lưu mẫu để dùng chung cho các lần gửi sau.</span>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold" onclick="window.toggleQuickMsgEditor(false)">Quay lại gửi tin</button>
+                  <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm" onclick="window.saveQuickMsgTemplates()">
+                    <i class="fas fa-save me-1"></i> Lưu mẫu thông báo
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="modal-footer bg-light py-2.5 px-3 d-flex justify-content-between flex-wrap gap-2">
           <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Đóng</button>
-          <div class="d-flex gap-2">
+          <div class="d-flex gap-2" id="qmSendFooterBtns">
             <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold" onclick="window.copyQuickMessageText()">
               <i class="fas fa-copy me-1"></i> Copy nội dung
             </button>

@@ -185,6 +185,7 @@ var VIEW_ONLY_ALLOWED_RPC_METHODS_ = {
   getTableData: true,
   getExtraInfo: true,
   getTuitionConfig: true,
+  getMessageTemplates: true,
   getStatisticsData: true,
   getExaminationData: true,
   getStudentProfile: true,
@@ -208,6 +209,7 @@ var MUTATING_RPC_METHODS_ = {
   saveCourseGradFull: true,
   saveAccountingInfo: true,
   saveTuitionConfig: true,
+  saveMessageTemplates: true,
   updateShResultInSheet: true,
   updateShNoteInSheet: true,
   batchUpdateShResultsAndNotes: true,
@@ -261,6 +263,8 @@ function executeRpcMethod_(method, args) {
     saveAccountingInfo: saveAccountingInfo,
     getTuitionConfig: getTuitionConfig,
     saveTuitionConfig: saveTuitionConfig,
+    getMessageTemplates: getMessageTemplates,
+    saveMessageTemplates: saveMessageTemplates,
     getAdminUsersList: getAdminUsersList,
     saveAdminUser: saveAdminUser,
     deleteAdminUser: deleteAdminUser,
@@ -2992,7 +2996,8 @@ function getExtraInfoInternal_(ss, preloadedShRows) {
     examPassed: examPassed,
     satHachDetails: satHachDetails,
     satHachSummaryByDate: satHachSummaryByDate,
-    tuitionConfig: getTuitionConfigInternal_()
+    tuitionConfig: getTuitionConfigInternal_(),
+    messageTemplates: getMessageTemplatesInternal_()
   };
 }
 
@@ -4774,6 +4779,54 @@ function saveTuitionConfig(feeMap, authUser) {
     invalidateAppDataCache_();
     addActivityLog(getUserFullName_(authUser) + " (" + uname + ")", "UPDATE_TUITION_CONFIG", "Cập nhật cấu hình mức học phí theo hạng");
     return { success: true, config: getTuitionConfigInternal_() };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  }
+}
+
+/** CẤU HÌNH MẪU TIN NHẮN THÔNG BÁO ZALO / SMS DÙNG CHUNG */
+var MSG_TEMPLATES_PROP_KEY_ = "ASEAN_MSG_TEMPLATES_V1";
+var ALLOWED_MSG_TEMPLATE_KEYS_ = ["GRAD", "SH", "RETAKE", "DOCS", "FEE"];
+
+function getMessageTemplatesInternal_() {
+  var saved = {};
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty(MSG_TEMPLATES_PROP_KEY_);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        ALLOWED_MSG_TEMPLATE_KEYS_.forEach(function (k) {
+          if (typeof parsed[k] === "string" && parsed[k].trim()) {
+            saved[k] = parsed[k];
+          }
+        });
+      }
+    }
+  } catch (e) {}
+  return saved;
+}
+
+function getMessageTemplates() {
+  return { success: true, templates: getMessageTemplatesInternal_() };
+}
+
+function saveMessageTemplates(templatesMap, authUser) {
+  if (!authUser) return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  if (isViewOnlyUser_(authUser)) {
+    return { success: false, message: "Tài khoản chỉ xem không có quyền lưu mẫu thông báo dùng chung." };
+  }
+  try {
+    var clean = {};
+    ALLOWED_MSG_TEMPLATE_KEYS_.forEach(function (k) {
+      if (templatesMap && typeof templatesMap[k] === "string" && templatesMap[k].trim()) {
+        clean[k] = templatesMap[k].slice(0, 4000);
+      }
+    });
+    PropertiesService.getScriptProperties().setProperty(MSG_TEMPLATES_PROP_KEY_, JSON.stringify(clean));
+    invalidateAppDataCache_();
+    var uname = safeTrim_(authUser.username).toLowerCase();
+    addActivityLog(getUserFullName_(authUser) + " (" + uname + ")", "UPDATE_MSG_TEMPLATES", "Cập nhật mẫu tin nhắn thông báo học viên");
+    return { success: true, templates: getMessageTemplatesInternal_() };
   } catch (e) {
     return { success: false, message: e.toString() };
   }
