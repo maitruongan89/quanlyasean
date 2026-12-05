@@ -1308,19 +1308,29 @@
     }
 
     @media (max-width: 768px) {
-      .nav-btn span {
-        display: none;
+      .nav-btn > span:not(.nav-alert-badge) {
+        display: inline;
+        font-size: 0.66rem;
+        white-space: nowrap;
       }
 
-      /* Ẩn chữ trên mobile */
       .nav-btn {
-        padding: 10px 15px !important;
+        padding: 7px 11px !important;
+        flex: 0 0 auto;
+        white-space: nowrap;
       }
 
       .nav-actions {
-        justify-content: center;
+        justify-content: flex-start !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
         width: 100%;
+        padding: 2px 2px 4px;
       }
+      .nav-actions::-webkit-scrollbar { display: none; }
+      .kbd-hint { display: none !important; }
 
       .meta-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -1782,7 +1792,9 @@
 
       .nav-actions {
         gap: 6px !important;
-        justify-content: center !important;
+        justify-content: flex-start !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
       }
 
       .nav-actions .vr {
@@ -1790,13 +1802,19 @@
       }
 
       .nav-btn {
-        padding: 7px 11px !important;
-        border-radius: 9px !important;
+        padding: 6px 10px !important;
+        border-radius: 10px !important;
+        flex: 0 0 auto !important;
       }
 
       #btnNavLogin span {
         display: inline !important;
-        font-size: 0.68rem !important;
+        font-size: 0.66rem !important;
+      }
+
+      .refresh-btn {
+        flex: 0 0 auto !important;
+        min-width: 34px !important;
       }
 
       .container-fluid.p-4 {
@@ -1957,7 +1975,7 @@
       box-shadow: 0 2px 6px rgba(239, 68, 68, 0.5);
       border: 1.5px solid #0f172a;
     }
-    .nav-alert-badge.show { display: inline-flex; }
+    .nav-alert-badge.show { display: inline-flex !important; }
 
     /* Mobile Card View tự động (<= 768px) hoặc khi bật thủ công */
     #mobileCardsContainer { display: none; }
@@ -1966,18 +1984,28 @@
     @media (max-width: 768px) {
       body:not(.force-desktop-table) .main-table-desktop-wrap { display: none !important; }
       body:not(.force-desktop-table) #mobileCardsContainer { display: block !important; }
+      .crm-mini-btn { width: 28px; height: 28px; font-size: 0.74rem; border-radius: 8px; }
     }
     .mobile-stu-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 12px 13px;
-      margin-bottom: 10px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      border-left: 4px solid #2563eb;
+      border-radius: 16px;
+      padding: 13px 14px;
+      margin-bottom: 11px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
       cursor: pointer;
       transition: transform 0.12s, box-shadow 0.12s;
     }
+    .mobile-stu-card.is-grad-done { border-left-color: #16a34a; }
+    .mobile-stu-card.is-status-paused { border-left-color: #7c3aed; background: #faf5ff; }
     .mobile-stu-card:active { transform: scale(0.99); }
+    .mobile-stu-top { display: flex; align-items: flex-start; gap: 12px; }
+    .mobile-stu-qr-btn {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid #dbeafe;
+      background: #eff6ff; color: #2563eb; display: inline-flex; align-items: center;
+      justify-content: center; font-size: 0.8rem; flex-shrink: 0;
+    }
     .alert-cat-card {
       border-radius: 14px;
       border: 1.5px solid #e2e8f0;
@@ -2003,7 +2031,7 @@
               style="font-size: 0.8rem; letter-spacing: 0.5px; color: #fff; white-space: nowrap">TRƯỜNG TRUNG CẤP NGHỀ
               TỔNG HỢP ASEAN</div>
             <div style="font-size: 0.65rem; color: #cbd5e1; font-weight: 700; letter-spacing: 0.5px; margin-top: 3px">HỆ
-              THỐNG QUẢN LÝ THÔNG MINH - 0905 01 21 31</div>
+              THỐNG QUẢN LÝ THÔNG MINH • v2.0 - 0905 01 21 31</div>
           </div>
         </div>
 
@@ -2123,10 +2151,15 @@
             <div id="searchSuggest" class="search-suggest"></div>
           </div>
 
-          <button class="btn btn-toggle-adv" id="btnToggleAdv" onclick="window.toggleAdvFilter()">
-            <i class="fas fa-sliders-h me-1"></i> BỘ LỌC
-            <span class="filter-badge" id="filterBadge">0</span>
-          </button>
+          <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-toggle-adv flex-grow-1" id="btnToggleAdv" onclick="window.toggleAdvFilter()">
+              <i class="fas fa-sliders-h me-1"></i> BỘ LỌC
+              <span class="filter-badge" id="filterBadge">0</span>
+            </button>
+            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-bold js-view-toggle-btn" id="btnToggleViewModeTop" style="height: 38px; white-space: nowrap;" onclick="window.toggleMobileCardView()" title="Chuyển đổi giao diện Thẻ (Mobile) và Bảng">
+              <i class="fas fa-table-cells-large me-1"></i><span class="js-view-toggle-lbl">Thẻ</span>
+            </button>
+          </div>
         </div>
 
         <!-- Advanced filter panel -->
@@ -2321,9 +2354,9 @@
           title="Xuất danh sách học viên ra file PDF">
           <i class="fas fa-file-pdf fs-6"></i> XUẤT PDF
         </button>
-        <button class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 fw-bold" id="btnToggleViewMode" onclick="window.toggleMobileCardView()"
+        <button class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 fw-bold js-view-toggle-btn" id="btnToggleViewMode" onclick="window.toggleMobileCardView()"
           title="Chuyển đổi giữa dạng Bảng và dạng Thẻ (Mobile)">
-          <i class="fas fa-id-card-clip me-1"></i><span id="lblToggleViewMode">Thẻ</span>
+          <i class="fas fa-id-card-clip me-1"></i><span id="lblToggleViewMode" class="js-view-toggle-lbl">Thẻ</span>
         </button>
       </div>
 
@@ -6641,26 +6674,42 @@
           tailHtml +
           '</tr>';
 
-        // Mobile Card View (nhẹ, chạm mượt trên điện thoại)
+        // Mobile Card View (nhẹ, rõ ràng, chạm mượt trên điện thoại)
         var cleanNoteCard = window.formatNoteForExport ? window.formatNoteForExport(extraInfo.note) : "";
+        var effStatusCard = window.getEffectiveStudentStatus ? window.getEffectiveStudentStatus(r[1]) : "";
+        var cardModCls = (effStatusCard === "BAO_LUU" || effStatusCard === "CHUYEN_KHOA" || effStatusCard === "RUT_HO_SO")
+          ? " is-status-paused"
+          : (_stProg.isDatSH || extraInfo.tn === "1" ? " is-grad-done" : "");
+        var accCardHtml = (_isAccountingMode && acc)
+          ? ('<div class="d-flex flex-wrap gap-2 mt-2 pt-2 border-top small" style="font-size:0.74rem;">' +
+               '<span>HP1: <b class="text-success">' + escapeHtml(acc.hp1 || "---") + '</b></span>' +
+               '<span>HP2: <b class="text-success">' + escapeHtml(acc.hp2 || "---") + '</b></span>' +
+               '<span>LPSH: <b class="text-danger">' + escapeHtml(acc.lpsh || "---") + '</b></span>' +
+             '</div>')
+          : "";
         mobileParts[i - startIdx] =
-          '<div class="mobile-stu-card" onclick="window.showEditModal(\'' + escapeJs(r[1]) + '\', \'' + escapeJs(r[2]) + '\')">' +
-            '<div class="d-flex align-items-center gap-2.5">' +
-              '<img src="' + thumb + '" class="avatar-img flex-shrink-0" style="width:46px;height:46px;border-radius:12px;" referrerpolicy="no-referrer" loading="lazy" decoding="async" onclick="event.stopPropagation(); window.showPhoto(\'' + full + '\', \'' + escapeJs(r[2] || "") + '\')" onerror="window.handleAvatarImgError(this, \'' + escapeJs(r[30] || "") + '\')">' +
+          '<div class="mobile-stu-card' + cardModCls + '" onclick="window.showEditModal(\'' + escapeJs(r[1]) + '\', \'' + escapeJs(r[2]) + '\')">' +
+            '<div class="mobile-stu-top">' +
+              '<img src="' + thumb + '" class="avatar-img flex-shrink-0" style="width:50px;height:50px;border-radius:12px;" referrerpolicy="no-referrer" loading="lazy" decoding="async" onclick="event.stopPropagation(); window.showPhoto(\'' + full + '\', \'' + escapeJs(r[2] || "") + '\')" onerror="window.handleAvatarImgError(this, \'' + escapeJs(r[30] || "") + '\')">' +
               '<div class="flex-grow-1 min-w-0">' +
-                '<div class="d-flex justify-content-between align-items-start gap-1">' +
-                  '<div class="fw-bold text-dark text-truncate" style="font-size:0.9rem;">' + (i + 1) + '. ' + highlightText(r[2], hl, preNormHl) + '</div>' +
-                  '<span class="badge bg-primary-subtle text-primary rounded-pill flex-shrink-0" style="font-size:0.65rem;">' + escapeHtml(r[17] || r[8] || "") + '</span>' +
+                '<div class="d-flex justify-content-between align-items-start gap-2">' +
+                  '<div class="fw-bold text-dark text-truncate" style="font-size:0.92rem; line-height:1.3;">' + (i + 1) + '. ' + highlightText(r[2], hl, preNormHl) + '</div>' +
+                  '<div class="d-flex align-items-center gap-1 flex-shrink-0">' +
+                    '<span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.66rem;">' + escapeHtml(r[17] || r[8] || "") + '</span>' +
+                    '<button type="button" class="mobile-stu-qr-btn" title="Xem mã QR" onclick="event.stopPropagation(); window.showQrModal(\'' + escapeJs(r[1]) + '\', \'' + escapeJs(r[2]) + '\', \'' + escapeJs(r[30] || "") + '\')"><i class="fas fa-qrcode"></i></button>' +
+                  '</div>' +
                 '</div>' +
-                '<div class="small text-muted text-truncate" style="font-size:0.74rem;">' + escapeHtml(_courseNamesMap[r[16]] || r[16] || "") + ' • NS: ' + escapeHtml(r[3] || "---") + '</div>' +
-                '<div class="d-flex align-items-center flex-wrap gap-1 mt-1">' + tn + datSHHtml + stuStatusPill + '</div>' +
+                '<div class="small text-muted text-truncate mt-1" style="font-size:0.74rem;"><i class="fas fa-layer-group me-1 opacity-50"></i>' + escapeHtml(_courseNamesMap[r[16]] || r[16] || "") + ' • NS: ' + highlightText(r[3] || "---", hl, preNormHl) + '</div>' +
+                '<div class="small text-muted text-truncate" style="font-size:0.72rem;"><i class="far fa-id-card me-1 opacity-50"></i>' + highlightText(r[4] || "---", hl, preNormHl) + '</div>' +
+                '<div class="d-flex align-items-center flex-wrap gap-1 mt-2">' + tn + datSHHtml + stuStatusPill + '</div>' +
               '</div>' +
             '</div>' +
-            '<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2 pt-2 border-top" style="font-size:0.78rem;">' +
+            accCardHtml +
+            '<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2 pt-2 border-top" style="font-size:0.8rem;">' +
               '<div>' + sdtHtml + '</div>' +
-              '<div class="text-muted">ĐM: <b class="text-dark">' + escapeHtml(dm) + '</b></div>' +
+              '<div class="text-muted small">ĐM: <b class="text-dark">' + escapeHtml(dm) + '</b></div>' +
             '</div>' +
-            (cleanNoteCard ? '<div class="small text-secondary mt-1 pt-1 border-top"><i class="fas fa-sticky-note text-warning me-1"></i>' + escapeHtml(cleanNoteCard) + '</div>' : '') +
+            (cleanNoteCard ? '<div class="small text-secondary mt-2 pt-1 border-top"><i class="fas fa-sticky-note text-warning me-1"></i>' + escapeHtml(cleanNoteCard) + '</div>' : '') +
           '</div>';
       }
       tb.innerHTML = rowParts.join("");
@@ -20653,17 +20702,29 @@
     };
 
     /* ----- 2. CHUYỂN ĐỔI DẠNG BẢNG / THẺ MOBILE ----- */
+    function _syncMobileViewToggleLabels() {
+      var isMobileScreen = window.innerWidth <= 768;
+      var showingCards = isMobileScreen
+        ? !document.body.classList.contains("force-desktop-table")
+        : document.body.classList.contains("mobile-card-mode");
+      var nextText = showingCards ? "Dạng Bảng" : "Dạng Thẻ";
+      document.querySelectorAll(".js-view-toggle-lbl").forEach(function (el) {
+        el.innerText = nextText;
+      });
+    }
+
     window.toggleMobileCardView = function () {
       var isMobileScreen = window.innerWidth <= 768;
-      var lbl = document.getElementById("lblToggleViewMode");
       if (isMobileScreen) {
-        var nowDesktop = document.body.classList.toggle("force-desktop-table");
-        if (lbl) lbl.innerText = nowDesktop ? "Thẻ" : "Bảng";
+        document.body.classList.toggle("force-desktop-table");
       } else {
-        var nowCard = document.body.classList.toggle("mobile-card-mode");
-        if (lbl) lbl.innerText = nowCard ? "Bảng" : "Thẻ";
+        document.body.classList.toggle("mobile-card-mode");
       }
+      _syncMobileViewToggleLabels();
     };
+
+    _syncMobileViewToggleLabels();
+    window.addEventListener("resize", _syncMobileViewToggleLabels);
 
     /* ----- 3. HELPER ĐỊNH MỨC HỌC PHÍ & TÍNH CÔNG NỢ ----- */
     function _getDefaultTuitionConfig() {
