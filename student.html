@@ -4,7 +4,7 @@
   <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="app-version" content="20261205-1058-95059c" />
+  <meta name="app-version" content="20261205-1115-b8c44b" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -366,6 +366,35 @@
     <div class="mt-3 fw-bold text-muted">Đang tải hồ sơ...</div>
   </div>
 
+  <!-- CỔNG TRA CỨU TỰ PHỤC VỤ BẰNG CCCD + NGÀY SINH (KHI KHÔNG CÓ MÃ QR) -->
+  <div id="lookup-gate" style="display:none; min-height:100vh; background:linear-gradient(155deg,#0b1d3a 0%,#0054a6 60%,#0b1d3a 100%); padding:28px 16px;">
+    <div style="max-width:440px; margin:20px auto; background:#fff; border-radius:24px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.35);">
+      <div style="background:linear-gradient(135deg,#0b1d3a 0%,#0054a6 100%); padding:26px 20px; text-align:center; color:#fff; border-bottom:3px solid #ffd700;">
+        <div style="font-size:0.78rem; letter-spacing:1.2px; color:#fef08a; font-weight:800;">TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN</div>
+        <h2 style="font-family:'Montserrat',sans-serif; font-size:1.28rem; font-weight:900; margin:6px 0 4px;">CỔNG TRA CỨU HỌC VIÊN</h2>
+        <div style="font-size:0.8rem; opacity:0.85;">Tra cứu lộ trình đào tạo, lịch thi Tốt nghiệp &amp; Sát hạch</div>
+      </div>
+      <form id="lookup-form" style="padding:24px 22px;" onsubmit="submitSelfLookup(event)">
+        <div class="mb-3">
+          <label class="form-label fw-bold small text-uppercase text-secondary" style="font-size:0.72rem;"><i class="fas fa-id-card me-1 text-primary"></i>Số CCCD / CMND</label>
+          <input type="text" id="lk-cccd" class="form-control form-control-lg fw-bold" inputmode="numeric" placeholder="Nhập 12 số CCCD..." required style="border-radius:12px; font-size:1rem;" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold small text-uppercase text-secondary" style="font-size:0.72rem;"><i class="fas fa-birthday-cake me-1 text-primary"></i>Ngày tháng năm sinh</label>
+          <input type="text" id="lk-dob" class="form-control form-control-lg fw-bold" placeholder="VD: 08/09/1995" required style="border-radius:12px; font-size:1rem;" />
+          <div class="form-text" style="font-size:0.74rem;">Nhập đúng định dạng <b>Ngày/Tháng/Năm</b> (VD: <code>05/03/1998</code>) để bảo mật thông tin.</div>
+        </div>
+        <div id="lk-error" class="alert alert-danger py-2 px-3 small fw-semibold mb-3" style="display:none; border-radius:10px;"></div>
+        <button type="submit" id="lk-submit-btn" class="btn w-100 fw-bold text-white py-2.5" style="background:linear-gradient(135deg,#0b1d3a,#0054a6); border-radius:12px; font-size:0.95rem;">
+          <i class="fas fa-search me-1"></i> TRA CỨU HỒ SƠ
+        </button>
+        <div class="text-center mt-3 pt-2 border-top small text-muted">
+          Cần hỗ trợ? Gọi <a href="tel:0905012131" class="fw-bold text-decoration-none">0905 01 21 31</a> hoặc <a href="https://zalo.me/0905012131" target="_blank" rel="noopener" class="fw-bold text-decoration-none">nhắn Zalo</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="main-content" style="display: none;">
     <div class="profile-header">
       <div class="logo-container">
@@ -549,8 +578,17 @@
         </div>
       </div>
       
-      <!-- Hỗ trợ học viên -->
-      <div class="info-card fade-in" style="animation-delay: 0.15s">
+      <!-- Thẻ học viên điện tử & Hỗ trợ -->
+      <div class="info-card fade-in" style="animation-delay: 0.14s">
+        <div class="info-section-title" style="color:#0054a6;"><i class="fas fa-id-card-clip"></i> Tiện ích học viên</div>
+        <div class="d-grid gap-2 mb-3">
+          <button type="button" class="btn btn-primary fw-bold py-2" style="border-radius:12px; background:linear-gradient(135deg,#0b1d3a,#0054a6); border:none;" onclick="downloadDigitalStudentCard()">
+            <i class="fas fa-download me-1"></i> Tải Thẻ Học Viên điện tử về máy
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm fw-bold py-2" style="border-radius:12px;" onclick="openSelfLookupGate()">
+            <i class="fas fa-search me-1"></i> Tra cứu hồ sơ khác bằng CCCD
+          </button>
+        </div>
         <div class="info-section-title" style="color:#0054a6;"><i class="fas fa-headset"></i> Liên hệ hỗ trợ nhà trường</div>
         <div class="support-actions">
           <a href="tel:0905012131" class="support-btn support-btn-call">
@@ -573,12 +611,126 @@
     const _sp = new URLSearchParams(window.location.search);
     const _tplId = "";
     const MA_HV = (_tplId && _tplId.indexOf("<" + "?") === -1) ? _tplId : (_sp.get("id") || _sp.get("maHV") || "");
+    var _currentProfile = null;
     var _yrEl = document.getElementById("p-year");
     if (_yrEl) _yrEl.innerText = String(new Date().getFullYear());
+
+    function openSelfLookupGate() {
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("main-content").style.display = "none";
+      document.getElementById("lookup-gate").style.display = "block";
+      var errEl = document.getElementById("lk-error");
+      if (errEl) errEl.style.display = "none";
+    }
+
+    function submitSelfLookup(ev) {
+      if (ev) ev.preventDefault();
+      var cccd = (document.getElementById("lk-cccd").value || "").trim();
+      var dob = (document.getElementById("lk-dob").value || "").trim();
+      var errEl = document.getElementById("lk-error");
+      var btn = document.getElementById("lk-submit-btn");
+      errEl.style.display = "none";
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang tra cứu...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-search me-1"></i> TRA CỨU HỒ SƠ';
+          if (res && res.success && res.profile) {
+            document.getElementById("lookup-gate").style.display = "none";
+            renderProfile(res.profile);
+          } else {
+            errEl.innerText = (res && res.message) || "Không tìm thấy hồ sơ khớp CCCD & Ngày sinh.";
+            errEl.style.display = "block";
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-search me-1"></i> TRA CỨU HỒ SƠ';
+          errEl.innerText = "Không kết nối được máy chủ tra cứu. Vui lòng thử lại sau.";
+          errEl.style.display = "block";
+        })
+        .lookupStudentProfileByCccdDob(cccd, dob);
+    }
+
+    function downloadDigitalStudentCard() {
+      var p = _currentProfile;
+      if (!p) return;
+      var canvas = document.createElement("canvas");
+      canvas.width = 960;
+      canvas.height = 560;
+      var ctx = canvas.getContext("2d");
+
+      // Background card gradient
+      var grad = ctx.createLinearGradient(0, 0, 960, 560);
+      grad.addColorStop(0, "#0b1d3a");
+      grad.addColorStop(0.55, "#0054a6");
+      grad.addColorStop(1, "#0b1d3a");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 960, 560);
+
+      // Gold accent border & header divider
+      ctx.strokeStyle = "#ffd700";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(16, 16, 928, 528);
+      ctx.fillStyle = "rgba(255,255,255,0.1)";
+      ctx.fillRect(19, 19, 922, 110);
+
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "bold 22px Arial, sans-serif";
+      ctx.fillText("TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN", 48, 62);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 30px Arial, sans-serif";
+      ctx.fillText("THẺ HỌC VIÊN ĐIỆN TỬ", 48, 104);
+
+      // Grade pill top right
+      ctx.fillStyle = "#ffd700";
+      ctx.fillRect(750, 42, 165, 58);
+      ctx.fillStyle = "#0b1d3a";
+      ctx.font = "bold 26px Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("HẠNG " + (p.hang || "---"), 832, 80);
+      ctx.textAlign = "left";
+
+      // Student info body
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 36px Arial, sans-serif";
+      ctx.fillText(String(p.hoTen || "---").toUpperCase(), 48, 196);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "22px Arial, sans-serif";
+      var rows = [
+        ["Mã học viên:", p.maHV || "---"],
+        ["Ngày sinh:", (p.ngaySinh || "---") + "   •   Giới tính: " + formatGender(p.gioiTinh)],
+        ["Số CCCD:", p.soCmt || "---"],
+        ["Khóa đào tạo:", p.tenKhoa || p.maKhoa || "---"],
+        ["Thời gian học:", (p.khaiGiang || "---") + "  →  " + (p.beGiang || "---")],
+        ["Trạng thái:", (p.isGraduated ? "Đã tốt nghiệp" + (p.ngayTN ? (" (" + p.ngayTN + ")") : "") : "Đang đào tạo") + (p.satHach && p.satHach.ketQua ? ("  •  SH: " + p.satHach.ketQua) : "")]
+      ];
+      rows.forEach(function (pair, i) {
+        var y = 250 + i * 44;
+        ctx.fillStyle = "#93c5fd";
+        ctx.font = "bold 21px Arial, sans-serif";
+        ctx.fillText(pair[0], 48, y);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "22px Arial, sans-serif";
+        ctx.fillText(String(pair[1]).slice(0, 52), 228, y);
+      });
+
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "bold 18px Arial, sans-serif";
+      ctx.fillText("Hotline hỗ trợ: 0905 01 21 31   •   quanlyasean.vercel.app/student", 48, 522);
+
+      var a = document.createElement("a");
+      a.download = "TheHocVien_ASEAN_" + String(p.maHV || "HV").replace(/[^\w-]/g, "_") + ".png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    }
     
     window.onload = function() {
       if (!MA_HV) {
-        alert("Thiếu mã học viên!");
+        openSelfLookupGate();
         return;
       }
       
@@ -587,12 +739,21 @@
           if (res && res.success) {
             renderProfile(res.profile);
           } else {
-            alert((res && res.message) || "Lỗi tải dữ liệu");
-            document.getElementById("loading").innerHTML = '<div class="text-danger fw-bold">Không tìm thấy dữ liệu học viên</div>';
+            openSelfLookupGate();
+            var errEl = document.getElementById("lk-error");
+            if (errEl) {
+              errEl.innerText = (res && res.message) || "Không tìm thấy hồ sơ theo mã QR. Bạn có thể tra cứu bằng CCCD + Ngày sinh bên dưới.";
+              errEl.style.display = "block";
+            }
           }
         })
         .withFailureHandler(function(err) {
-          alert("Lỗi kết nối: " + err);
+          openSelfLookupGate();
+          var errEl = document.getElementById("lk-error");
+          if (errEl) {
+            errEl.innerText = "Lỗi kết nối: " + err;
+            errEl.style.display = "block";
+          }
         })
         .getStudentProfile(MA_HV);
     };
@@ -617,6 +778,7 @@
     }
 
     function renderProfile(p) {
+      _currentProfile = p;
       document.getElementById("p-name").innerText = p.hoTen;
       var idText = "Mã HV: " + p.maHV;
       if (p.soHoSo && p.soHoSo !== "---" && String(p.soHoSo).trim() !== "") {

@@ -167,6 +167,7 @@ var PUBLIC_RPC_METHODS_ = {
   logoutOnlineSession: true,
   changeUserPassword: true,
   getStudentProfile: true,
+  lookupStudentProfileByCccdDob: true,
   getWebAppUrl: true
 };
 
@@ -185,10 +186,12 @@ var VIEW_ONLY_ALLOWED_RPC_METHODS_ = {
   getTableData: true,
   getExtraInfo: true,
   getTuitionConfig: true,
+  getBankConfig: true,
   getMessageTemplates: true,
   getStatisticsData: true,
   getExaminationData: true,
   getStudentProfile: true,
+  lookupStudentProfileByCccdDob: true,
   getWebAppUrl: true,
   getCourseImagesBase64Map: true,
   getCourseImagesZip: true,
@@ -209,7 +212,9 @@ var MUTATING_RPC_METHODS_ = {
   saveCourseGradFull: true,
   saveAccountingInfo: true,
   saveTuitionConfig: true,
+  saveBankConfig: true,
   saveMessageTemplates: true,
+  batchFixDataHealth: true,
   updateShResultInSheet: true,
   updateShNoteInSheet: true,
   batchUpdateShResultsAndNotes: true,
@@ -263,8 +268,14 @@ function executeRpcMethod_(method, args) {
     saveAccountingInfo: saveAccountingInfo,
     getTuitionConfig: getTuitionConfig,
     saveTuitionConfig: saveTuitionConfig,
+    getBankConfig: getBankConfig,
+    saveBankConfig: saveBankConfig,
     getMessageTemplates: getMessageTemplates,
     saveMessageTemplates: saveMessageTemplates,
+    batchFixDataHealth: batchFixDataHealth,
+    getDigestConfig: getDigestConfig,
+    saveDigestConfig: saveDigestConfig,
+    sendExecutiveDigestNow: sendExecutiveDigestNow,
     getAdminUsersList: getAdminUsersList,
     saveAdminUser: saveAdminUser,
     deleteAdminUser: deleteAdminUser,
@@ -274,6 +285,7 @@ function executeRpcMethod_(method, args) {
     getBackupStatus: getBackupStatus,
     toggleWeeklyBackupTrigger: toggleWeeklyBackupTrigger,
     getStudentProfile: getStudentProfile,
+    lookupStudentProfileByCccdDob: lookupStudentProfileByCccdDob,
     getWebAppUrl: getWebAppUrl,
     updateShResultInSheet: updateShResultInSheet,
     updateShNoteInSheet: updateShNoteInSheet,
@@ -2997,6 +3009,7 @@ function getExtraInfoInternal_(ss, preloadedShRows) {
     satHachDetails: satHachDetails,
     satHachSummaryByDate: satHachSummaryByDate,
     tuitionConfig: getTuitionConfigInternal_(),
+    bankConfig: getBankConfigInternal_(),
     messageTemplates: getMessageTemplatesInternal_()
   };
 }
@@ -5148,4 +5161,481 @@ function toggleWeeklyBackupTrigger(enable, authUser) {
 function scheduledWeeklyBackup() {
   backupSpreadsheetNow({ username: "maitruongan", user: "Hệ thống Auto-Backup" }, true);
 }
+
+/* ============================================================================
+   VIP PRO BACKEND: VIETQR BANK CONFIG, DATA HEALTH AUTO-FIX,
+   EXECUTIVE DIGEST (TELEGRAM / EMAIL) & PUBLIC CCCD+DOB LOOKUP
+============================================================================ */
+
+/** 1. CẤU HÌNH TÀI KHOẢN NGÂN HÀNG VIETQR ĐỘNG */
+var BANK_CONFIG_PROP_KEY_ = "ASEAN_BANK_CONFIG_V1";
+
+function getBankConfigInternal_() {
+  var def = { bankId: "", accountNo: "", accountName: "TRUONG TCN TONG HOP ASEAN", template: "compact2" };
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty(BANK_CONFIG_PROP_KEY_);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        def.bankId = safeTrim_(parsed.bankId).toUpperCase();
+        def.accountNo = safeTrim_(parsed.accountNo).replace(/\s+/g, "");
+        def.accountName = safeTrim_(parsed.accountName) || def.accountName;
+        def.template = safeTrim_(parsed.template) || "compact2";
+      }
+    }
+  } catch (e) {}
+  return def;
+}
+
+function getBankConfig() {
+  return { success: true, config: getBankConfigInternal_() };
+}
+
+function saveBankConfig(cfg, authUser) {
+  if (!authUser) return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  var uname = safeTrim_(authUser.username).toLowerCase();
+  var urole = safeTrim_(authUser.role).toUpperCase();
+  if (!isMaiTruongAn_(authUser) && uname !== "hathanh" && urole !== "ACCOUNTANT") {
+    return { success: false, message: "Chỉ tài khoản Kế toán hoặc Quản trị viên mới được cấu hình tài khoản ngân hàng VietQR." };
+  }
+  try {
+    var clean = {
+      bankId: safeTrim_(cfg && cfg.bankId).toUpperCase().replace(/[^A-Z0-9]/g, ""),
+      accountNo: safeTrim_(cfg && cfg.accountNo).replace(/[^\dA-Za-z]/g, ""),
+      accountName: safeTrim_(cfg && cfg.accountName).slice(0, 80) || "TRUONG TCN TONG HOP ASEAN",
+      template: safeTrim_(cfg && cfg.template) || "compact2"
+    };
+    PropertiesService.getScriptProperties().setProperty(BANK_CONFIG_PROP_KEY_, JSON.stringify(clean));
+    invalidateAppDataCache_();
+    addActivityLog(getUserFullName_(authUser) + " (" + uname + ")", "UPDATE_BANK_CONFIG", "Cập nhật tài khoản VietQR: " + clean.bankId + " - " + clean.accountNo);
+    return { success: true, config: getBankConfigInternal_() };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  }
+}
+
+/** 2. TỰ ĐỘNG LÀM SẠCH DỮ LIỆU (CHUẨN HÓA SĐT THIẾU SỐ 0 & ĐỒNG BỘ TN CHO HV ĐÃ ĐẠT SÁT HẠCH) */
+function batchFixDataHealth(fixPhoneIds, syncGradIds, authUser) {
+  if (!authUser) return { success: false, message: "Yêu cầu xác thực tài khoản." };
+  if (isViewOnlyUser_(authUser)) {
+    return { success: false, message: "Tài khoản chỉ xem không có quyền sửa dữ liệu." };
+  }
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(30000);
+    var ss = getSS_();
+    var sh = ss.getSheetByName(CONFIG.EXTRA_INFO_SHEET_NAME);
+    if (!sh) {
+      sh = ss.insertSheet(CONFIG.EXTRA_INFO_SHEET_NAME);
+      sh.appendRow(["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN", "Trạng thái"]);
+      sh.getRange(1, 1, 1, 7).setBackground("#ffc107").setFontWeight("bold");
+    }
+
+    var data = sh.getDataRange().getValues();
+    var header = data[0] || [];
+    if (header.length < 7) {
+      sh.getRange(1, 1, 1, 7).setValues([["Mã HV", "Số điện thoại", "Đầu mối", "Tình trạng TN", "Ghi chú", "Ngày TN", "Trạng thái"]]).setBackground("#ffc107").setFontWeight("bold");
+    }
+
+    var rows = data.slice(1).map(function (r) {
+      return [
+        String(r[0] || ""),
+        String(r[1] || ""),
+        String(r[2] || ""),
+        String(r[3] || "0"),
+        String(r[4] || ""),
+        r[5] ? formatDateDMY_(r[5]) : "",
+        normalizeStudentStatus_(r[6])
+      ];
+    });
+
+    var idxById = {};
+    rows.forEach(function (r, idx) { if (r[0]) idxById[String(r[0])] = idx; });
+
+    var fixedPhones = 0;
+    var fixedGrads = 0;
+    var phoneSet = {};
+    (Array.isArray(fixPhoneIds) ? fixPhoneIds : []).forEach(function (id) { if (id) phoneSet[String(id)] = true; });
+    var gradSet = {};
+    (Array.isArray(syncGradIds) ? syncGradIds : []).forEach(function (id) { if (id) gradSet[String(id)] = true; });
+
+    Object.keys(phoneSet).forEach(function (id) {
+      if (!idxById.hasOwnProperty(id)) return;
+      var row = rows[idxById[id]];
+      var digits = String(row[1] || "").replace(/\D/g, "");
+      if (digits.length === 9 && digits.charAt(0) !== "0") {
+        row[1] = "0" + digits;
+        fixedPhones++;
+      } else if (digits.length === 11 && digits.indexOf("84") === 0) {
+        row[1] = "0" + digits.slice(2);
+        fixedPhones++;
+      }
+    });
+
+    var newRows = [];
+    Object.keys(gradSet).forEach(function (id) {
+      if (idxById.hasOwnProperty(id)) {
+        var row = rows[idxById[id]];
+        if (row[3] !== "1") {
+          row[3] = "1";
+          fixedGrads++;
+        }
+      } else {
+        newRows.push([id, "", "", "1", "", "", ""]);
+        fixedGrads++;
+      }
+    });
+
+    if (rows.length > 0 && (fixedPhones > 0 || fixedGrads > 0)) {
+      sh.getRange(2, 1, rows.length, 7).setNumberFormat("@").setValues(rows);
+    }
+    if (newRows.length > 0) {
+      sh.getRange(sh.getLastRow() + 1, 1, newRows.length, 7).setNumberFormat("@").setValues(newRows);
+    }
+
+    if (fixedPhones > 0 || fixedGrads > 0) {
+      invalidateAppDataCache_();
+      var uname = safeTrim_(authUser.username).toLowerCase();
+      addActivityLog(
+        getUserFullName_(authUser) + " (" + uname + ")",
+        "DATA_HEALTH_AUTOFIX",
+        "Chuẩn hóa SĐT: " + fixedPhones + " HV; Đồng bộ TN từ Đạt SH: " + fixedGrads + " HV"
+      );
+    }
+    return { success: true, fixedPhones: fixedPhones, fixedGrads: fixedGrads };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 3. BÁO CÁO ĐIỀU HÀNH TỰ ĐỘNG QUA TELEGRAM BOT & EMAIL (CHỈ ADMIN maitruongan) */
+var DIGEST_CONFIG_PROP_KEY_ = "ASEAN_DIGEST_CONFIG_V1";
+
+function getDigestConfigInternal_() {
+  var def = {
+    telegramBotToken: "",
+    telegramChatId: "",
+    emailRecipients: "",
+    scheduleMode: "OFF" // OFF | DAILY_18 | WEEKLY_MON_8
+  };
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty(DIGEST_CONFIG_PROP_KEY_);
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p && typeof p === "object") {
+        def.telegramBotToken = safeTrim_(p.telegramBotToken);
+        def.telegramChatId = safeTrim_(p.telegramChatId);
+        def.emailRecipients = safeTrim_(p.emailRecipients);
+        def.scheduleMode = safeTrim_(p.scheduleMode).toUpperCase() || "OFF";
+      }
+    }
+  } catch (e) {}
+  return def;
+}
+
+function getDigestTriggerMode_() {
+  try {
+    var triggers = ScriptApp.getProjectTriggers();
+    for (var i = 0; i < triggers.length; i++) {
+      if (triggers[i].getHandlerFunction() === "scheduledExecutiveDigest") {
+        return getDigestConfigInternal_().scheduleMode || "DAILY_18";
+      }
+    }
+  } catch (e) {}
+  return "OFF";
+}
+
+function getDigestConfig(authUser) {
+  if (!isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền cấu hình báo cáo tự động." };
+  }
+  var cfg = getDigestConfigInternal_();
+  cfg.activeTriggerMode = getDigestTriggerMode_();
+  return { success: true, config: cfg };
+}
+
+function saveDigestConfig(cfg, authUser) {
+  if (!isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền lưu cấu hình báo cáo tự động." };
+  }
+  try {
+    var mode = safeTrim_(cfg && cfg.scheduleMode).toUpperCase();
+    if (mode !== "DAILY_18" && mode !== "WEEKLY_MON_8") mode = "OFF";
+    var clean = {
+      telegramBotToken: safeTrim_(cfg && cfg.telegramBotToken),
+      telegramChatId: safeTrim_(cfg && cfg.telegramChatId),
+      emailRecipients: safeTrim_(cfg && cfg.emailRecipients),
+      scheduleMode: mode
+    };
+    PropertiesService.getScriptProperties().setProperty(DIGEST_CONFIG_PROP_KEY_, JSON.stringify(clean));
+
+    // Đồng bộ GAS time-driven trigger
+    var triggers = ScriptApp.getProjectTriggers();
+    for (var i = 0; i < triggers.length; i++) {
+      if (triggers[i].getHandlerFunction() === "scheduledExecutiveDigest") {
+        ScriptApp.deleteTrigger(triggers[i]);
+      }
+    }
+    if (mode === "DAILY_18") {
+      ScriptApp.newTrigger("scheduledExecutiveDigest").timeBased().everyDays(1).atHour(18).create();
+    } else if (mode === "WEEKLY_MON_8") {
+      ScriptApp.newTrigger("scheduledExecutiveDigest").timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).create();
+    }
+
+    addActivityLog("Mai Trường An (maitruongan)", "UPDATE_DIGEST_CONFIG", "Cấu hình báo cáo tự động: " + mode);
+    clean.activeTriggerMode = getDigestTriggerMode_();
+    return { success: true, config: clean };
+  } catch (e) {
+    return { success: false, message: "Lỗi lưu cấu hình báo cáo: " + e.toString() };
+  }
+}
+
+function buildExecutiveDigestReport_() {
+  var ss = getSS_();
+  var courseNamesMap = getCourseNamesMap_(ss);
+  var tableRes = getTableData(false, courseNamesMap);
+  var shRes = getExaminationData(false, { courseNamesMap: courseNamesMap, tableDataRows: tableRes.data || [] });
+  var extra = getExtraInfoInternal_(ss, shRes.data || []);
+
+  var rows = tableRes.data || [];
+  var total = rows.length;
+  var gradCount = 0;
+  var shDatCount = 0;
+  var pausedCount = 0;
+  var missingContact = 0;
+  var totalPaidHp = 0;
+  var totalPaidLpsh = 0;
+  var endingSoonCourses = {};
+  var overdueCourses = {};
+  var nowMs = Date.now();
+  var DAY = 86400000;
+
+  var parseNum = function (v) { return parseInt(String(v || "").replace(/[^\d]/g, ""), 10) || 0; };
+  var parseDmy = function (s) {
+    var p = String(s || "").trim().split("/");
+    if (p.length !== 3) return 0;
+    var d = new Date(parseInt(p[2], 10), parseInt(p[1], 10) - 1, parseInt(p[0], 10));
+    return isNaN(d.getTime()) ? 0 : d.getTime();
+  };
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r || !r[1]) continue;
+    var maHV = r[1];
+    var cccd = safeTrim_(r[4]);
+    var cccdNo0 = cccd.replace(/^0+/, "");
+    var ex = (extra.sdtDm && extra.sdtDm[maHV]) || {};
+    var st = normalizeStudentStatus_(ex.status);
+    var isPaused = (st === "BAO_LUU" || st === "RUT_HO_SO");
+    if (isPaused) pausedCount++;
+
+    var isGrad = ex.tn === "1";
+    if (isGrad) gradCount++;
+
+    var isDat = Boolean(extra.examPassed && (extra.examPassed[cccd] || extra.examPassed[cccdNo0]));
+    if (isDat) shDatCount++;
+
+    if (!isPaused && (!ex.sdt || !ex.dm)) missingContact++;
+
+    var acc = (extra.accounting && extra.accounting[maHV]) || null;
+    if (acc) {
+      totalPaidHp += parseNum(acc.hp1) + parseNum(acc.hp2);
+      totalPaidLpsh += parseNum(acc.lpsh) + parseNum(acc.lt) + parseNum(acc.mp) + parseNum(acc.h) + parseNum(acc.d);
+    }
+
+    var mk = r[16] || "";
+    var bgMs = parseDmy(r[23]);
+    if (mk && bgMs > 0 && !isPaused && !isGrad) {
+      var diffDays = Math.floor((bgMs - nowMs) / DAY);
+      if (diffDays >= 0 && diffDays <= 7) {
+        if (!endingSoonCourses[mk]) endingSoonCourses[mk] = { name: courseNamesMap[mk] || mk, bg: r[23], count: 0 };
+        endingSoonCourses[mk].count++;
+      } else if (diffDays < -3) {
+        if (!overdueCourses[mk]) overdueCourses[mk] = { name: courseNamesMap[mk] || mk, bg: r[23], count: 0 };
+        overdueCourses[mk].count++;
+      }
+    }
+  }
+
+  var dateStr = Utilities.formatDate(new Date(), TZ, "dd/MM/yyyy HH:mm");
+  var soonList = Object.keys(endingSoonCourses).map(function (k) {
+    var c = endingSoonCourses[k];
+    return "  • " + c.name + " (BG: " + c.bg + " — còn " + c.count + " HV chưa TN)";
+  });
+  var overList = Object.keys(overdueCourses).slice(0, 8).map(function (k) {
+    var c = overdueCourses[k];
+    return "  • " + c.name + " (BG: " + c.bg + " — còn " + c.count + " HV chưa TN)";
+  });
+
+  var fmtM = function (n) { return (Math.round(n / 100000) / 10).toLocaleString("vi-VN") + " tr"; };
+  var lines = [
+    "📊 BẢN TIN ĐIỀU HÀNH - TRƯỜNG TCN TỔNG HỢP ASEAN",
+    "🕒 Thời điểm: " + dateStr,
+    "────────────────────────",
+    "👥 Tổng học viên: " + total + " HV (" + (tableRes.courses ? tableRes.courses.length : 0) + " khóa)",
+    "🎓 Đã Tốt nghiệp: " + gradCount + " HV (" + (total ? ((gradCount / total) * 100).toFixed(1) : 0) + "%)",
+    "🏆 Đã Đạt Sát hạch: " + shDatCount + " HV (" + (total ? ((shDatCount / total) * 100).toFixed(1) : 0) + "%)",
+    "⏸️ Bảo lưu / Rút HS: " + pausedCount + " HV",
+    "💰 Tổng thu ghi nhận: HP " + fmtM(totalPaidHp) + " | Lệ phí SH " + fmtM(totalPaidLpsh),
+    "📌 Hồ sơ thiếu SĐT/Đầu mối: " + missingContact + " HV",
+    "",
+    "📅 KHÓA SẮP BẾ GIẢNG (7 ngày tới): " + soonList.length + " khóa"
+  ];
+  if (soonList.length) lines = lines.concat(soonList);
+  lines.push("");
+  lines.push("⚠️ KHÓA QUÁ HẠN BẾ GIẢNG CHƯA XONG TN: " + Object.keys(overdueCourses).length + " khóa");
+  if (overList.length) lines = lines.concat(overList);
+
+  return { subject: "[ASEAN] Bản tin Điều hành Đào tạo - " + dateStr, text: lines.join("\n") };
+}
+
+function sendExecutiveDigestNow(authUser, isScheduled) {
+  if (!isScheduled && !isMaiTruongAn_(authUser)) {
+    return { success: false, message: "Chỉ tài khoản Quản trị viên ('maitruongan') mới có quyền gửi báo cáo điều hành." };
+  }
+  try {
+    var cfg = getDigestConfigInternal_();
+    if (!cfg.telegramBotToken && !cfg.emailRecipients) {
+      return { success: false, message: "Chưa nhập Telegram Bot Token / Chat ID hoặc Email nhận báo cáo." };
+    }
+    var report = buildExecutiveDigestReport_();
+    var sentChannels = [];
+    var errors = [];
+
+    if (cfg.telegramBotToken && cfg.telegramChatId) {
+      try {
+        var tgResp = UrlFetchApp.fetch("https://api.telegram.org/bot" + cfg.telegramBotToken + "/sendMessage", {
+          method: "post",
+          contentType: "application/json",
+          payload: JSON.stringify({ chat_id: cfg.telegramChatId, text: report.text }),
+          muteHttpExceptions: true
+        });
+        if (tgResp.getResponseCode() >= 200 && tgResp.getResponseCode() < 300) {
+          sentChannels.push("Telegram");
+        } else {
+          errors.push("Telegram lỗi HTTP " + tgResp.getResponseCode() + ": " + tgResp.getContentText().slice(0, 120));
+        }
+      } catch (eTg) {
+        errors.push("Telegram: " + eTg.toString());
+      }
+    }
+
+    if (cfg.emailRecipients) {
+      try {
+        MailApp.sendEmail({
+          to: cfg.emailRecipients,
+          subject: report.subject,
+          body: report.text
+        });
+        sentChannels.push("Email");
+      } catch (eEm) {
+        errors.push("Email: " + eEm.toString());
+      }
+    }
+
+    addActivityLog(
+      isScheduled ? "Hệ thống Auto-Digest" : "Mai Trường An (maitruongan)",
+      "SEND_EXECUTIVE_DIGEST",
+      "Gửi qua: " + (sentChannels.join(", ") || "Không thành công") + (errors.length ? (" | Lỗi: " + errors.join("; ")) : "")
+    );
+
+    if (!sentChannels.length) {
+      return { success: false, message: errors.join(" | ") || "Không gửi được qua kênh nào." };
+    }
+    return {
+      success: true,
+      channels: sentChannels,
+      warnings: errors,
+      preview: report.text
+    };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  }
+}
+
+/** Hàm chạy tự động theo lịch Báo cáo điều hành */
+function scheduledExecutiveDigest() {
+  sendExecutiveDigestNow({ username: "maitruongan", user: "Hệ thống Auto-Digest" }, true);
+}
+
+/** 4. CỔNG HỌC VIÊN TỰ TRA CỨU CÔNG KHAI BẰNG CCCD + NGÀY SINH (CHỐNG DÒ TỰ ĐỘNG) */
+function lookupStudentProfileByCccdDob(cccdInput, dobInput) {
+  try {
+    var rawCccd = safeTrim_(cccdInput).replace(/\D/g, "");
+    var rawDob = safeTrim_(dobInput);
+    if (!rawCccd || rawCccd.length < 9) {
+      return { success: false, message: "Vui lòng nhập đúng số CCCD/CMND (từ 9 đến 12 chữ số)." };
+    }
+    if (!rawDob) {
+      return { success: false, message: "Vui lòng nhập ngày sinh để xác thực hồ sơ." };
+    }
+
+    // Chống dò tự động: tối đa 12 lần thử sai / 10 phút cho mỗi số CCCD
+    var cache = CacheService.getScriptCache();
+    var rlKey = "STU_LOOKUP_RL_" + rawCccd;
+    var tries = parseInt(cache.get(rlKey) || "0", 10) || 0;
+    if (tries >= 12) {
+      return { success: false, message: "Tra cứu sai quá nhiều lần. Vui lòng thử lại sau 10 phút." };
+    }
+
+    // Chuẩn hóa ngày sinh người dùng nhập (hỗ trợ dd/mm/yyyy, dd-mm-yyyy, yyyy-mm-dd)
+    var normDob = function (val) {
+      var s = safeTrim_(val);
+      if (!s) return "";
+      var iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (iso) {
+        return ("0" + iso[3]).slice(-2) + "/" + ("0" + iso[2]).slice(-2) + "/" + iso[1];
+      }
+      var dmy = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+      if (dmy) {
+        return ("0" + dmy[1]).slice(-2) + "/" + ("0" + dmy[2]).slice(-2) + "/" + dmy[3];
+      }
+      return s;
+    };
+    var targetDob = normDob(rawDob);
+    var cccdNoZero = rawCccd.replace(/^0+/, "");
+
+    var ss = getSS_();
+    var sh = ss.getSheetByName(CONFIG.SHEET_NAME);
+    if (!sh || sh.getLastRow() < 2) {
+      return { success: false, message: "Chưa có dữ liệu học viên." };
+    }
+
+    var cccdRng = sh.getRange(2, COL.SO_CMT + 1, sh.getLastRow() - 1, 1);
+    var matches = cccdRng.createTextFinder(rawCccd).matchEntireCell(true).findAll();
+    if ((!matches || !matches.length) && cccdNoZero && cccdNoZero !== rawCccd) {
+      matches = cccdRng.createTextFinder(cccdNoZero).matchEntireCell(true).findAll();
+    }
+    if ((!matches || !matches.length) && rawCccd.length === 11 && rawCccd.charAt(0) !== "0") {
+      matches = cccdRng.createTextFinder("0" + rawCccd).matchEntireCell(true).findAll();
+    }
+
+    var matchedMaHV = "";
+    if (matches && matches.length > 0) {
+      // Nếu học viên có nhiều khóa học -> ưu tiên hồ sơ mới nhất (dòng dưới cùng) khớp đúng ngày sinh
+      for (var i = matches.length - 1; i >= 0; i--) {
+        var rIdx = matches[i].getRow();
+        var rowVals = sh.getRange(rIdx, 1, 1, 6).getDisplayValues()[0];
+        var rowDob = normDob(rowVals[COL.NGAY_SINH]);
+        if (rowDob && rowDob === targetDob) {
+          matchedMaHV = safeTrim_(rowVals[COL.MA_HV]);
+          break;
+        }
+      }
+    }
+
+    if (!matchedMaHV) {
+      cache.put(rlKey, String(tries + 1), 600);
+      return { success: false, message: "Không tìm thấy hồ sơ khớp cả số CCCD và Ngày sinh. Vui lòng kiểm tra lại!" };
+    }
+
+    cache.remove(rlKey);
+    return getStudentProfile(matchedMaHV);
+  } catch (e) {
+    return { success: false, message: "Lỗi tra cứu hồ sơ: " + e.toString() };
+  }
+}
+
 

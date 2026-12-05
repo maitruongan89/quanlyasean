@@ -52,6 +52,7 @@
     logoutOnlineSession: true,
     changeUserPassword: true,
     getStudentProfile: true,
+    lookupStudentProfileByCccdDob: true,
     getWebAppUrl: true
   };
 

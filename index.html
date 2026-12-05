@@ -5,7 +5,7 @@
   <base target="_top" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="app-version" content="20261205-1058-95059c" />
+  <meta name="app-version" content="20261205-1115-b8c44b" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -2045,7 +2045,92 @@
     }
     .alert-cat-card:hover { box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-1px); }
     body.view-only-mode #updateInfoModal #uInfoStatus,
-    body.view-only-mode #btnNavAdmin { display: none !important; }
+    body.view-only-mode #btnNavAdmin,
+    body.view-only-mode #btnDataHealthAutoFix { display: none !important; }
+
+    /* ✅ VIP PRO: CALENDAR VIEW, COMMAND PALETTE, VOICE SEARCH & DARK MODE */
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .cal-dow { text-align: center; font-size: 0.72rem; font-weight: 800; color: #64748b; padding: 6px 0; text-transform: uppercase; }
+    .cal-cell {
+      min-height: 82px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 6px;
+      background: #ffffff; cursor: pointer; transition: all 0.14s; display: flex; flex-direction: column; gap: 3px;
+    }
+    .cal-cell:hover { border-color: #3b82f6; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12); transform: translateY(-1px); }
+    .cal-cell.cal-other { opacity: 0.35; background: #f8fafc; }
+    .cal-cell.cal-today { border: 2px solid #2563eb; background: #eff6ff; }
+    .cal-cell.cal-selected { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25); border-color: #1d4ed8; }
+    .cal-day-num { font-size: 0.76rem; font-weight: 800; color: #0f172a; line-height: 1; }
+    .cal-ev-pill {
+      font-size: 0.62rem; font-weight: 700; padding: 2px 5px; border-radius: 6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
+    }
+    .cal-ev-kg { background: #dbeafe; color: #1d4ed8; }
+    .cal-ev-bg { background: #ffedd5; color: #c2410c; }
+    .cal-ev-tn { background: #dcfce7; color: #15803d; }
+    .cal-ev-sh { background: #fef3c7; color: #b45309; }
+    @media (max-width: 768px) {
+      .cal-grid { gap: 3px; }
+      .cal-cell { min-height: 58px; padding: 4px; border-radius: 8px; }
+      .cal-ev-pill { font-size: 0.56rem; padding: 1px 3px; }
+    }
+
+    .cmd-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; border-radius: 11px; cursor: pointer; border: 1px solid transparent;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .cmd-item:hover, .cmd-item.active { background: #eff6ff; border-color: #bfdbfe; }
+    #btnVoiceSearch.listening { color: #dc2626 !important; animation: voicePulse 1s infinite; }
+    @keyframes voicePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+
+    .zb-row-done { background: #f0fdf4 !important; }
+    .zb-row-done td { opacity: 0.82; }
+
+    /* DARK MODE VIP PRO */
+    body.dark-mode { background: #0b1120 !important; color: #e2e8f0 !important; }
+    body.dark-mode .glass-card,
+    body.dark-mode .bg-white,
+    body.dark-mode .modal-content,
+    body.dark-mode .alert-cat-card,
+    body.dark-mode .mobile-stu-card,
+    body.dark-mode .meta-card,
+    body.dark-mode .course-pager,
+    body.dark-mode .cal-cell,
+    body.dark-mode .adv-filter-panel,
+    body.dark-mode .search-suggest {
+      background: #111827 !important;
+      color: #e2e8f0 !important;
+      border-color: #1f2937 !important;
+    }
+    body.dark-mode .bg-light,
+    body.dark-mode .modal-footer.bg-light,
+    body.dark-mode .modal-body.bg-light,
+    body.dark-mode .table thead,
+    body.dark-mode .table thead th,
+    body.dark-mode .cal-cell.cal-other {
+      background: #0f172a !important;
+      color: #cbd5e1 !important;
+      border-color: #1f2937 !important;
+    }
+    body.dark-mode .table,
+    body.dark-mode .table td { color: #e2e8f0 !important; border-color: #1f2937 !important; background-color: transparent !important; }
+    body.dark-mode .table-hover > tbody > tr:hover > * { background-color: rgba(59, 130, 246, 0.14) !important; color: #fff !important; }
+    body.dark-mode .text-dark { color: #f1f5f9 !important; }
+    body.dark-mode .text-muted, body.dark-mode .text-secondary { color: #94a3b8 !important; }
+    body.dark-mode .form-control,
+    body.dark-mode .form-select,
+    body.dark-mode .input-group-text {
+      background-color: #0f172a !important;
+      color: #f1f5f9 !important;
+      border-color: #334155 !important;
+    }
+    body.dark-mode .form-control::placeholder { color: #64748b !important; }
+    body.dark-mode .border, body.dark-mode .border-top, body.dark-mode .border-bottom { border-color: #1f2937 !important; }
+    body.dark-mode .cmd-item:hover, body.dark-mode .cmd-item.active { background: #1e293b !important; border-color: #3b82f6 !important; }
+    body.dark-mode .cal-day-num { color: #f1f5f9 !important; }
+    body.dark-mode .cal-cell.cal-today { background: rgba(37, 99, 235, 0.22) !important; }
+    body.dark-mode .zb-row-done { background: rgba(22, 163, 74, 0.16) !important; }
+    body.dark-mode .mobile-stu-card.is-status-paused { background: rgba(124, 58, 237, 0.14) !important; }
   </style>
 </head>
 
@@ -2061,7 +2146,7 @@
               style="font-size: 0.8rem; letter-spacing: 0.5px; color: #fff; white-space: nowrap">TRƯỜNG TRUNG CẤP NGHỀ
               TỔNG HỢP ASEAN</div>
             <div style="font-size: 0.65rem; color: #cbd5e1; font-weight: 700; letter-spacing: 0.5px; margin-top: 3px">HỆ
-              THỐNG QUẢN LÝ THÔNG MINH • v2.0 - 0905 01 21 31</div>
+              THỐNG QUẢN LÝ THÔNG MINH • VIP PRO - 0905 01 21 31</div>
           </div>
         </div>
 
@@ -2108,8 +2193,20 @@
             <span id="navAlertBadge" class="nav-alert-badge">0</span>
           </button>
 
+          <button class="nav-btn" id="btnNavCalendar" onclick="window.openCalendarModal()" title="Lịch Khai giảng - Bế giảng - Tốt nghiệp - Sát hạch">
+            <i class="fas fa-calendar-days text-success"></i> <span>LỊCH THI</span>
+          </button>
+
           <button class="nav-btn" id="btnNavScanQr" onclick="window.openQrScannerModal()" title="Quét mã QR thẻ học viên bằng Camera">
             <i class="fas fa-qrcode text-info"></i> <span>QUÉT QR</span>
+          </button>
+
+          <button class="nav-btn" id="btnNavCmdPalette" onclick="window.openCmdPalette()" title="Tìm nhanh học viên & chức năng (Ctrl + K)">
+            <i class="fas fa-bolt text-warning"></i> <span>TÌM NHANH</span>
+          </button>
+
+          <button class="nav-btn" id="btnNavDarkMode" onclick="window.toggleDarkMode()" title="Chuyển đổi giao diện Sáng / Tối (Dark Mode)">
+            <i class="fas fa-moon" id="darkModeIcon"></i> <span id="darkModeLabel">NỀN TỐI</span>
           </button>
 
           <button class="nav-btn" id="btnNavAdmin" style="display:none; border-color: rgba(245,158,11,0.5);" onclick="window.openAdminCenterModal()" title="Quản trị tài khoản, Nhật ký hoạt động & Sao lưu tự động (Admin)">
@@ -2173,8 +2270,11 @@
             </span>
             <input id="searchInput" class="form-control border-0" placeholder="Tìm tên, mã HV, CCCD, SĐT..."
               oninput="window.onSearchInputChange()" autocomplete="off" />
+            <button type="button" id="btnVoiceSearch" class="btn bg-white border-0 text-primary px-2" onclick="window.toggleVoiceSearch()" title="Tìm kiếm bằng giọng nói tiếng Việt">
+              <i class="fas fa-microphone"></i>
+            </button>
             <span class="input-group-text bg-white border-0">
-              <span class="kbd-hint">Ctrl+F</span>
+              <span class="kbd-hint">Ctrl+K</span>
             </span>
 
             <!-- Auto-suggest dropdown -->
@@ -2328,6 +2428,12 @@
             <span id="filteredSummaryBadges" class="d-inline-flex align-items-center gap-1 flex-wrap ms-1"></span>
           </div>
           <div class="d-flex align-items-center gap-1.5 flex-wrap">
+            <button type="button" class="btn btn-sm rounded-pill px-2.5 py-0.5 fw-bold text-white" style="font-size:0.72rem;background:#0068ff;" onclick="window.openZaloBroadcastModal('FILTERED')" title="Nhắn Zalo hàng loạt cho danh sách đang lọc">
+              <i class="fas fa-paper-plane me-1"></i>Nhắn Zalo DS lọc
+            </button>
+            <button type="button" class="btn btn-dark btn-sm rounded-pill px-2.5 py-0.5 fw-bold" style="font-size:0.72rem;" onclick="window.printAttendanceSheet('FILTERED')" title="In bảng điểm danh / ký nhận bài thi khổ A4">
+              <i class="fas fa-clipboard-list me-1"></i>Điểm danh A4
+            </button>
             <button type="button" class="btn btn-success btn-sm rounded-pill px-2.5 py-0.5 fw-bold" style="font-size:0.72rem;" onclick="window.exportCurrentToExcel()" title="Xuất Excel đúng danh sách học viên đang lọc">
               <i class="fas fa-file-excel me-1"></i>Xuất Excel kết quả lọc
             </button>
@@ -2373,6 +2479,14 @@
         <button class="btn btn-sm rounded-pill px-3 ms-2 fw-bold text-white shadow-sm" onclick="window.openGradUpdateModal()"
           title="Cập nhật tốt nghiệp cho học viên từ file Excel hoặc theo khóa" style="background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); border: none;">
           <i class="fas fa-user-graduate me-1"></i> CẬP NHẬT TN
+        </button>
+        <button class="btn btn-sm rounded-pill px-3 ms-2 fw-bold text-white shadow-sm" onclick="window.openZaloBroadcastModal('COURSE')"
+          title="Nhắn Zalo hàng loạt theo mẫu chuẩn + tích đã nhắn cho khóa học" style="background: linear-gradient(135deg, #0068ff 0%, #2563eb 100%); border: none;">
+          <i class="fas fa-paper-plane me-1"></i> NHẮN ZALO KHÓA
+        </button>
+        <button class="btn btn-dark btn-sm rounded-pill px-3 ms-2 fw-bold shadow-sm" onclick="window.printAttendanceSheet('COURSE')"
+          title="In Bảng điểm danh phòng thi / Ký nhận bài thi chuẩn A4 kèm ảnh thẻ">
+          <i class="fas fa-clipboard-check me-1"></i> ĐIỂM DANH A4
         </button>
         <!-- XUẤT FILE -->
         <div class="vr mx-1" style="background:#e2e8f0; width:1px"></div>
@@ -3735,12 +3849,29 @@
                   onclick="document.getElementById('accD').value='80.000'">80k</button>
               </div>
             </div>
+            <div class="col-12 mt-2 d-none" id="accVietQrWrap">
+              <div class="p-3 rounded-4 border bg-light text-center">
+                <div class="small fw-bold text-primary mb-1"><i class="fas fa-qrcode me-1"></i>MÃ VIETQR CHUYỂN KHOẢN HỌC PHÍ</div>
+                <div class="small text-muted mb-2" id="accVietQrCaption"></div>
+                <img id="accVietQrImg" src="" alt="VietQR" style="max-width:210px;border-radius:12px;border:1px solid #e2e8f0;background:#fff;padding:6px;" />
+                <div class="mt-2 d-flex justify-content-center gap-2">
+                  <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold" style="font-size:0.72rem;" onclick="window.copyCurrentVietQrLink()">
+                    <i class="fas fa-link me-1"></i> Copy link VietQR gửi HV
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <div class="modal-footer border-0 p-3 bg-light d-flex flex-wrap gap-2 justify-content-between align-items-center">
-          <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold" onclick="window.printStudentReceipt()">
-            <i class="fas fa-print me-1"></i> IN PHIẾU THU
-          </button>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold" onclick="window.printStudentReceipt()">
+              <i class="fas fa-print me-1"></i> IN PHIẾU THU
+            </button>
+            <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold" onclick="window.toggleAccountingVietQr()">
+              <i class="fas fa-qrcode me-1"></i> VIETQR
+            </button>
+          </div>
           <div class="d-flex gap-2">
             <button class="btn btn-luxury-silver btn-sm" data-bs-dismiss="modal"><span>Hủy</span></button>
             <button class="btn btn-luxury-gold btn-sm" onclick="window.saveAccounting()">
@@ -21210,29 +21341,40 @@
       return res;
     }
 
-    function _renderMsgTemplateForStudent(tplText) {
-      if (!_qmCurrentStudent) return tplText || "";
-      var r = _qmCurrentStudent.row;
-      var p = _qmCurrentStudent.prog;
+    function _renderMsgTemplateForStudent(tplText, studentCtx, overrideTime) {
+      var ctx = studentCtx || _qmCurrentStudent;
+      if (!ctx) return tplText || "";
+      var r = ctx.row;
+      var p = ctx.prog;
       var hoTen = r[2] || "Anh/Chị";
       var maHV = r[1] || "";
       var khoa = _courseNamesMap[r[16]] || r[16] || "";
       var hang = r[17] || r[8] || "";
       var timeInp = document.getElementById("qmQuickTimeInput");
-      var customTime = timeInp ? timeInp.value.trim() : "";
+      var customTime = (overrideTime !== undefined) ? String(overrideTime || "").trim() : (timeInp ? timeInp.value.trim() : "");
       var thoiGian = customTime || "...h..., ngày .../.../......";
       var noteClean = window.formatNoteForExport ? window.formatNoteForExport(p.shNote) : (p.shNote || "");
       var monThiLai = [p.shMonThi, noteClean].filter(Boolean).join(" - ") || "(Theo thông báo của Hội đồng thi)";
-      var conNo = _qmCurrentStudent.debt > 0 ? _fmtVnd(_qmCurrentStudent.debt) : "Liên hệ Kế toán để đối chiếu";
+      var conNo = ctx.debt > 0 ? _fmtVnd(ctx.debt) : "Liên hệ Kế toán để đối chiếu";
+      var qrUrl = (typeof _buildVietQrUrl === "function")
+        ? _buildVietQrUrl(ctx.debt > 0 ? ctx.debt : 0, "HP " + hoTen + " " + khoa)
+        : "";
+      var vietQrText = qrUrl ? ("Link mã QR chuyển khoản: " + qrUrl) : "";
 
-      return String(tplText || "")
+      var rendered = String(tplText || "")
         .replace(/\{HO_TEN\}/g, hoTen)
         .replace(/\{MA_HV\}/g, maHV)
         .replace(/\{KHOA\}/g, khoa)
         .replace(/\{HANG\}/g, hang)
         .replace(/\{THOI_GIAN\}/g, thoiGian)
         .replace(/\{MON_THI_LAI\}/g, monThiLai)
-        .replace(/\{CON_NO\}/g, conNo);
+        .replace(/\{CON_NO\}/g, conNo)
+        .replace(/\{VIETQR_LINK\}/g, vietQrText);
+      // Nếu mẫu FEE chưa đặt sẵn {VIETQR_LINK} mà đã cấu hình TK VietQR + còn nợ -> tự đính kèm link QR tiện lợi
+      if (qrUrl && rendered.indexOf("vietqr.io") === -1 && String(tplText || "").indexOf("{CON_NO}") !== -1) {
+        rendered += "\n💳 Quét mã VietQR chuyển khoản đúng số tiền: " + qrUrl;
+      }
+      return rendered;
     }
 
     function _syncQmActiveButtonUI(type) {
@@ -21724,6 +21866,13 @@
       '</div>';
 
       document.getElementById("tuitionConfigInputsGrid").innerHTML = gridHtml;
+      var bCfg = (typeof _getBankConfig === "function") ? _getBankConfig() : {};
+      var bIdEl = document.getElementById("bankCfgId");
+      var bAccEl = document.getElementById("bankCfgAccNo");
+      var bNameEl = document.getElementById("bankCfgAccName");
+      if (bIdEl) bIdEl.value = bCfg.bankId || "";
+      if (bAccEl) bAccEl.value = bCfg.accountNo || "";
+      if (bNameEl) bNameEl.value = bCfg.accountName || "TRUONG TCN TONG HOP ASEAN";
       _renderTuitionDebtTable(cfg);
       bootstrap.Modal.getOrCreateInstance(document.getElementById("tuitionConfigModal")).show();
     };
@@ -21892,15 +22041,23 @@
         return '<tr><td style="text-align:center;">' + (idx + 1) + '</td><td>' + escapeHtml(it.label) + '</td><td style="text-align:right;font-weight:700;">' + it.val.toLocaleString("vi-VN") + ' đ</td></tr>';
       }).join("");
 
+      var vQrUrl = (typeof _buildVietQrUrl === "function") ? _buildVietQrUrl(total, "HP " + hoTen + " " + khoa) : "";
+      var qrReceiptHtml = vQrUrl
+        ? ('<div style="float:right;text-align:center;margin-left:14px;border:1px solid #cbd5e1;border-radius:8px;padding:4px 6px;font-size:8.5pt;">' +
+             '<img src="' + vQrUrl + '" style="width:92px;height:92px;display:block;margin:0 auto;" />' +
+             '<div><b>VietQR Trường ASEAN</b></div></div>')
+        : '';
+
       var html = '<!doctype html><html><head><meta charset="utf-8"><title>Phiếu Thu - ' + escapeHtml(hoTen) + '</title>' +
         '<style>@page{size:A5 landscape;margin:10mm}body{font-family:"Times New Roman",serif;font-size:11pt;color:#0f172a;margin:0;padding:8px 14px}' +
         '.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:10px}' +
         '.title{text-align:center;font-size:16pt;font-weight:900;letter-spacing:1px;margin:4px 0}' +
         'table{width:100%;border-collapse:collapse;margin:10px 0;font-size:10.5pt}' +
         'th,td{border:1px solid #334155;padding:5px 8px}th{background:#f1f5f9}' +
-        '.sigs{display:flex;justify-content:space-between;text-align:center;margin-top:16px;font-size:10pt}</style></head><body>' +
+        '.sigs{display:flex;justify-content:space-between;text-align:center;margin-top:16px;font-size:10pt;clear:both}</style></head><body>' +
         '<div class="hdr"><div><b>TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN</b><div style="font-size:9.5pt;">Hotline hỗ trợ: 0905 01 21 31</div></div>' +
         '<div style="text-align:right;font-size:9.5pt;"><b>Mẫu số: 01-TT</b><div>Số phiếu: <b>' + receiptNo + '</b></div></div></div>' +
+        qrReceiptHtml +
         '<div class="title">PHIẾU THU HỌC PHÍ / LỆ PHÍ</div>' +
         '<div style="text-align:center;font-style:italic;font-size:10pt;margin-bottom:10px;">Ngày ' + now.getDate() + ' tháng ' + (now.getMonth() + 1) + ' năm ' + now.getFullYear() + '</div>' +
         '<div>Họ và tên người nộp tiền: <b>' + escapeHtml(hoTen) + '</b> &emsp;|&emsp; Mã HV: <b>' + escapeHtml(maHV) + '</b></div>' +
@@ -22191,6 +22348,1045 @@
         })
         .toggleWeeklyBackupTrigger(Boolean(enabled), _loggedUser);
     };
+
+    /* =========================================================================
+       VIP PRO MODULE:
+       10. ZALO BATCH BROADCAST + CHECKLIST
+       11. DATA HEALTH & DUPLICATE DETECTOR + AUTO-FIX
+       12. TELEGRAM / EMAIL EXECUTIVE DIGEST
+       13. TRAINING & EXAM CALENDAR VIEW
+       14. DYNAMIC VIETQR PAYMENT INTEGRATION
+       15. PRINTABLE A4 ATTENDANCE / EXAM SIGN-IN SHEET
+       16. COMMAND PALETTE (CTRL+K), VOICE SEARCH & DARK MODE
+    ========================================================================= */
+
+    /* ----- 10. ZALO BATCH BROADCAST + CHECKLIST ----- */
+    var _zbRows = [];
+    var _zbSourceKey = "";
+    var _zbSourceTitle = "";
+    var ZB_DONE_STORAGE_PREFIX = "ASEAN_ZB_DONE_V1_";
+
+    function _zbStorageKey() {
+      var tpl = document.getElementById("zbTemplateSelect") ? document.getElementById("zbTemplateSelect").value : "GRAD";
+      return ZB_DONE_STORAGE_PREFIX + (_zbSourceKey || "DEFAULT") + "_" + tpl;
+    }
+
+    function _zbLoadDoneMap() {
+      try {
+        var raw = localStorage.getItem(_zbStorageKey());
+        return raw ? (JSON.parse(raw) || {}) : {};
+      } catch (e) { return {}; }
+    }
+
+    function _zbSaveDoneMap(map) {
+      try { localStorage.setItem(_zbStorageKey(), JSON.stringify(map || {})); } catch (e) {}
+    }
+
+    function _buildStudentCtxForMsg(r, lk, cfg) {
+      var prog = window.getStudentProgressInfo(r, lk);
+      var acc = (_extraData && _extraData.accounting && _extraData.accounting[r[1]]) || {};
+      var exp = _getExpectedTuitionForGrade(r[17] || r[8], cfg);
+      var paid = _parseVndNum(acc.hp1) + _parseVndNum(acc.hp2);
+      return { row: r, prog: prog, expected: exp, paid: paid, debt: Math.max(0, exp - paid) };
+    }
+
+    window.openZaloBroadcastModal = function (sourceType, customRows, customTitle, defaultTpl) {
+      var rows = [];
+      var title = "";
+      var key = sourceType || "FILTERED";
+
+      if (Array.isArray(customRows)) {
+        rows = customRows;
+        title = customTitle || ("Danh sách tùy chọn (" + rows.length + " HV)");
+        key = "CUSTOM_" + (customTitle || "LIST").slice(0, 24);
+      } else if (sourceType === "ALERT") {
+        if (!_smartAlertsData || !_activeSmartAlertKey) return;
+        if (_activeSmartAlertKey === "overdueCourses") {
+          (_smartAlertsData.overdueCourses || []).forEach(function (c) { rows = rows.concat(c.rows || []); });
+          defaultTpl = defaultTpl || "GRAD";
+        } else {
+          rows = (_smartAlertsData[_activeSmartAlertKey] || []).map(function (it) { return it.row; }).filter(Boolean);
+          if (_activeSmartAlertKey === "failedAbsentRetake") defaultTpl = defaultTpl || "RETAKE";
+          else if (_activeSmartAlertKey === "tuitionDebtors") defaultTpl = defaultTpl || "FEE";
+          else if (_activeSmartAlertKey === "missingInfo") defaultTpl = defaultTpl || "DOCS";
+          else defaultTpl = defaultTpl || "SH";
+        }
+        title = "Nhóm cảnh báo (" + rows.length + " HV)";
+        key = "ALERT_" + _activeSmartAlertKey;
+      } else {
+        rows = (_lastRenderedTableRows && _lastRenderedTableRows.length) ? _lastRenderedTableRows.slice() : (_fullData || []).slice();
+        var cf = document.getElementById("courseFilter") ? document.getElementById("courseFilter").value : "";
+        if (sourceType === "COURSE" && cf) {
+          title = "Khóa " + (_courseNamesMap[cf] || cf) + " (" + rows.length + " HV)";
+          key = "COURSE_" + cf;
+        } else {
+          title = "Danh sách hiện tại (" + rows.length + " HV)";
+          key = "FILTERED_" + (cf || "ALL");
+        }
+      }
+
+      if (!rows.length) {
+        Swal.fire("Danh sách trống", "Không có học viên nào để nhắn thông báo.", "info");
+        return;
+      }
+
+      _zbRows = rows;
+      _zbSourceKey = key;
+      _zbSourceTitle = title;
+
+      document.getElementById("zbSourceLabel").innerText = title;
+      if (defaultTpl && document.getElementById("zbTemplateSelect")) {
+        document.getElementById("zbTemplateSelect").value = defaultTpl;
+      }
+      document.getElementById("zbFilterSelect").value = "ALL";
+      window.renderZaloBroadcastTable();
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("zaloBroadcastModal")).show();
+    };
+
+    window.renderZaloBroadcastTable = function () {
+      var tb = document.getElementById("zbTableBody");
+      if (!tb) return;
+      var doneMap = _zbLoadDoneMap();
+      var filterMode = document.getElementById("zbFilterSelect") ? document.getElementById("zbFilterSelect").value : "ALL";
+      var lk = window.buildSatHachLookupCache();
+
+      var total = _zbRows.length;
+      var doneCount = 0;
+      var htmlParts = [];
+
+      _zbRows.forEach(function (r, idx) {
+        if (!r || !r[1]) return;
+        var maHV = r[1];
+        var isDone = !!doneMap[maHV];
+        if (isDone) doneCount++;
+        var prog = window.getStudentProgressInfo(r, lk);
+        var digits = String(prog.sdt || "").replace(/\D/g, "");
+        if (digits.length >= 9 && digits.charAt(0) !== "0") digits = "0" + digits;
+        var hasPhone = digits.length >= 9;
+
+        if (filterMode === "TODO" && isDone) return;
+        if (filterMode === "DONE" && !isDone) return;
+        if (filterMode === "NO_PHONE" && hasPhone) return;
+
+        htmlParts.push(
+          '<tr class="' + (isDone ? "zb-row-done" : "") + '">' +
+            '<td class="text-center"><input type="checkbox" class="form-check-input" ' + (isDone ? "checked" : "") + ' onchange="window.toggleBroadcastDone(\'' + escapeJs(maHV) + '\', this.checked)" /></td>' +
+            '<td class="text-muted">' + (idx + 1) + '</td>' +
+            '<td class="fw-bold text-dark">' + escapeHtml(r[2]) + (isDone ? ' <span class="badge bg-success-subtle text-success" style="font-size:0.62rem;">Đã nhắn</span>' : '') + '</td>' +
+            '<td class="small">' + escapeHtml(_courseNamesMap[r[16]] || r[16] || "") + ' • <b>' + escapeHtml(r[17] || r[8] || "") + '</b></td>' +
+            '<td>' + (hasPhone ? ('<span class="fw-semibold">' + escapeHtml(prog.sdt) + '</span>') : '<span class="badge bg-danger-subtle text-danger">Thiếu SĐT</span>') + '</td>' +
+            '<td class="small text-muted">' + escapeHtml(prog.dm || "---") + '</td>' +
+            '<td class="text-end">' +
+              '<button type="button" class="btn btn-sm rounded-pill px-2.5 py-0.5 fw-bold text-white" style="font-size:0.72rem;background:' + (hasPhone ? '#0068ff' : '#64748b') + ';" onclick="window.broadcastCopyAndOpenZalo(\'' + escapeJs(maHV) + '\')">' +
+                '<i class="fas fa-paper-plane me-1"></i>' + (hasPhone ? 'Copy &amp; Zalo' : 'Copy tin') +
+              '</button>' +
+            '</td>' +
+          '</tr>'
+        );
+      });
+
+      var pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+      document.getElementById("zbProgressText").innerText = "Đã nhắn " + doneCount + " / " + total + " học viên";
+      document.getElementById("zbProgressPct").innerText = pct + "%";
+      document.getElementById("zbProgressBar").style.width = pct + "%";
+
+      tb.innerHTML = htmlParts.length
+        ? htmlParts.join("")
+        : '<tr><td colspan="7" class="text-center py-4 text-muted fw-semibold">Không có học viên nào khớp bộ lọc này.</td></tr>';
+    };
+
+    window.toggleBroadcastDone = function (maHV, checked) {
+      var map = _zbLoadDoneMap();
+      if (checked) map[maHV] = Date.now();
+      else delete map[maHV];
+      _zbSaveDoneMap(map);
+      window.renderZaloBroadcastTable();
+    };
+
+    window.broadcastCopyAndOpenZalo = function (maHV) {
+      var r = _zbRows.find(function (x) { return x && x[1] === maHV; });
+      if (!r) return;
+      var tplType = document.getElementById("zbTemplateSelect").value || "GRAD";
+      var timeText = document.getElementById("zbTimeInput") ? document.getElementById("zbTimeInput").value.trim() : "";
+      var templates = _getActiveMsgTemplates();
+      var rawTpl = templates[tplType] || _DEFAULT_MSG_TEMPLATES[tplType];
+      var ctx = _buildStudentCtxForMsg(r, window.buildSatHachLookupCache(), _getDefaultTuitionConfig());
+      var msg = _renderMsgTemplateForStudent(rawTpl, ctx, timeText);
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).catch(function () {});
+      }
+      // Tự động tích xanh Đã nhắn
+      var map = _zbLoadDoneMap();
+      map[maHV] = Date.now();
+      _zbSaveDoneMap(map);
+      window.renderZaloBroadcastTable();
+
+      var digits = String(ctx.prog.sdt || "").replace(/\D/g, "");
+      if (digits.length >= 9 && digits.charAt(0) !== "0") digits = "0" + digits;
+      if (digits.length >= 9) {
+        window.open("https://zalo.me/" + digits, "_blank", "noopener");
+      }
+      Swal.mixin({ toast: true, position: "top-end", showConfirmButton: false, timer: 1600 })
+        .fire({ icon: "success", title: "Đã copy tin & đánh dấu xong: " + (r[2] || maHV) });
+    };
+
+    window.copyZaloGroupAnnouncement = function () {
+      if (!_zbRows.length) return;
+      var tplType = document.getElementById("zbTemplateSelect").value || "GRAD";
+      var timeText = document.getElementById("zbTimeInput") ? document.getElementById("zbTimeInput").value.trim() : "";
+      var templates = _getActiveMsgTemplates();
+      var rawTpl = templates[tplType] || _DEFAULT_MSG_TEMPLATES[tplType];
+      var headerMsg = String(rawTpl)
+        .replace(/\{HO_TEN\}/g, "Quý Anh/Chị học viên")
+        .replace(/\{KHOA\}/g, _zbSourceTitle)
+        .replace(/\{HANG\}/g, "các hạng")
+        .replace(/\{MA_HV\}/g, "")
+        .replace(/\{THOI_GIAN\}/g, timeText || "...h..., ngày .../.../......")
+        .replace(/\{MON_THI_LAI\}/g, "(xem danh sách bên dưới)")
+        .replace(/\{CON_NO\}/g, "(theo thông báo kế toán)")
+        .replace(/\{VIETQR_LINK\}/g, "");
+
+      var listLines = ["", "📋 DANH SÁCH HỌC VIÊN (" + _zbRows.length + " HV):"];
+      _zbRows.forEach(function (r, i) {
+        listLines.push((i + 1) + ". " + (r[2] || "") + " — NS: " + (r[3] || "---") + " (Hạng " + (r[17] || r[8] || "") + ")");
+      });
+      var fullText = headerMsg.trim() + "\n" + listLines.join("\n");
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullText).then(function () {
+          Swal.fire({ icon: "success", title: "Đã copy thông báo gửi Nhóm Zalo!", text: "Dán trực tiếp (Ctrl+V) vào nhóm Zalo lớp.", timer: 2000, showConfirmButton: false });
+        });
+      }
+    };
+
+    window.resetZaloBroadcastChecklist = function () {
+      _zbSaveDoneMap({});
+      window.renderZaloBroadcastTable();
+      Swal.mixin({ toast: true, position: "top-end", showConfirmButton: false, timer: 1400 })
+        .fire({ icon: "info", title: "Đã đặt lại danh sách chưa nhắn!" });
+    };
+
+    /* ----- 11. QUÉT SỨC KHỎE & LÀM SẠCH DỮ LIỆU THÔNG MINH ----- */
+    var _dhReport = null;
+
+    function _scanDataHealth() {
+      var lk = window.buildSatHachLookupCache();
+      var cccdMap = {};
+      var phoneMap = {};
+      var badPhones = [];
+      var badCccds = [];
+      var passedNotGrad = [];
+      var missingPhotos = [];
+
+      (_fullData || []).forEach(function (r) {
+        if (!r || !r[1]) return;
+        var maHV = r[1];
+        var prog = window.getStudentProgressInfo(r, lk);
+        var cccd = String(r[4] || "").trim();
+        var cccdDigits = cccd.replace(/\D/g, "");
+
+        if (cccdDigits.length < 9 || (cccdDigits.length !== 9 && cccdDigits.length !== 12)) {
+          badCccds.push({ row: r, prog: prog, detail: cccd ? ("CCCD không chuẩn (" + cccdDigits.length + " số): " + cccd) : "Trống số CCCD" });
+        } else {
+          if (!cccdMap[cccdDigits]) cccdMap[cccdDigits] = [];
+          cccdMap[cccdDigits].push({ row: r, prog: prog });
+        }
+
+        var rawSdt = String(prog.sdt || "").trim();
+        if (rawSdt) {
+          var pDigits = rawSdt.replace(/\D/g, "");
+          if (pDigits.length === 9 && pDigits.charAt(0) !== "0") {
+            badPhones.push({ row: r, prog: prog, autoFixable: true, detail: "Thiếu số 0 đầu (" + rawSdt + " → 0" + pDigits + ")" });
+          } else if (pDigits.length === 11 && pDigits.indexOf("84") === 0) {
+            badPhones.push({ row: r, prog: prog, autoFixable: true, detail: "Định dạng 84 (" + rawSdt + " → 0" + pDigits.slice(2) + ")" });
+          } else if (pDigits.length < 10 || pDigits.length > 11) {
+            badPhones.push({ row: r, prog: prog, autoFixable: false, detail: "SĐT sai độ dài (" + rawSdt + ")" });
+          } else {
+            if (!phoneMap[pDigits]) phoneMap[pDigits] = [];
+            phoneMap[pDigits].push({ row: r, prog: prog });
+          }
+        }
+
+        if (prog.isDatSH && !prog.isGraduated) {
+          passedNotGrad.push({ row: r, prog: prog, detail: "Đã Đạt Sát hạch (" + (prog.shDate || "có kết quả") + ") nhưng chưa tick Đạt TN" });
+        }
+
+        if (!r[30]) {
+          missingPhotos.push({ row: r, prog: prog, detail: "Chưa có ảnh thẻ học viên" });
+        }
+      });
+
+      var dupCccds = [];
+      Object.keys(cccdMap).forEach(function (k) {
+        if (cccdMap[k].length > 1) {
+          cccdMap[k].forEach(function (item) {
+            dupCccds.push({ row: item.row, prog: item.prog, detail: "Trùng CCCD " + k + " (" + cccdMap[k].length + " hồ sơ)" });
+          });
+        }
+      });
+
+      var dupPhones = [];
+      Object.keys(phoneMap).forEach(function (k) {
+        if (phoneMap[k].length > 1) {
+          phoneMap[k].forEach(function (item) {
+            dupPhones.push({ row: item.row, prog: item.prog, detail: "Trùng SĐT " + k + " (" + phoneMap[k].length + " hồ sơ)" });
+          });
+        }
+      });
+
+      return {
+        dupCccds: dupCccds,
+        badPhones: badPhones,
+        dupPhones: dupPhones,
+        badCccds: badCccds,
+        passedNotGrad: passedNotGrad,
+        missingPhotos: missingPhotos
+      };
+    }
+
+    window.openDataHealthModal = function () {
+      _dhReport = _scanDataHealth();
+      var r = _dhReport;
+      var autoFixPhoneCount = r.badPhones.filter(function (x) { return x.autoFixable; }).length;
+      var autoFixTotal = autoFixPhoneCount + r.passedNotGrad.length;
+      document.getElementById("dhSummarySubtitle").innerHTML =
+        'Đã quét <b>' + (_fullData ? _fullData.length : 0) + '</b> hồ sơ • Có thể tự động sửa nhanh: <b class="text-success">' + autoFixTotal + ' lỗi</b> (' + autoFixPhoneCount + ' SĐT + ' + r.passedNotGrad.length + ' đồng bộ TN).';
+
+      var cards = [
+        { key: "passedNotGrad", title: "Đã Đạt SH nhưng quên tick TN", count: r.passedNotGrad.length, color: "#16a34a", icon: "fa-user-check", note: "Có thể bấm tự động đồng bộ TN ngay." },
+        { key: "badPhones", title: "SĐT thiếu số 0 / sai định dạng", count: r.badPhones.length, color: "#2563eb", icon: "fa-phone-slash", note: autoFixPhoneCount + " số sửa tự động được." },
+        { key: "dupCccds", title: "Hồ sơ trùng số CCCD", count: r.dupCccds.length, color: "#d97706", icon: "fa-clone", note: "HV đăng ký nhiều hạng hoặc nhập trùng." },
+        { key: "badCccds", title: "CCCD trống / không đủ 12 số", count: r.badCccds.length, color: "#dc2626", icon: "fa-id-card", note: "Cần rà soát tránh lỗi xuất báo cáo." },
+        { key: "dupPhones", title: "Hồ sơ dùng chung SĐT", count: r.dupPhones.length, color: "#7c3aed", icon: "fa-mobile-screen", note: "Kiểm tra người thân hoặc nhầm số." },
+        { key: "missingPhotos", title: "Hồ sơ thiếu ảnh thẻ", count: r.missingPhotos.length, color: "#64748b", icon: "fa-image", note: "Cần bổ sung ảnh để in thẻ & điểm danh." }
+      ];
+
+      document.getElementById("dhCardsGrid").innerHTML = cards.map(function (c) {
+        return '<div class="col-md-4 col-sm-6">' +
+          '<div class="alert-cat-card h-100 d-flex flex-column justify-content-between" style="border-left:4px solid ' + c.color + ';">' +
+            '<div>' +
+              '<div class="d-flex justify-content-between align-items-center mb-1">' +
+                '<i class="fas ' + c.icon + ' fs-5" style="color:' + c.color + ';"></i>' +
+                '<span class="fw-black fs-4" style="color:' + c.color + ';">' + c.count + '</span>' +
+              '</div>' +
+              '<div class="fw-bold text-dark small">' + c.title + '</div>' +
+              '<div class="text-muted" style="font-size:0.72rem;">' + c.note + '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-outline-dark btn-sm rounded-pill mt-2 fw-bold" style="font-size:0.72rem;" onclick="window.showDataHealthCategory(\'' + c.key + '\')">Xem chi tiết</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+
+      document.getElementById("dhDetailWrap").classList.add("d-none");
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("dataHealthModal")).show();
+    };
+
+    window.showDataHealthCategory = function (key) {
+      if (!_dhReport) _dhReport = _scanDataHealth();
+      var list = _dhReport[key] || [];
+      var titles = {
+        passedNotGrad: "Đã Đạt Sát hạch nhưng chưa tick Tốt nghiệp",
+        badPhones: "SĐT thiếu số 0 / sai định dạng",
+        dupCccds: "Hồ sơ trùng số CCCD",
+        badCccds: "CCCD trống hoặc sai số lượng chữ số",
+        dupPhones: "Hồ sơ dùng chung số điện thoại",
+        missingPhotos: "Hồ sơ thiếu ảnh chân dung"
+      };
+      document.getElementById("dhDetailTitle").innerText = (titles[key] || "Chi tiết") + " (" + list.length + " hồ sơ)";
+      document.getElementById("dhDetailBody").innerHTML = list.length ? list.slice(0, 200).map(function (it, i) {
+        var r = it.row;
+        return '<tr style="cursor:pointer;" onclick="window.showEditModal(\'' + escapeJs(r[1]) + '\', \'' + escapeJs(r[2]) + '\')">' +
+          '<td>' + (i + 1) + '</td>' +
+          '<td class="fw-bold">' + escapeHtml(r[2]) + '<div class="small text-muted" style="font-size:0.68rem;">' + escapeHtml(r[1]) + '</div></td>' +
+          '<td>' + escapeHtml(_courseNamesMap[r[16]] || r[16] || "") + '</td>' +
+          '<td>' + escapeHtml(r[4] || "---") + '</td>' +
+          '<td>' + escapeHtml(it.prog.sdt || "---") + '</td>' +
+          '<td class="text-danger fw-semibold">' + escapeHtml(it.detail) + '</td>' +
+        '</tr>';
+      }).join("") : '<tr><td colspan="6" class="text-center py-4 text-success fw-bold">Sạch sẽ! Không phát hiện lỗi nào ở mục này.</td></tr>';
+      document.getElementById("dhDetailWrap").classList.remove("d-none");
+    };
+
+    window.runDataHealthAutoFix = function () {
+      if (window.isViewOnlyUser && window.isViewOnlyUser()) {
+        Swal.fire({ icon: "info", title: "Tài khoản chỉ xem", text: "Bạn không có quyền sửa dữ liệu." });
+        return;
+      }
+      if (!_dhReport) _dhReport = _scanDataHealth();
+      var phoneIds = _dhReport.badPhones.filter(function (x) { return x.autoFixable; }).map(function (x) { return x.row[1]; });
+      var gradIds = _dhReport.passedNotGrad.map(function (x) { return x.row[1]; });
+      if (!phoneIds.length && !gradIds.length) {
+        Swal.fire("Dữ liệu đã chuẩn!", "Không có SĐT thiếu số 0 hay học viên quên tick TN cần tự động sửa.", "success");
+        return;
+      }
+      window.promptLogin("EDIT_STUDENT", function () {
+        Swal.fire({
+          title: "Xác nhận sửa nhanh dữ liệu?",
+          html: "Sẽ chuẩn hóa <b>" + phoneIds.length + "</b> SĐT và đồng bộ Đạt TN cho <b>" + gradIds.length + "</b> học viên đã Đạt Sát hạch.",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonText: "Thực hiện ngay",
+          cancelButtonText: "Hủy"
+        }).then(function (res) {
+          if (!res.isConfirmed) return;
+          toggleLoading(true);
+          google.script.run
+            .withSuccessHandler(function (resp) {
+              toggleLoading(false);
+              if (resp && resp.success) {
+                Swal.fire("Hoàn tất làm sạch!", "Đã chuẩn hóa " + resp.fixedPhones + " SĐT và đồng bộ TN cho " + resp.fixedGrads + " HV.", "success");
+                window.refreshData(true);
+                bootstrap.Modal.getInstance(document.getElementById("dataHealthModal")).hide();
+              } else {
+                Swal.fire("Lỗi", (resp && resp.message) || "Hãy cập nhật Code.gs mới lên Google Apps Script.", "error");
+              }
+            })
+            .withFailureHandler(function (err) { toggleLoading(false); showServerError(err); })
+            .batchFixDataHealth(phoneIds, gradIds, _loggedUser);
+        });
+      });
+    };
+
+    window.exportDataHealthExcel = function () {
+      if (!_dhReport) _dhReport = _scanDataHealth();
+      loadXlsx(function () {
+        var rows = [["Nhóm lỗi", "Mã HV", "Họ và Tên", "Khóa", "CCCD", "SĐT", "Chi tiết"]];
+        var map = [
+          ["Quên tick TN", _dhReport.passedNotGrad],
+          ["SĐT sai định dạng", _dhReport.badPhones],
+          ["Trùng CCCD", _dhReport.dupCccds],
+          ["CCCD sai/trống", _dhReport.badCccds],
+          ["Trùng SĐT", _dhReport.dupPhones],
+          ["Thiếu ảnh thẻ", _dhReport.missingPhotos]
+        ];
+        map.forEach(function (pair) {
+          pair[1].forEach(function (it) {
+            rows.push([pair[0], it.row[1], it.row[2], _courseNamesMap[it.row[16]] || it.row[16], it.row[4], it.prog.sdt || "", it.detail]);
+          });
+        });
+        var ws = XLSX.utils.aoa_to_sheet(rows);
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "DataHealth");
+        XLSX.writeFile(wb, "BaoCao_SucKhoe_DuLieu_" + new Date().toISOString().slice(0, 10) + ".xlsx");
+      });
+    };
+
+    /* ----- 12. BÁO CÁO ĐIỀU HÀNH TỰ ĐỘNG (TELEGRAM / EMAIL) TRONG ADMIN CENTER ----- */
+    window.loadAdminDigestConfig = function () {
+      var stEl = document.getElementById("admDigestStatusInfo");
+      if (stEl) stEl.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Đang tải cấu hình báo cáo tự động...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.success && res.config) {
+            var c = res.config;
+            document.getElementById("admDigestTgToken").value = c.telegramBotToken || "";
+            document.getElementById("admDigestTgChat").value = c.telegramChatId || "";
+            document.getElementById("admDigestEmails").value = c.emailRecipients || "";
+            document.getElementById("admDigestSchedule").value = c.scheduleMode || "OFF";
+            var modeText = c.activeTriggerMode === "DAILY_18"
+              ? "Đang BẬT (Hằng ngày 18:00)"
+              : (c.activeTriggerMode === "WEEKLY_MON_8" ? "Đang BẬT (Sáng Thứ 2 lúc 08:00)" : "Đang TẮT");
+            if (stEl) stEl.innerHTML = '<i class="fas fa-circle-check text-success me-1"></i>Trạng thái lịch tự động: <b>' + modeText + '</b>';
+          } else if (stEl) {
+            stEl.innerHTML = '<span class="text-danger">' + escapeHtml((res && res.message) || "Hãy cập nhật Code.gs mới lên Google Apps Script.") + '</span>';
+          }
+        })
+        .withFailureHandler(function () {
+          if (stEl) stEl.innerHTML = '<span class="text-danger">Hãy cập nhật Code.gs mới lên Google Apps Script để dùng Báo cáo tự động.</span>';
+        })
+        .getDigestConfig(_loggedUser);
+    };
+
+    window.saveAdminDigestConfigFromUI = function () {
+      var payload = {
+        telegramBotToken: document.getElementById("admDigestTgToken").value.trim(),
+        telegramChatId: document.getElementById("admDigestTgChat").value.trim(),
+        emailRecipients: document.getElementById("admDigestEmails").value.trim(),
+        scheduleMode: document.getElementById("admDigestSchedule").value
+      };
+      toggleLoading(true);
+      google.script.run
+        .withSuccessHandler(function (res) {
+          toggleLoading(false);
+          if (res && res.success) {
+            Swal.fire({ icon: "success", title: "Đã lưu cấu hình & lịch báo cáo!", timer: 1600, showConfirmButton: false });
+            window.loadAdminDigestConfig();
+          } else {
+            Swal.fire("Lỗi", (res && res.message) || "Không thể lưu cấu hình", "error");
+          }
+        })
+        .withFailureHandler(function (err) { toggleLoading(false); showServerError(err); })
+        .saveDigestConfig(payload, _loggedUser);
+    };
+
+    window.sendAdminDigestTestNow = function () {
+      toggleLoading(true);
+      google.script.run
+        .withSuccessHandler(function (res) {
+          toggleLoading(false);
+          if (res && res.success) {
+            Swal.fire({
+              icon: "success",
+              title: "Đã gửi báo cáo thành công!",
+              html: '<div class="small text-start mb-2">Kênh đã gửi: <b>' + escapeHtml((res.channels || []).join(", ")) + '</b></div>' +
+                    '<pre class="text-start bg-light p-2 rounded border" style="font-size:0.75rem;max-height:260px;overflow:auto;white-space:pre-wrap;">' + escapeHtml(res.preview || "") + '</pre>'
+            });
+          } else {
+            Swal.fire("Không gửi được", (res && res.message) || "Kiểm tra lại Bot Token / Chat ID / Email hoặc cập nhật Code.gs mới.", "warning");
+          }
+        })
+        .withFailureHandler(function (err) { toggleLoading(false); showServerError(err); })
+        .sendExecutiveDigestNow(_loggedUser, false);
+    };
+
+    /* ----- 13. LỊCH ĐÀO TẠO & LỊCH THI TRỰC QUAN (CALENDAR VIEW) ----- */
+    var _calYear = new Date().getFullYear();
+    var _calMonth = new Date().getMonth();
+    var _calEventsByIso = {};
+    var _calSelectedIso = "";
+
+    function _dmyToIso(dmy) {
+      var p = String(dmy || "").trim().split("/");
+      if (p.length !== 3) return "";
+      var d = parseInt(p[0], 10), m = parseInt(p[1], 10), y = parseInt(p[2], 10);
+      if (!d || !m || !y || y < 2000) return "";
+      return y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+    }
+
+    function _buildCalendarEvents() {
+      var map = {};
+      function addEv(iso, ev) {
+        if (!iso) return;
+        if (!map[iso]) map[iso] = [];
+        map[iso].push(ev);
+      }
+      var kgSeen = {}, bgSeen = {}, tnSeen = {};
+      (_fullData || []).forEach(function (r) {
+        if (!r || !r[1]) return;
+        var mk = r[16] || "";
+        var tenK = _courseNamesMap[mk] || mk;
+        var kgIso = _dmyToIso(r[22]);
+        if (kgIso && mk && !kgSeen[kgIso + "_" + mk]) {
+          kgSeen[kgIso + "_" + mk] = true;
+          addEv(kgIso, { type: "KG", label: "KG: " + tenK, maKhoa: mk, tenKhoa: tenK, dateDmy: r[22] });
+        }
+        var bgIso = _dmyToIso(r[23]);
+        if (bgIso && mk && !bgSeen[bgIso + "_" + mk]) {
+          bgSeen[bgIso + "_" + mk] = true;
+          addEv(bgIso, { type: "BG", label: "BG: " + tenK, maKhoa: mk, tenKhoa: tenK, dateDmy: r[23] });
+        }
+        var ex = (_extraData && _extraData.sdtDm && _extraData.sdtDm[r[1]]) || {};
+        var tnDmy = ex.ngayTN || (_extraData && _extraData.courseGrad && _extraData.courseGrad[mk]) || "";
+        var tnIso = _dmyToIso(tnDmy);
+        if (tnIso && mk && !tnSeen[tnIso + "_" + mk]) {
+          tnSeen[tnIso + "_" + mk] = true;
+          addEv(tnIso, { type: "TN", label: "TN: " + tenK, maKhoa: mk, tenKhoa: tenK, dateDmy: tnDmy });
+        }
+      });
+
+      var shByDate = {};
+      (window._shData || []).forEach(function (row) {
+        if (!row) return;
+        var dt = String(row[11] || "").trim();
+        var iso = _dmyToIso(dt);
+        if (!iso) return;
+        if (!shByDate[iso]) shByDate[iso] = { dateDmy: dt, count: 0, cccds: {} };
+        shByDate[iso].count++;
+        if (row[3]) shByDate[iso].cccds[String(row[3]).trim().replace(/^0+/, "")] = true;
+      });
+      Object.keys(shByDate).forEach(function (iso) {
+        var info = shByDate[iso];
+        addEv(iso, { type: "SH", label: "SH (" + info.count + " HV)", count: info.count, dateDmy: info.dateDmy, cccds: info.cccds });
+      });
+      return map;
+    }
+
+    window.openCalendarModal = function () {
+      _calEventsByIso = _buildCalendarEvents();
+      var now = new Date();
+      _calYear = now.getFullYear();
+      _calMonth = now.getMonth();
+      _calSelectedIso = "";
+      document.getElementById("calDayDetailBox").classList.add("d-none");
+      window.renderCalendarView();
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("calendarViewModal")).show();
+    };
+
+    window.shiftCalendarMonth = function (delta) {
+      _calMonth += delta;
+      if (_calMonth < 0) { _calMonth = 11; _calYear--; }
+      if (_calMonth > 11) { _calMonth = 0; _calYear++; }
+      window.renderCalendarView();
+    };
+
+    window.jumpCalendarToday = function () {
+      var now = new Date();
+      _calYear = now.getFullYear();
+      _calMonth = now.getMonth();
+      window.renderCalendarView();
+    };
+
+    window.renderCalendarView = function () {
+      var enabled = {};
+      document.querySelectorAll(".cal-type-chk").forEach(function (chk) { if (chk.checked) enabled[chk.value] = true; });
+      document.getElementById("calMonthTitle").innerText = "Tháng " + (_calMonth + 1) + " / " + _calYear;
+
+      var firstDay = new Date(_calYear, _calMonth, 1);
+      var startDow = (firstDay.getDay() + 6) % 7; // Monday = 0
+      var daysInMonth = new Date(_calYear, _calMonth + 1, 0).getDate();
+      var todayIso = new Date().getFullYear() + "-" + String(new Date().getMonth() + 1).padStart(2, "0") + "-" + String(new Date().getDate()).padStart(2, "0");
+
+      var cells = [];
+      for (var blank = 0; blank < startDow; blank++) {
+        cells.push('<div class="cal-cell cal-other"></div>');
+      }
+      var clsMap = { KG: "cal-ev-kg", BG: "cal-ev-bg", TN: "cal-ev-tn", SH: "cal-ev-sh" };
+      for (var d = 1; d <= daysInMonth; d++) {
+        var iso = _calYear + "-" + String(_calMonth + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+        var evs = (_calEventsByIso[iso] || []).filter(function (e) { return !!enabled[e.type]; });
+        var cls = "cal-cell" + (iso === todayIso ? " cal-today" : "") + (iso === _calSelectedIso ? " cal-selected" : "");
+        var evHtml = evs.slice(0, 3).map(function (e) {
+          return '<div class="cal-ev-pill ' + (clsMap[e.type] || "") + '" title="' + escapeHtml(e.label) + '">' + escapeHtml(e.label) + '</div>';
+        }).join("");
+        if (evs.length > 3) evHtml += '<div class="small text-muted fw-bold" style="font-size:0.6rem;">+' + (evs.length - 3) + ' mục khác</div>';
+        cells.push('<div class="' + cls + '" onclick="window.showCalendarDayDetail(\'' + iso + '\')"><div class="cal-day-num">' + d + '</div>' + evHtml + '</div>');
+      }
+      document.getElementById("calDaysGrid").innerHTML = cells.join("");
+    };
+
+    window.showCalendarDayDetail = function (iso) {
+      _calSelectedIso = iso;
+      window.renderCalendarView();
+      var p = iso.split("-");
+      var dmy = p[2] + "/" + p[1] + "/" + p[0];
+      var evs = _calEventsByIso[iso] || [];
+      document.getElementById("calDayDetailTitle").innerText = "Sự kiện ngày " + dmy + " (" + evs.length + " mục)";
+      var box = document.getElementById("calDayDetailBox");
+      box.classList.remove("d-none");
+
+      if (!evs.length) {
+        document.getElementById("calDayDetailList").innerHTML = '<div class="text-muted small py-2">Không có lịch khai giảng, bế giảng, tốt nghiệp hay sát hạch trong ngày này.</div>';
+        return;
+      }
+
+      document.getElementById("calDayDetailList").innerHTML = evs.map(function (e, idx) {
+        var badge = e.type === "KG" ? '<span class="badge bg-primary">Khai giảng</span>'
+          : (e.type === "BG" ? '<span class="badge bg-warning text-dark">Bế giảng</span>'
+          : (e.type === "TN" ? '<span class="badge bg-success">Tốt nghiệp</span>'
+          : '<span class="badge bg-danger">Sát hạch</span>'));
+        return '<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-2.5 rounded-3 border bg-light">' +
+          '<div>' + badge + ' <b class="ms-1">' + escapeHtml(e.label) + '</b></div>' +
+          '<div class="d-flex gap-1.5 flex-wrap">' +
+            (e.maKhoa ? '<button type="button" class="btn btn-outline-primary btn-sm rounded-pill py-0 px-2.5 fw-bold" style="font-size:0.72rem;" onclick="bootstrap.Modal.getInstance(document.getElementById(\'calendarViewModal\')).hide(); window.selectCourse(\'' + escapeJs(e.maKhoa) + '\', \'' + escapeJs(e.tenKhoa) + '\');">Mở khóa</button>' : '') +
+            '<button type="button" class="btn btn-sm rounded-pill py-0 px-2.5 fw-bold text-white" style="font-size:0.72rem;background:#0068ff;" onclick="window.openCalendarEventBroadcast(\'' + iso + '\',' + idx + ')"><i class="fas fa-paper-plane me-1"></i>Nhắn Zalo</button>' +
+            '<button type="button" class="btn btn-dark btn-sm rounded-pill py-0 px-2.5 fw-bold" style="font-size:0.72rem;" onclick="window.printCalendarEventAttendance(\'' + iso + '\',' + idx + ')"><i class="fas fa-clipboard-list me-1"></i>Điểm danh A4</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    };
+
+    function _getRowsForCalendarEvent(iso, idx) {
+      var ev = (_calEventsByIso[iso] || [])[idx];
+      if (!ev) return { rows: [], ev: null };
+      if (ev.maKhoa) {
+        return { rows: (_fullData || []).filter(function (r) { return r && r[16] === ev.maKhoa; }), ev: ev };
+      }
+      if (ev.cccds) {
+        return {
+          rows: (_fullData || []).filter(function (r) {
+            if (!r || !r[4]) return false;
+            return !!ev.cccds[String(r[4]).trim().replace(/^0+/, "")];
+          }),
+          ev: ev
+        };
+      }
+      return { rows: [], ev: ev };
+    }
+
+    window.openCalendarEventBroadcast = function (iso, idx) {
+      var res = _getRowsForCalendarEvent(iso, idx);
+      if (!res.ev || !res.rows.length) { Swal.fire("Không có danh sách", "Không khớp học viên trong CSDL chính.", "info"); return; }
+      var tpl = res.ev.type === "SH" ? "SH" : "GRAD";
+      window.openZaloBroadcastModal("CUSTOM", res.rows, res.ev.label + " (" + res.ev.dateDmy + ")", tpl);
+    };
+
+    window.printCalendarEventAttendance = function (iso, idx) {
+      var res = _getRowsForCalendarEvent(iso, idx);
+      if (!res.ev || !res.rows.length) { Swal.fire("Không có danh sách", "Không khớp học viên trong CSDL chính.", "info"); return; }
+      window.printAttendanceSheet("CUSTOM", res.rows, res.ev.label + " — NGÀY " + res.ev.dateDmy);
+    };
+
+    /* ----- 14. VIETQR ĐỘNG CHO HỌC PHÍ / PHIẾU THU ----- */
+    function _getBankConfig() {
+      var local = {};
+      try { local = JSON.parse(localStorage.getItem("ASEAN_BANK_CONFIG_V1") || "{}") || {}; } catch (e) {}
+      var srv = (_extraData && _extraData.bankConfig) || {};
+      return {
+        bankId: srv.bankId || local.bankId || "",
+        accountNo: srv.accountNo || local.accountNo || "",
+        accountName: srv.accountName || local.accountName || "TRUONG TCN TONG HOP ASEAN",
+        template: srv.template || local.template || "compact2"
+      };
+    }
+
+    function _removeVnAccents(str) {
+      return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "D").replace(/[^A-Za-z0-9 ]/g, " ").replace(/\s+/g, " ").trim().toUpperCase();
+    }
+
+    function _buildVietQrUrl(amount, addInfo) {
+      var cfg = _getBankConfig();
+      if (!cfg.bankId || !cfg.accountNo) return "";
+      var amt = Math.max(0, Math.round(Number(amount) || 0));
+      var info = _removeVnAccents(addInfo).slice(0, 50);
+      var name = _removeVnAccents(cfg.accountName).slice(0, 50);
+      return "https://img.vietqr.io/image/" + encodeURIComponent(cfg.bankId) + "-" + encodeURIComponent(cfg.accountNo) + "-" + encodeURIComponent(cfg.template || "compact2") + ".png?amount=" + amt + "&addInfo=" + encodeURIComponent(info) + "&accountName=" + encodeURIComponent(name);
+    }
+
+    window.saveBankConfigFromUI = function () {
+      if (window.isViewOnlyUser && window.isViewOnlyUser()) {
+        Swal.fire({ icon: "info", title: "Tài khoản chỉ xem", text: "Bạn không có quyền cấu hình tài khoản ngân hàng." });
+        return;
+      }
+      window.promptLogin("ACCOUNTING", function () {
+        var cfg = {
+          bankId: document.getElementById("bankCfgId").value.trim(),
+          accountNo: document.getElementById("bankCfgAccNo").value.trim(),
+          accountName: document.getElementById("bankCfgAccName").value.trim() || "TRUONG TCN TONG HOP ASEAN",
+          template: "compact2"
+        };
+        try { localStorage.setItem("ASEAN_BANK_CONFIG_V1", JSON.stringify(cfg)); } catch (e) {}
+        if (!_extraData) _extraData = {};
+        _extraData.bankConfig = cfg;
+
+        if (google.script && google.script.run && google.script.run.saveBankConfig) {
+          toggleLoading(true);
+          google.script.run
+            .withSuccessHandler(function (res) {
+              toggleLoading(false);
+              if (res && res.success) {
+                if (res.config) _extraData.bankConfig = res.config;
+                Swal.fire({ icon: "success", title: "Đã lưu tài khoản VietQR!", timer: 1500, showConfirmButton: false });
+              } else {
+                Swal.fire("Đã lưu tạm", (res && res.message) || "Hãy cập nhật Code.gs mới để lưu chung.", "info");
+              }
+            })
+            .withFailureHandler(function () {
+              toggleLoading(false);
+              Swal.fire("Đã lưu trên máy này", "Hãy cập nhật Code.gs mới để đồng bộ tài khoản VietQR cho mọi máy.", "info");
+            })
+            .saveBankConfig(cfg, _loggedUser);
+        } else {
+          Swal.fire({ icon: "success", title: "Đã lưu tài khoản VietQR!", timer: 1400, showConfirmButton: false });
+        }
+      });
+    };
+
+    window.previewBankConfigQr = function () {
+      var bId = document.getElementById("bankCfgId").value.trim();
+      var accNo = document.getElementById("bankCfgAccNo").value.trim();
+      var accName = document.getElementById("bankCfgAccName").value.trim() || "TRUONG TCN TONG HOP ASEAN";
+      if (!bId || !accNo) {
+        Swal.fire("Thiếu thông tin", "Vui lòng chọn Ngân hàng và nhập Số tài khoản.", "warning");
+        return;
+      }
+      var url = "https://img.vietqr.io/image/" + encodeURIComponent(bId) + "-" + encodeURIComponent(accNo) + "-compact2.png?amount=1000000&addInfo=" + encodeURIComponent("HOC PHI ASEAN TEST") + "&accountName=" + encodeURIComponent(_removeVnAccents(accName));
+      Swal.fire({
+        title: "Xem thử mã VietQR",
+        html: '<img src="' + url + '" style="max-width:260px;border-radius:12px;border:1px solid #e2e8f0;" /><div class="small text-muted mt-2">Thử quét bằng app ngân hàng để kiểm tra đúng Tên &amp; STK.</div>'
+      });
+    };
+
+    var _lastAccVietQrUrl = "";
+    window.toggleAccountingVietQr = function () {
+      var wrap = document.getElementById("accVietQrWrap");
+      if (!wrap) return;
+      var cfg = _getBankConfig();
+      if (!cfg.bankId || !cfg.accountNo) {
+        Swal.fire({
+          icon: "info",
+          title: "Chưa cấu hình tài khoản VietQR",
+          text: "Vào Báo cáo Tài chính → Định mức & Công nợ → nhập Ngân hàng & Số tài khoản Trường ASEAN trước nhé."
+        });
+        return;
+      }
+      var hoTen = document.getElementById("accStudentName") ? document.getElementById("accStudentName").innerText.trim() : "";
+      var hang = document.getElementById("accStudentCategory") ? document.getElementById("accStudentCategory").innerText.trim() : "";
+      var khoa = document.getElementById("accCourseName") ? document.getElementById("accCourseName").innerText.trim() : "";
+      var paid = _parseVndNum(document.getElementById("accHp1").value) + _parseVndNum(document.getElementById("accHp2").value);
+      var exp = _getExpectedTuitionForGrade(hang, _getDefaultTuitionConfig());
+      var debt = Math.max(0, exp - paid);
+      var amount = debt > 0 ? debt : (_parseVndNum(document.getElementById("accLpsh").value) || 0);
+      var noteText = (debt > 0 ? "HP " : "LP ") + hoTen + " " + khoa;
+      _lastAccVietQrUrl = _buildVietQrUrl(amount, noteText);
+      document.getElementById("accVietQrImg").src = _lastAccVietQrUrl;
+      document.getElementById("accVietQrCaption").innerHTML = "Số tiền: <b class='text-danger'>" + (amount > 0 ? _fmtVnd(amount) : "Tự nhập") + "</b> • Nội dung: <b>" + escapeHtml(_removeVnAccents(noteText).slice(0, 50)) + "</b>";
+      wrap.classList.toggle("d-none");
+    };
+
+    window.copyCurrentVietQrLink = function () {
+      if (!_lastAccVietQrUrl) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(_lastAccVietQrUrl).then(function () {
+          Swal.mixin({ toast: true, position: "top-end", showConfirmButton: false, timer: 1800 })
+            .fire({ icon: "success", title: "Đã copy link ảnh VietQR gửi học viên!" });
+        });
+      }
+    };
+
+    var accModalEl = document.getElementById("accountingModal");
+    if (accModalEl) {
+      accModalEl.addEventListener("hidden.bs.modal", function () {
+        var w = document.getElementById("accVietQrWrap");
+        if (w) w.classList.add("d-none");
+      });
+    }
+
+    /* ----- 15. IN BẢNG ĐIỂM DANH PHÒNG THI / KÝ NHẬN BÀI THI CHUẨN A4 ----- */
+    window.printAttendanceSheet = function (sourceType, customRows, customTitle) {
+      var rows = [];
+      var subtitle = "";
+      if (Array.isArray(customRows)) {
+        rows = customRows;
+        subtitle = customTitle || "";
+      } else {
+        rows = (_lastRenderedTableRows && _lastRenderedTableRows.length) ? _lastRenderedTableRows.slice() : (_fullData || []).slice();
+        var cf = document.getElementById("courseFilter") ? document.getElementById("courseFilter").value : "";
+        subtitle = cf ? ("KHÓA: " + (_courseNamesMap[cf] || cf)) : "DANH SÁCH HỌC VIÊN ĐANG LỌC";
+      }
+      if (!rows.length) {
+        Swal.fire("Không có dữ liệu", "Danh sách trống, không thể tạo bảng điểm danh.", "info");
+        return;
+      }
+
+      var now = new Date();
+      var trs = rows.map(function (r, i) {
+        var thumb = getGoogleDriveThumb_(r[30]);
+        var imgTag = r[30]
+          ? '<img src="' + thumb + '" referrerpolicy="no-referrer" style="width:30px;height:38px;object-fit:cover;border-radius:3px;border:1px solid #cbd5e1;" />'
+          : '<div style="width:30px;height:38px;border:1px dashed #cbd5e1;margin:0 auto;"></div>';
+        return '<tr>' +
+          '<td style="text-align:center;">' + (i + 1) + '</td>' +
+          '<td style="text-align:center;padding:2px;">' + imgTag + '</td>' +
+          '<td style="font-weight:700;">' + escapeHtml(r[2] || "") + '<div style="font-size:8.5pt;font-weight:400;color:#475569;">' + escapeHtml(r[1] || "") + '</div></td>' +
+          '<td style="text-align:center;">' + escapeHtml(r[3] || "") + '</td>' +
+          '<td style="text-align:center;">' + escapeHtml(r[4] || "") + '</td>' +
+          '<td style="text-align:center;font-weight:700;">' + escapeHtml(r[17] || r[8] || "") + '</td>' +
+          '<td></td>' +
+          '<td></td>' +
+        '</tr>';
+      }).join("");
+
+      var html = '<!doctype html><html><head><meta charset="utf-8"><title>Bảng Điểm Danh - ASEAN</title>' +
+        '<style>@page{size:A4 portrait;margin:10mm}body{font-family:"Times New Roman",serif;font-size:10.5pt;color:#0f172a;margin:0}' +
+        '.top{display:flex;justify-content:space-between;text-align:center;margin-bottom:10px}' +
+        '.title{text-align:center;font-size:14pt;font-weight:900;margin:8px 0 3px;text-transform:uppercase}' +
+        '.sub{text-align:center;font-size:10.5pt;font-weight:700;margin-bottom:10px}' +
+        'table{width:100%;border-collapse:collapse;font-size:9.8pt}th,td{border:1px solid #334155;padding:4px 6px;vertical-align:middle}' +
+        'th{background:#f1f5f9;text-align:center;font-weight:700}tr{page-break-inside:avoid}' +
+        '.sigs{display:flex;justify-content:space-around;text-align:center;margin-top:20px;page-break-inside:avoid}</style></head><body>' +
+        '<div class="top"><div><b>TRƯỜNG TRUNG CẤP NGHỀ TỔNG HỢP ASEAN</b><div style="font-size:9.5pt;">Phòng Đào tạo — Hotline: 0905 01 21 31</div></div>' +
+        '<div><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><div style="font-size:10pt;font-weight:700;text-decoration:underline;">Độc lập - Tự do - Hạnh phúc</div></div></div>' +
+        '<div class="title">DANH SÁCH ĐIỂM DANH / KÝ NHẬN BÀI THI</div>' +
+        '<div class="sub">' + escapeHtml(subtitle) + ' — Sĩ số: ' + rows.length + ' học viên</div>' +
+        '<table><thead><tr><th width="34">STT</th><th width="42">Ảnh</th><th>Họ và Tên / Mã HV</th><th width="78">Ngày sinh</th><th width="96">Số CCCD</th><th width="46">Hạng</th><th width="86">Ký tên</th><th width="92">Ghi chú</th></tr></thead>' +
+        '<tbody>' + trs + '</tbody></table>' +
+        '<div class="sigs"><div><b>Thư ký / Giám thị</b><div style="font-size:9pt;font-style:italic;">(Ký, ghi rõ họ tên)</div></div>' +
+        '<div><i>Quảng Trị, ngày ' + now.getDate() + ' tháng ' + (now.getMonth() + 1) + ' năm ' + now.getFullYear() + '</i><br><b>Đại diện Hội đồng / Lãnh đạo</b><div style="font-size:9pt;font-style:italic;">(Ký tên, đóng dấu)</div></div></div>' +
+        '</body></html>';
+
+      var w = window.open("", "_blank", "width=920,height=740");
+      if (!w) { Swal.fire("Bị chặn Pop-up", "Vui lòng cho phép mở cửa sổ mới để in bảng điểm danh.", "warning"); return; }
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(function () { w.print(); }, 600);
+    };
+
+    /* ----- 16. COMMAND PALETTE (CTRL+K), VOICE SEARCH TIẾNG VIỆT & DARK MODE ----- */
+    var _cmdItems = [];
+    var _cmdActiveIdx = 0;
+
+    function _getCmdActions() {
+      var list = [
+        { icon: "fa-calendar-days text-success", title: "Mở Lịch Đào tạo & Lịch Thi (Calendar)", sub: "Xem lịch Khai giảng, Bế giảng, TN, Sát hạch", kw: "lich thi calendar khai giang be giang", run: function () { window.openCalendarModal(); } },
+        { icon: "fa-paper-plane text-primary", title: "Nhắn Zalo Hàng loạt + Checklist", sub: "Gửi thông báo theo mẫu & tích đã nhắn", kw: "nhan zalo hang loat broadcast tin nhan", run: function () { window.openZaloBroadcastModal("FILTERED"); } },
+        { icon: "fa-bell text-danger", title: "Trung tâm Cảnh báo & Nhắc việc", sub: "Khóa quá hạn, trượt SH, thiếu thông tin, công nợ", kw: "canh bao nhac viec qua han", run: function () { window.openSmartAlertsModal(); } },
+        { icon: "fa-stethoscope text-success", title: "Quét Sức khỏe & Làm sạch Dữ liệu", sub: "Tìm trùng CCCD, SĐT thiếu số 0, quên tick TN", kw: "quet loi suc khoe du lieu trung cccd", run: function () { window.openDataHealthModal(); } },
+        { icon: "fa-chart-column text-primary", title: "Biểu đồ Phân tích & KPI Đầu mối", sub: "Biểu đồ tháng, hạng, 4 môn SH & xếp hạng đầu mối", kw: "bieu do chart kpi dau moi thong ke", run: function () { window.openChartsDashboardModal(); } },
+        { icon: "fa-coins text-warning", title: "Định mức Học phí, Công nợ & VietQR", sub: "Cấu hình học phí theo hạng & tài khoản ngân hàng VietQR", kw: "hoc phi cong no vietqr ngan hang ke toan", run: function () { window.openTuitionConfigModal(); } },
+        { icon: "fa-clipboard-check text-dark", title: "In Bảng Điểm danh Phòng thi A4", sub: "Xuất bảng điểm danh kèm ảnh thẻ & ô ký tên", kw: "diem danh a4 phong thi ky ten", run: function () { window.printAttendanceSheet("FILTERED"); } },
+        { icon: "fa-qrcode text-info", title: "Quét Mã QR Thẻ Học Viên bằng Camera", sub: "Mở camera quét mã QR tìm hồ sơ tức thì", kw: "quet qr camera the hoc vien", run: function () { window.openQrScannerModal(); } },
+        { icon: "fa-file-signature text-success", title: "Quản lý Sát hạch", sub: "Xem & nhập kết quả thi sát hạch", kw: "sat hach ket qua thi", run: function () { window.showExaminationManagement(); } },
+        { icon: "fa-moon text-primary", title: "Bật / Tắt Chế độ Nền tối (Dark Mode)", sub: "Chuyển đổi giao diện sáng / tối dịu mắt", kw: "dark mode nen toi giao dien sang", run: function () { window.toggleDarkMode(); } },
+        { icon: "fa-sync-alt text-info", title: "Làm mới dữ liệu & Cập nhật ứng dụng", sub: "Đồng bộ Google Sheet & tải phiên bản mới", kw: "lam moi refresh cap nhat dong bo", run: function () { window.hardRefreshApp(); } }
+      ];
+      if (_loggedUser && String(_loggedUser.username || "").toLowerCase().trim() === "maitruongan") {
+        list.push({ icon: "fa-shield-halved text-warning", title: "Trung tâm Quản trị (Users / Logs / Backup / Telegram)", sub: "Quản lý tài khoản, nhật ký, sao lưu & báo cáo tự động", kw: "quan tri admin user log backup telegram", run: function () { window.openAdminCenterModal(); } });
+      }
+      return list;
+    }
+
+    window.openCmdPalette = function () {
+      var inp = document.getElementById("cmdPaletteInput");
+      if (inp) inp.value = "";
+      _cmdActiveIdx = 0;
+      window.renderCmdPaletteResults();
+      var m = bootstrap.Modal.getOrCreateInstance(document.getElementById("cmdPaletteModal"));
+      m.show();
+      setTimeout(function () { if (inp) inp.focus(); }, 180);
+    };
+
+    window.renderCmdPaletteResults = function () {
+      var qRaw = document.getElementById("cmdPaletteInput") ? document.getElementById("cmdPaletteInput").value.trim() : "";
+      var qNorm = normalizeTextForSearch(qRaw);
+      _cmdItems = [];
+
+      // 1. Lệnh chức năng
+      _getCmdActions().forEach(function (act) {
+        if (!qNorm || normalizeTextForSearch(act.title + " " + act.sub + " " + act.kw).indexOf(qNorm) !== -1) {
+          _cmdItems.push({ kind: "ACTION", icon: act.icon, title: act.title, sub: act.sub, badge: "Chức năng", run: act.run });
+        }
+      });
+
+      // 2. Nếu có từ khóa -> tìm nhanh Khóa học & Học viên
+      if (qNorm.length >= 2) {
+        (_courses || []).forEach(function (mk) {
+          var lbl = _courseNamesMap[mk] || mk;
+          if (normalizeTextForSearch(mk + " " + lbl).indexOf(qNorm) !== -1) {
+            _cmdItems.push({
+              kind: "COURSE", icon: "fa-layer-group text-primary", title: "Khóa: " + lbl, sub: "Mã khóa: " + mk, badge: "Khóa học",
+              run: function () { window.selectCourse(mk, lbl); }
+            });
+          }
+        });
+        var stuHits = 0;
+        for (var i = 0; i < (_fullData || []).length && stuHits < 12; i++) {
+          var r = _fullData[i];
+          if (!r || !r[1]) continue;
+          var ex = (_extraData && _extraData.sdtDm && _extraData.sdtDm[r[1]]) || {};
+          var hay = normalizeTextForSearch([r[2], r[1], r[4], ex.sdt, ex.dm].join(" "));
+          if (hay.indexOf(qNorm) !== -1) {
+            stuHits++;
+            (function (rowRef, sdtRef) {
+              _cmdItems.push({
+                kind: "STUDENT", icon: "fa-user-graduate text-success", title: rowRef[2],
+                sub: (_courseNamesMap[rowRef[16]] || rowRef[16] || "") + " • CCCD: " + (rowRef[4] || "---") + (sdtRef ? (" • SĐT: " + sdtRef) : ""),
+                badge: rowRef[17] || rowRef[8] || "HV",
+                run: function () { window.showEditModal(rowRef[1], rowRef[2]); }
+              });
+            })(r, ex.sdt || "");
+          }
+        }
+      }
+
+      if (_cmdActiveIdx >= _cmdItems.length) _cmdActiveIdx = 0;
+      var box = document.getElementById("cmdPaletteResults");
+      if (!box) return;
+      box.innerHTML = _cmdItems.length ? _cmdItems.slice(0, 24).map(function (it, idx) {
+        return '<div class="cmd-item' + (idx === _cmdActiveIdx ? ' active' : '') + '" onclick="window.execCmdPaletteItem(' + idx + ')">' +
+          '<div class="d-flex align-items-center gap-2 min-w-0">' +
+            '<i class="fas ' + it.icon + ' fs-6 flex-shrink-0" style="width:22px;text-align:center;"></i>' +
+            '<div class="min-w-0"><div class="fw-bold text-dark text-truncate" style="font-size:0.86rem;">' + escapeHtml(it.title) + '</div>' +
+            '<div class="small text-muted text-truncate" style="font-size:0.72rem;">' + escapeHtml(it.sub) + '</div></div>' +
+          '</div>' +
+          '<span class="badge bg-light text-secondary border flex-shrink-0" style="font-size:0.66rem;">' + escapeHtml(it.badge) + '</span>' +
+        '</div>';
+      }).join("") : '<div class="text-center py-4 text-muted small">Không tìm thấy học viên, khóa học hay chức năng phù hợp.</div>';
+    };
+
+    window.execCmdPaletteItem = function (idx) {
+      var item = _cmdItems[idx];
+      if (!item) return;
+      var m = bootstrap.Modal.getInstance(document.getElementById("cmdPaletteModal"));
+      if (m) m.hide();
+      setTimeout(function () { if (typeof item.run === "function") item.run(); }, 120);
+    };
+
+    window.onCmdPaletteKeydown = function (e) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        _cmdActiveIdx = Math.min(_cmdItems.length - 1, _cmdActiveIdx + 1);
+        window.renderCmdPaletteResults();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        _cmdActiveIdx = Math.max(0, _cmdActiveIdx - 1);
+        window.renderCmdPaletteResults();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        window.execCmdPaletteItem(_cmdActiveIdx);
+      }
+    };
+
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "k") {
+        e.preventDefault();
+        window.openCmdPalette();
+      }
+    });
+
+    // Tìm kiếm bằng giọng nói tiếng Việt (Web Speech API)
+    var _voiceRec = null;
+    window.toggleVoiceSearch = function () {
+      var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        Swal.fire("Chưa hỗ trợ giọng nói", "Trình duyệt này không hỗ trợ nhận diện giọng nói. Hãy dùng Chrome / Edge / Safari mới.", "info");
+        return;
+      }
+      var btn = document.getElementById("btnVoiceSearch");
+      if (_voiceRec) {
+        try { _voiceRec.stop(); } catch (e) {}
+        _voiceRec = null;
+        if (btn) btn.classList.remove("listening");
+        return;
+      }
+      _voiceRec = new SpeechRec();
+      _voiceRec.lang = "vi-VN";
+      _voiceRec.interimResults = false;
+      _voiceRec.maxAlternatives = 1;
+      if (btn) btn.classList.add("listening");
+      Swal.mixin({ toast: true, position: "top-end", showConfirmButton: false, timer: 2000 })
+        .fire({ icon: "info", title: "🎙️ Hãy đọc họ tên hoặc số CCCD học viên..." });
+
+      _voiceRec.onresult = function (ev) {
+        var spoken = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+        if (spoken) {
+          var inp = document.getElementById("searchInput");
+          if (inp) {
+            inp.value = spoken.trim();
+            window.onSearchInputChange();
+          }
+        }
+      };
+      _voiceRec.onerror = function () {
+        if (btn) btn.classList.remove("listening");
+        _voiceRec = null;
+      };
+      _voiceRec.onend = function () {
+        if (btn) btn.classList.remove("listening");
+        _voiceRec = null;
+      };
+      try { _voiceRec.start(); } catch (e) { if (btn) btn.classList.remove("listening"); _voiceRec = null; }
+    };
+
+    // Chế độ Nền tối (Dark Mode) có nhớ lựa chọn
+    function _applyDarkModeUI(isDark) {
+      document.body.classList.toggle("dark-mode", Boolean(isDark));
+      var ic = document.getElementById("darkModeIcon");
+      var lbl = document.getElementById("darkModeLabel");
+      if (ic) ic.className = isDark ? "fas fa-sun text-warning" : "fas fa-moon";
+      if (lbl) lbl.innerText = isDark ? "NỀN SÁNG" : "NỀN TỐI";
+    }
+
+    window.toggleDarkMode = function () {
+      var next = !document.body.classList.contains("dark-mode");
+      _applyDarkModeUI(next);
+      try { localStorage.setItem("ASEAN_DARK_MODE_V1", next ? "1" : "0"); } catch (e) {}
+    };
+
+    try {
+      if (localStorage.getItem("ASEAN_DARK_MODE_V1") === "1") _applyDarkModeUI(true);
+    } catch (eDm) {}
   })();
 
     } // end __initApp
@@ -22721,7 +23917,12 @@
             <i class="fas fa-bell text-warning"></i>
             <span>TRUNG TÂM CẢNH BÁO &amp; NHẮC VIỆC HÔM NAY</span>
           </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-warning btn-sm rounded-pill px-3 fw-bold text-dark" style="font-size:0.74rem;" onclick="bootstrap.Modal.getInstance(document.getElementById('smartAlertsModal')).hide(); window.openDataHealthModal();">
+              <i class="fas fa-stethoscope me-1"></i> Quét lỗi dữ liệu
+            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
         </div>
         <div class="modal-body p-3 p-md-4 bg-light">
           <div id="smartAlertsSummaryGrid" class="row g-3 mb-3"></div>
@@ -22731,7 +23932,10 @@
                 <h6 class="fw-bold mb-0 text-dark" id="smartAlertDetailTitle">Danh sách chi tiết</h6>
                 <div class="small text-muted" id="smartAlertDetailSub"></div>
               </div>
-              <div class="d-flex gap-2">
+              <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold text-white" style="background:#0068ff;" onclick="window.openZaloBroadcastModal('ALERT')">
+                  <i class="fas fa-paper-plane me-1"></i> Nhắn Zalo nhóm này
+                </button>
                 <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" onclick="window.exportActiveSmartAlertExcel()">
                   <i class="fas fa-file-excel me-1"></i> Xuất Excel xử lý
                 </button>
@@ -22823,6 +24027,7 @@
                 <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold text-primary" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{THOI_GIAN}')">+ {THOI_GIAN}</button>
                 <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{MON_THI_LAI}')">+ {MON_THI_LAI}</button>
                 <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{CON_NO}')">+ {CON_NO}</button>
+                <button type="button" class="btn btn-white bg-white border btn-sm py-0 px-2 rounded-pill fw-semibold text-success" style="font-size:0.7rem;" onclick="window.insertQmPlaceholder('{VIETQR_LINK}')">+ {VIETQR_LINK}</button>
               </div>
               <textarea id="qmTemplateEditorText" class="form-control bg-white" rows="11" style="font-size:0.84rem; line-height:1.5; border-radius:12px;" oninput="window.onQmEditorTextInput()"></textarea>
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2.5">
@@ -22977,6 +24182,50 @@
             <div id="tuitionConfigInputsGrid" class="row g-2"></div>
           </div>
 
+          <!-- CẤU HÌNH TÀI KHOẢN NGÂN HÀNG VIETQR -->
+          <div class="bg-white rounded-4 border p-3 mb-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <div>
+                <h6 class="fw-bold text-dark small text-uppercase mb-0"><i class="fas fa-qrcode text-primary me-1"></i>Cấu hình Ngân hàng sinh mã VietQR tự động</h6>
+                <div class="small text-muted" style="font-size:0.72rem;">Tự động gắn mã QR chuyển khoản đúng số tiền &amp; nội dung lên Phiếu Thu, Kế toán và tin nhắn nhắc học phí.</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold" onclick="window.saveBankConfigFromUI()">
+                <i class="fas fa-save me-1"></i> Lưu TK VietQR
+              </button>
+            </div>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-3 col-6">
+                <label class="small fw-bold text-muted" style="font-size:0.7rem;">NGÂN HÀNG</label>
+                <select id="bankCfgId" class="form-select form-select-sm fw-bold">
+                  <option value="">-- Chưa cấu hình --</option>
+                  <option value="MB">MB Bank (Quân Đội)</option>
+                  <option value="VCB">Vietcombank</option>
+                  <option value="ICB">VietinBank</option>
+                  <option value="BIDV">BIDV</option>
+                  <option value="VBA">Agribank</option>
+                  <option value="TCB">Techcombank</option>
+                  <option value="ACB">ACB</option>
+                  <option value="STB">Sacombank</option>
+                  <option value="VPB">VPBank</option>
+                  <option value="TPB">TPBank</option>
+                  <option value="VIB">VIB</option>
+                  <option value="SHB">SHB</option>
+                </select>
+              </div>
+              <div class="col-md-3 col-6">
+                <label class="small fw-bold text-muted" style="font-size:0.7rem;">SỐ TÀI KHOẢN</label>
+                <input type="text" id="bankCfgAccNo" class="form-control form-control-sm fw-bold" placeholder="VD: 0123456789" />
+              </div>
+              <div class="col-md-4 col-8">
+                <label class="small fw-bold text-muted" style="font-size:0.7rem;">TÊN CHỦ TÀI KHOẢN (KHÔNG DẤU)</label>
+                <input type="text" id="bankCfgAccName" class="form-control form-control-sm fw-bold" placeholder="TRUONG TCN TONG HOP ASEAN" />
+              </div>
+              <div class="col-md-2 col-4">
+                <button type="button" class="btn btn-outline-primary btn-sm w-100 fw-bold" onclick="window.previewBankConfigQr()">Xem thử QR</button>
+              </div>
+            </div>
+          </div>
+
           <div class="bg-white rounded-4 border p-3 shadow-sm">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
               <div>
@@ -23031,6 +24280,7 @@
             <li class="nav-item"><button class="nav-link active fw-bold rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#adminTabUsers" type="button" onclick="window.loadAdminUsers()"><i class="fas fa-users-gear me-1"></i>Tài khoản &amp; Bảo mật</button></li>
             <li class="nav-item"><button class="nav-link fw-bold rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#adminTabLogs" type="button" onclick="window.loadAdminActivityLogs()"><i class="fas fa-clock-rotate-left me-1"></i>Nhật ký hoạt động (LOGS)</button></li>
             <li class="nav-item"><button class="nav-link fw-bold rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#adminTabBackup" type="button" onclick="window.loadAdminBackupStatus()"><i class="fas fa-cloud-arrow-up me-1"></i>Sao lưu tự động (Drive)</button></li>
+            <li class="nav-item"><button class="nav-link fw-bold rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#adminTabDigest" type="button" onclick="window.loadAdminDigestConfig()"><i class="fas fa-paper-plane me-1"></i>Báo cáo Telegram / Email</button></li>
           </ul>
 
           <div class="tab-content">
@@ -23175,10 +24425,275 @@
                 </div>
               </div>
             </div>
+
+            <!-- TAB 4: BÁO CÁO TỰ ĐỘNG TELEGRAM / EMAIL -->
+            <div class="tab-pane fade" id="adminTabDigest">
+              <div class="bg-white rounded-4 border p-3 p-md-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                  <div>
+                    <h6 class="fw-bold text-dark mb-1"><i class="fas fa-robot text-primary me-1"></i>Báo cáo Điều hành Tự động qua Telegram Bot &amp; Email</h6>
+                    <div class="small text-muted">Tự động tổng hợp sĩ số, tỷ lệ TN/SH, tổng thu, khóa sắp bế giảng &amp; cảnh báo quá hạn gửi thẳng cho Ban Giám hiệu.</div>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold" onclick="window.sendAdminDigestTestNow()">
+                      <i class="fas fa-paper-plane me-1"></i> Gửi thử ngay
+                    </button>
+                    <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm" onclick="window.saveAdminDigestConfigFromUI()">
+                      <i class="fas fa-save me-1"></i> Lưu cấu hình &amp; lịch
+                    </button>
+                  </div>
+                </div>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="small fw-bold text-muted">TELEGRAM BOT TOKEN (từ @BotFather)</label>
+                    <input type="text" id="admDigestTgToken" class="form-control form-control-sm" placeholder="VD: 123456789:AAHxxxxxxxxxxxxxxxx..." />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="small fw-bold text-muted">TELEGRAM CHAT ID / GROUP ID</label>
+                    <input type="text" id="admDigestTgChat" class="form-control form-control-sm" placeholder="VD: -1001234567890 hoặc 987654321" />
+                  </div>
+                  <div class="col-md-7">
+                    <label class="small fw-bold text-muted">EMAIL NHẬN BÁO CÁO (nhiều email cách nhau bởi dấu phẩy)</label>
+                    <input type="text" id="admDigestEmails" class="form-control form-control-sm" placeholder="VD: hieu.truong@asean.edu.vn, daotao@asean.edu.vn" />
+                  </div>
+                  <div class="col-md-5">
+                    <label class="small fw-bold text-muted">LỊCH GỬI TỰ ĐỘNG</label>
+                    <select id="admDigestSchedule" class="form-select form-select-sm fw-bold">
+                      <option value="OFF">Tắt gửi tự động (chỉ gửi tay)</option>
+                      <option value="DAILY_18">Hằng ngày lúc 18:00</option>
+                      <option value="WEEKLY_MON_8">Sáng Thứ 2 hàng tuần lúc 08:00</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mt-3 p-2.5 rounded-3 bg-light border small text-muted" id="admDigestStatusInfo">
+                  <i class="fas fa-circle-info text-primary me-1"></i>Mẹo lấy Telegram Chat ID: thêm bot vào nhóm Ban Giám hiệu, nhắn 1 tin bất kỳ rồi mở <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code>.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer py-2 px-4 bg-white border-top d-flex justify-content-between flex-wrap gap-2">
+          <button type="button" class="btn btn-outline-warning text-dark btn-sm rounded-pill px-3 fw-bold" onclick="bootstrap.Modal.getInstance(document.getElementById('adminCenterModal')).hide(); window.openDataHealthModal();">
+            <i class="fas fa-stethoscope me-1"></i> Quét lỗi &amp; Làm sạch dữ liệu
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4 fw-bold" data-bs-dismiss="modal">ĐÓNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 7 (VIP PRO): NHẮN ZALO HÀNG LOẠT THEO KHÓA / ĐỢT THI + CHECKLIST
+  ========================================================================== -->
+  <div class="modal fade" id="zaloBroadcastModal" tabindex="-1" style="z-index: 1075;">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" style="max-width:95vw;">
+      <div class="modal-content border-0 shadow-lg" style="border-radius:20px; overflow:hidden;">
+        <div class="modal-header py-3" style="background:linear-gradient(135deg,#0f172a 0%,#0068ff 100%) !important;">
+          <h5 class="modal-title d-flex align-items-center gap-2">
+            <i class="fas fa-paper-plane text-warning"></i>
+            <span>NHẮN ZALO HÀNG LOẠT &amp; THEO DÕI ĐÃ NHẮN</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-3 p-md-4 bg-light">
+          <div class="bg-white rounded-4 border p-3 mb-3 shadow-sm">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-3 col-6">
+                <label class="small fw-bold text-muted" style="font-size:0.7rem;">NGUỒN DANH SÁCH</label>
+                <div class="fw-bold text-primary text-truncate" id="zbSourceLabel" style="font-size:0.86rem;">---</div>
+              </div>
+              <div class="col-md-3 col-6">
+                <label class="small fw-bold text-muted" style="font-size:0.7rem;">LOẠI MẪU THÔNG BÁO</label>
+                <select id="zbTemplateSelect" class="form-select form-select-sm fw-bold" onchange="window.renderZaloBroadcastTable()">
+                  <option value="GRAD">🎓 Lịch thi Tốt nghiệp</option>
+                  <option value="SH">🏆 Lịch thi Sát hạch</option>
+                  <option value="RETAKE">🔄 Nhắc thi lại Sát hạch</option>
+                  <option value="DOCS">📎 Bổ sung hồ sơ</option>
+                  <option value="FEE">💰 Thông báo học phí / VietQR</option>
+                </select>
+              </div>
+              <div class="col-md-4 col-12">
+                <label class="small fw-bold text-muted" style="font-size:0.7rem;">THỜI GIAN THI (điền 1 lần cho cả danh sách)</label>
+                <input type="text" id="zbTimeInput" class="form-control form-control-sm" placeholder="VD: 07h00, ngày 13/12/2026 (để trống nếu điền sau)..." oninput="window.renderZaloBroadcastTable()" />
+              </div>
+              <div class="col-md-2 col-12">
+                <select id="zbFilterSelect" class="form-select form-select-sm fw-semibold" onchange="window.renderZaloBroadcastTable()">
+                  <option value="ALL">Hiện: Tất cả</option>
+                  <option value="TODO">Chưa nhắn</option>
+                  <option value="DONE">Đã nhắn</option>
+                  <option value="NO_PHONE">Thiếu SĐT</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div class="flex-grow-1" style="min-width:220px;">
+                <div class="d-flex justify-content-between small fw-bold mb-1">
+                  <span id="zbProgressText">Đã nhắn 0 / 0 học viên</span>
+                  <span id="zbProgressPct" class="text-success">0%</span>
+                </div>
+                <div class="progress" style="height:8px; border-radius:999px;">
+                  <div id="zbProgressBar" class="progress-bar bg-success" style="width:0%;"></div>
+                </div>
+              </div>
+              <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold" onclick="window.copyZaloGroupAnnouncement()">
+                  <i class="fas fa-users me-1"></i> Copy gửi Nhóm Zalo chung
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold" onclick="window.resetZaloBroadcastChecklist()">
+                  <i class="fas fa-rotate-left me-1"></i> Reset tích
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-4 border shadow-sm overflow-hidden">
+            <div class="table-responsive" style="max-height:48vh;">
+              <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.8rem;">
+                <thead class="bg-light sticky-top">
+                  <tr>
+                    <th width="42" class="text-center">XONG</th>
+                    <th width="42">#</th>
+                    <th>HỌ VÀ TÊN</th>
+                    <th>KHÓA / HẠNG</th>
+                    <th>SỐ ĐIỆN THOẠI</th>
+                    <th>ĐẦU MỐI</th>
+                    <th class="text-end" width="180">THAO TÁC NHANH</th>
+                  </tr>
+                </thead>
+                <tbody id="zbTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer py-2 px-4 bg-white border-top d-flex justify-content-between flex-wrap gap-2">
+          <span class="small text-muted"><i class="fas fa-circle-check text-success me-1"></i>Trạng thái "Đã nhắn" được tự động lưu theo khóa &amp; loại thông báo để không bị nhắn sót.</span>
+          <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4 fw-bold" data-bs-dismiss="modal">ĐÓNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 8 (VIP PRO): QUÉT SỨC KHỎE & LÀM SẠCH DỮ LIỆU THÔNG MINH
+  ========================================================================== -->
+  <div class="modal fade" id="dataHealthModal" tabindex="-1" style="z-index: 1072;">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow-lg" style="border-radius:20px; overflow:hidden;">
+        <div class="modal-header py-3" style="background:linear-gradient(135deg,#0f172a 0%,#065f46 100%) !important;">
+          <h5 class="modal-title d-flex align-items-center gap-2">
+            <i class="fas fa-stethoscope text-warning"></i>
+            <span>KIỂM TRA SỨC KHỎE &amp; LÀM SẠCH DỮ LIỆU TOÀN TRƯỜNG</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-3 p-md-4 bg-light">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div class="small text-muted fw-semibold" id="dhSummarySubtitle">Đang quét toàn bộ hồ sơ...</div>
+            <div class="d-flex gap-2 flex-wrap">
+              <button type="button" id="btnDataHealthAutoFix" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm" onclick="window.runDataHealthAutoFix()">
+                <i class="fas fa-wand-magic-sparkles me-1"></i> Tự động chuẩn hóa SĐT &amp; đồng bộ TN
+              </button>
+              <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold" onclick="window.exportDataHealthExcel()">
+                <i class="fas fa-file-excel me-1"></i> Xuất Excel báo cáo lỗi
+              </button>
+            </div>
+          </div>
+          <div id="dhCardsGrid" class="row g-3 mb-3"></div>
+          <div id="dhDetailWrap" class="d-none bg-white rounded-4 border p-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+              <h6 class="fw-bold mb-0 text-dark" id="dhDetailTitle">Chi tiết lỗi</h6>
+              <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="document.getElementById('dhDetailWrap').classList.add('d-none')">Ẩn</button>
+            </div>
+            <div class="table-responsive" style="max-height:40vh;">
+              <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.8rem;">
+                <thead class="bg-light sticky-top">
+                  <tr>
+                    <th>#</th>
+                    <th>HỌ VÀ TÊN</th>
+                    <th>KHÓA</th>
+                    <th>CCCD</th>
+                    <th>SĐT</th>
+                    <th>CHI TIẾT CẦN XỬ LÝ</th>
+                  </tr>
+                </thead>
+                <tbody id="dhDetailBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
         <div class="modal-footer py-2 px-4 bg-white border-top">
           <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4 fw-bold" data-bs-dismiss="modal">ĐÓNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 9 (VIP PRO): LỊCH ĐÀO TẠO & LỊCH THI TRỰC QUAN (CALENDAR VIEW)
+  ========================================================================== -->
+  <div class="modal fade" id="calendarViewModal" tabindex="-1" style="z-index: 1066;">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" style="max-width:96vw;">
+      <div class="modal-content border-0 shadow-lg" style="border-radius:20px; overflow:hidden;">
+        <div class="modal-header py-3" style="background:linear-gradient(135deg,#0f172a 0%,#1e40af 100%) !important;">
+          <h5 class="modal-title d-flex align-items-center gap-2">
+            <i class="fas fa-calendar-days text-warning"></i>
+            <span>LỊCH ĐÀO TẠO &amp; LỊCH THI TOÀN TRƯỜNG</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-3 p-md-4 bg-light">
+          <div class="bg-white rounded-4 border p-3 mb-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-bold" onclick="window.shiftCalendarMonth(-1)"><i class="fas fa-chevron-left"></i></button>
+                <h5 class="fw-black mb-0 text-primary" id="calMonthTitle" style="min-width:160px; text-align:center;">---</h5>
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-bold" onclick="window.shiftCalendarMonth(1)"><i class="fas fa-chevron-right"></i></button>
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold" onclick="window.jumpCalendarToday()">Hôm nay</button>
+              </div>
+              <div class="d-flex flex-wrap gap-2 small fw-bold">
+                <label class="d-inline-flex align-items-center gap-1 cursor-pointer"><input type="checkbox" class="form-check-input mt-0 cal-type-chk" value="KG" checked onchange="window.renderCalendarView()"> <span class="cal-ev-pill cal-ev-kg">Khai giảng</span></label>
+                <label class="d-inline-flex align-items-center gap-1 cursor-pointer"><input type="checkbox" class="form-check-input mt-0 cal-type-chk" value="BG" checked onchange="window.renderCalendarView()"> <span class="cal-ev-pill cal-ev-bg">Bế giảng</span></label>
+                <label class="d-inline-flex align-items-center gap-1 cursor-pointer"><input type="checkbox" class="form-check-input mt-0 cal-type-chk" value="TN" checked onchange="window.renderCalendarView()"> <span class="cal-ev-pill cal-ev-tn">Tốt nghiệp</span></label>
+                <label class="d-inline-flex align-items-center gap-1 cursor-pointer"><input type="checkbox" class="form-check-input mt-0 cal-type-chk" value="SH" checked onchange="window.renderCalendarView()"> <span class="cal-ev-pill cal-ev-sh">Sát hạch</span></label>
+              </div>
+            </div>
+            <div class="cal-grid mb-1">
+              <div class="cal-dow">T2</div><div class="cal-dow">T3</div><div class="cal-dow">T4</div><div class="cal-dow">T5</div><div class="cal-dow">T6</div><div class="cal-dow">T7</div><div class="cal-dow text-danger">CN</div>
+            </div>
+            <div id="calDaysGrid" class="cal-grid"></div>
+          </div>
+
+          <div id="calDayDetailBox" class="d-none bg-white rounded-4 border p-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2 pb-2 border-bottom">
+              <h6 class="fw-bold mb-0 text-dark" id="calDayDetailTitle">Sự kiện trong ngày</h6>
+              <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="document.getElementById('calDayDetailBox').classList.add('d-none')">Ẩn</button>
+            </div>
+            <div id="calDayDetailList" class="d-flex flex-column gap-2"></div>
+          </div>
+        </div>
+        <div class="modal-footer py-2 px-4 bg-white border-top">
+          <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4 fw-bold" data-bs-dismiss="modal">ĐÓNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 10 (VIP PRO): HỘP LỆNH TÌM NHANH SPOTLIGHT (CTRL + K)
+  ========================================================================== -->
+  <div class="modal fade" id="cmdPaletteModal" tabindex="-1" style="z-index: 1090;">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content border-0 shadow-lg" style="border-radius:18px; overflow:hidden;">
+        <div class="p-3 border-bottom d-flex align-items-center gap-2 bg-white">
+          <i class="fas fa-magnifying-glass text-primary fs-5"></i>
+          <input type="text" id="cmdPaletteInput" class="form-control border-0 shadow-none fw-semibold" style="font-size:0.95rem;" placeholder="Gõ tên HV, CCCD, SĐT, mã khóa hoặc tên chức năng (vd: lịch thi, cảnh báo, vietqr, nền tối)..." oninput="window.renderCmdPaletteResults()" onkeydown="window.onCmdPaletteKeydown(event)" autocomplete="off" />
+          <span class="badge bg-light text-muted border d-none d-md-inline">ESC</span>
+        </div>
+        <div id="cmdPaletteResults" class="p-2 bg-white" style="max-height:58vh; overflow-y:auto;"></div>
+        <div class="px-3 py-2 bg-light border-top d-flex justify-content-between small text-muted" style="font-size:0.72rem;">
+          <span><i class="fas fa-keyboard me-1"></i>Dùng phím <b>↑ ↓</b> và <b>Enter</b> để chọn nhanh</span>
+          <span>Phím tắt: <b>Ctrl + K</b></span>
         </div>
       </div>
     </div>
