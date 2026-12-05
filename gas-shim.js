@@ -1173,4 +1173,171 @@
   window.google = window.google || {};
   window.google.script = window.google.script || {};
   window.google.script.run = createRunner();
+
+  // ==========================================================================
+  // TỰ ĐỘNG KIỂM TRA & CẬP NHẬT PHIÊN BẢN MỚI CHO APP LƯU RA MÀN HÌNH CHÍNH (PWA)
+  // ==========================================================================
+  (function initAutoAppUpdater() {
+    var VERSION_CHECK_THROTTLE_MS = 15000;
+    var VERSION_POLL_INTERVAL_MS = 5 * 60 * 1000;
+    var LOOP_GUARD_KEY = "ASEAN_AUTO_UPDATED_VER";
+    var lastCheckTs = 0;
+    var isUpdatingNow = false;
+    var pendingNewVersion = "";
+
+    function getCurrentHtmlVersion() {
+      var meta = document.querySelector('meta[name="app-version"]');
+      return meta ? String(meta.getAttribute("content") || "").trim() : "";
+    }
+
+    function isUserActivelyEditing() {
+      try {
+        if (document.querySelector(".modal.show")) return true;
+        var act = document.activeElement;
+        if (act && /^(INPUT|TEXTAREA|SELECT)$/i.test(act.tagName)) {
+          // Nếu đang gõ tài khoản ở cổng đăng nhập và đã gõ dở ký tự -> không cắt ngang
+          if (act.value && String(act.value).trim().length > 0) return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function performAutoReload(targetVersion) {
+      if (isUpdatingNow) return;
+      isUpdatingNow = true;
+      try {
+        sessionStorage.setItem(LOOP_GUARD_KEY, targetVersion);
+        sessionStorage.setItem("ASEAN_FORCE_SYNC_ONCE", "1");
+      } catch (e) {}
+      try {
+        if (typeof window.clearClientDataCache === "function") {
+          window.clearClientDataCache();
+        }
+      } catch (e2) {}
+
+      // Hiện thông báo gọn nhẹ trước khi nạp bản mới (giữ nguyên phiên đăng nhập)
+      try {
+        if (document.body) {
+          var existing = document.getElementById("asean-auto-update-pill");
+          if (existing) existing.remove();
+          var pill = document.createElement("div");
+          pill.id = "asean-auto-update-pill";
+          pill.style.cssText = [
+            "position:fixed", "top:14px", "left:50%", "transform:translateX(-50%)",
+            "z-index:2147483647", "background:#0f172a", "color:#f8fafc",
+            "border:1.5px solid #c5a059", "border-radius:999px",
+            "padding:9px 18px", "font-size:12.5px", "font-weight:700",
+            "font-family:'Be Vietnam Pro',system-ui,sans-serif",
+            "box-shadow:0 12px 30px rgba(0,0,0,0.35)", "white-space:nowrap"
+          ].join(";");
+          pill.textContent = "✨ Đang tự động cập nhật phiên bản mới...";
+          document.body.appendChild(pill);
+        }
+      } catch (eUi) {}
+
+      var doReplace = function () {
+        try {
+          var u = new URL(window.location.href);
+          u.searchParams.set("_v", targetVersion + "-" + Date.now());
+          window.location.replace(u.toString());
+        } catch (eU) {
+          window.location.reload();
+        }
+      };
+
+      if (window.caches && typeof window.caches.keys === "function") {
+        window.caches.keys()
+          .then(function (keys) { return Promise.all(keys.map(function (k) { return window.caches.delete(k); })); })
+          .catch(function () {})
+          .finally(function () { setTimeout(doReplace, 450); });
+      } else {
+        setTimeout(doReplace, 450);
+      }
+    }
+
+    function showDeferredUpdateBanner(targetVersion) {
+      pendingNewVersion = targetVersion;
+      if (!document.body || document.getElementById("asean-update-ready-pill")) return;
+      var btn = document.createElement("button");
+      btn.id = "asean-update-ready-pill";
+      btn.type = "button";
+      btn.style.cssText = [
+        "position:fixed", "right:14px", "bottom:16px", "z-index:2147483646",
+        "background:linear-gradient(135deg,#0f172a,#1d4ed8)", "color:#ffffff",
+        "border:1.5px solid #c5a059", "border-radius:999px",
+        "padding:10px 16px", "font-size:12.5px", "font-weight:800",
+        "font-family:'Be Vietnam Pro',system-ui,sans-serif",
+        "cursor:pointer", "box-shadow:0 10px 26px rgba(15,23,42,0.35)"
+      ].join(";");
+      btn.textContent = "✨ Có phiên bản mới • Chạm để cập nhật";
+      btn.onclick = function () {
+        btn.remove();
+        performAutoReload(targetVersion);
+      };
+      document.body.appendChild(btn);
+    }
+
+    function checkForAppUpdate(forceCheck) {
+      if (isUpdatingNow) return;
+      var now = Date.now();
+      if (!forceCheck && (now - lastCheckTs) < VERSION_CHECK_THROTTLE_MS) return;
+      lastCheckTs = now;
+
+      fetch("./version.json?_t=" + now, { method: "GET", cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (info) {
+          var remoteVer = info && info.version ? String(info.version).trim() : "";
+          if (!remoteVer) return;
+          var currentVer = getCurrentHtmlVersion();
+          if (remoteVer === currentVer) {
+            try { sessionStorage.removeItem(LOOP_GUARD_KEY); } catch (e) {}
+            return;
+          }
+          // Chống lặp vô hạn nếu mạng/proxy vẫn trả bản HTML cũ sau khi vừa thử reload
+          try {
+            if (sessionStorage.getItem(LOOP_GUARD_KEY) === remoteVer) return;
+          } catch (eGuard) {}
+
+          if (isUserActivelyEditing()) {
+            showDeferredUpdateBanner(remoteVer);
+          } else {
+            performAutoReload(remoteVer);
+          }
+        })
+        .catch(function () {});
+    }
+
+    window.checkAseanAppUpdate = checkForAppUpdate;
+
+    // 1. Kiểm tra ngay khi mở app (kể cả máy cũ đang mở từ icon Màn hình chính)
+    setTimeout(function () { checkForAppUpdate(true); }, 700);
+
+    // 2. Tự động kiểm tra lại mỗi khi mở lại app từ Màn hình chính (iOS PWA / Android)
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        if (pendingNewVersion && !isUserActivelyEditing()) {
+          performAutoReload(pendingNewVersion);
+        } else {
+          checkForAppUpdate(false);
+        }
+      }
+    });
+
+    window.addEventListener("pageshow", function (e) {
+      if (e && e.persisted) {
+        checkForAppUpdate(true);
+      }
+    });
+
+    window.addEventListener("focus", function () {
+      checkForAppUpdate(false);
+    });
+
+    // 3. Kiểm tra định kỳ nền mỗi 5 phút khi đang mở ứng dụng
+    setInterval(function () {
+      if (document.visibilityState === "visible") {
+        checkForAppUpdate(false);
+      }
+    }, VERSION_POLL_INTERVAL_MS);
+  })();
 })();
